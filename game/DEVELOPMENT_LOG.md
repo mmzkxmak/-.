@@ -49,3 +49,11 @@ This log replaces earlier entries. Earlier "verified" claims were overstated and
 3. Add licensed PBR texture sets and optimized tree and rock models (CC0 or equivalent, with license files in the repo).
 4. Add foot IK and a water surface shader.
 5. Add underwater obstacle collision.
+
+## debug-10 (latest)
+- Rendering fix: thin instances on hidden base meshes never drew (Babylon skips invisible meshes). Replaced with merged per-tile geometry. Confirmed in headless-browser screenshots.
+- City levelled to the average natural ground height (no floating platform). Confirmed in screenshot.
+- Massif softened (peak 115 m, sharper ridges removed) and snow limited to gentle slopes. Confirmed: white artifact gone.
+- Avatar: CesiumMan.glb (CC-BY 4.0, see public/models/CesiumMan-LICENSE.md) replaces the primitive rig when it loads. Only one clip (walk) exists: idle/air/swim are approximations (held frame, slowed walk, forward tilt). Facing direction and swim look NOT verified closely.
+- Not done: PBR textures, licensed trees/rocks/buildings, streetlight and prop variety, shoreline/water shading, grass/bush detail, foot IK, dedicated jump/swim clips, device FPS measurements, tile-boundary tests with screenshots.
+- Headless-browser verification uses SwiftShader (software GL): frame times there are not device numbers.
