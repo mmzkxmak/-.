@@ -240,18 +240,6 @@ test('colliders block movement and the character slides along a wall', () => {
   assert.ok(ch.x > startX - 1e-9);
 });
 
-test('character cannot walk into deep water', () => {
-  let target = null;
-  outer: for (let x = -300; x <= 300; x += 4) for (let z = -300; z <= 300; z += 4) {
-    if (isDeepWater(x, z) && !isDeepWater(x - 8, z)) { target = { x, z }; break outer; }
-  }
-  assert.ok(target, 'need a lake edge for this test');
-  const col = new Colliders();
-  const ch = createCharacter(target.x - 8, target.z);
-  for (let i = 0; i < 400; i++) stepCharacter(ch, { joyX: 1, magnitude: 1, cameraYaw: 0 }, 1 / 60, col);
-  assert.equal(isDeepWater(ch.x, ch.z), false);
-});
-
 // ---------- Collision primitives ----------
 
 test('colliders push circular bodies out of circles and boxes', () => {

@@ -1,12 +1,13 @@
 import * as BABYLON from '@babylonjs/core';
 import './style.css';
 import { WORLD, terrainHeight, findSpawn } from './core/terrain.js';
+import { CAMERA } from './core/camera.js';
 import { createCharacter, stepCharacter } from './core/character.js';
 import {
-  createCameraState, applyCameraInput, smoothCamera, cameraPose,
+  createCameraState, applyCameraInput, smoothCamera, cameraPose, smoothDistance,
 } from './core/camera.js';
 import { QUALITY_PRESETS, FPS_OPTIONS, loadSettings, saveSettings } from './core/settings.js';
-import { buildWorld } from './engine/world.js';
+import { buildWorld, applyDebugMode } from './engine/world.js';
 import { buildPlayer } from './engine/player.js';
 import { InputManager } from './engine/input.js';
 import { Ambience } from './engine/audio.js';
@@ -64,7 +65,8 @@ async function main() {
   shadowGen.darkness = 0.35;
 
   // ---------- World ----------
-  const { colliders } = buildWorld(scene, shadowGen, quality);
+  const { colliders, terrain } = buildWorld(scene, shadowGen, quality);
+  applyDebugMode(scene, terrain, new URLSearchParams(location.search).get('debug'));
 
   // ---------- Player (spawn chosen from measured terrain: dry, gentle, outside city) ----------
   const spawn = findSpawn();
@@ -73,6 +75,8 @@ async function main() {
 
   // ---------- Camera: explicit yaw/pitch, see core/camera.js ----------
   const camState = createCameraState(0, -0.25, 7);
+  let effDist = camState.distance; // distance actually used after obstruction checks
+  let camPos = null;               // rendered camera position (smoothed)
   const pivot = { x: ch.x, y: ch.y, z: ch.z }; // smoothed follow point
   const camera = new BABYLON.FreeCamera('cam', new BABYLON.Vector3(ch.x, ch.y + 6, ch.z - 6), scene);
   camera.minZ = 0.3;
@@ -165,8 +169,22 @@ async function main() {
     pivot.x += (ch.x - pivot.x) * k;
     pivot.y += (ch.y - pivot.y) * k;
     pivot.z += (ch.z - pivot.z) * k;
-    const pose = cameraPose(camState, pivot, terrainHeight);
-    camera.position.set(pose.position.x, pose.position.y, pose.position.z);
+    // Obstruction: probe at the desired distance, pull in instantly when blocked,
+    // release slowly. The final pose is always clear of the terrain.
+    const probe = cameraPose(camState, pivot, terrainHeight);
+    effDist = smoothDistance(effDist, probe.distance, dt);
+    if (effDist > probe.distance) effDist = probe.distance;
+    const pose = cameraPose({ ...camState, distance: effDist }, pivot, terrainHeight);
+    // Smooth the rendered position (no pops when the camera rises over an obstacle),
+    // then guard once more so the rendered camera can never be under the ground.
+    if (!camPos) camPos = { x: pose.position.x, y: pose.position.y, z: pose.position.z };
+    const kc = 1 - Math.exp(-12 * dt);
+    camPos.x += (pose.position.x - camPos.x) * kc;
+    camPos.y += (pose.position.y - camPos.y) * kc;
+    camPos.z += (pose.position.z - camPos.z) * kc;
+    const floorY = terrainHeight(camPos.x, camPos.z) + CAMERA.clearance;
+    if (camPos.y < floorY) camPos.y = floorY;
+    camera.position.set(camPos.x, camPos.y, camPos.z);
     camera.setTarget(new BABYLON.Vector3(pose.target.x, pose.target.y, pose.target.z));
 
     // 4) Keep the sun's shadow box centred on the player.

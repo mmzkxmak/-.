@@ -1,10 +1,18 @@
-// Babylon.js world builder: terrain mesh, water (only where terrain is below
-// the water level), instanced vegetation and rocks, and the city.
+// Babylon.js world builder: terrain, water, vegetation, rocks, city.
+//
+// WINDING RULE (root cause of the invisible terrain in debug-5):
+//   Babylon's own CreateGround is front-facing from above with the triangle
+//   order (a, b, c) when the grid row maps to +Z, and ComputeNormals derives
+//   the normals from that order. Our grid used (a, c, b) which faced DOWN, so
+//   the top surface was back-face culled and the normals were inverted (dark).
+//   Fixed by ordering (a, b, c), (b, d, c). Tests check this against Babylon.
 import * as BABYLON from '@babylonjs/core';
 import { WORLD, terrainHeight, seededRandom, inCity } from '../core/terrain.js';
 import { Colliders } from '../core/collision.js';
+import { valueNoise } from '../core/noise.js';
 
 const rgb = (r, g, b) => new BABYLON.Color3(r, g, b);
+const HAS_DOM = typeof document !== 'undefined';
 
 function stdMat(scene, name, color, opts = {}) {
   const m = new BABYLON.StandardMaterial(name, scene);
@@ -15,38 +23,95 @@ function stdMat(scene, name, color, opts = {}) {
   return m;
 }
 
-// Cheap, deterministic colour variation (no extra noise calls per vertex).
 const variation = (a, b) => (Math.sin(a * 0.37) * Math.cos(b * 0.23) + 1) * 0.5;
 
-/** Terrain as one mesh with vertex colours (sand, grass, highland, rock, snow). */
+/** Periodic (tileable) value noise in [0,1] for texture generation. */
+function tileNoise(x, y, period, seed) {
+  const h = (ix, iy) => {
+    let h = Math.imul(((ix % period) + period) % period, 374761393) ^ Math.imul(((iy % period) + period) % period, 668265263) ^ Math.imul(seed, 1442695041);
+    h = Math.imul(h ^ (h >>> 13), 1274126177);
+    return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
+  };
+  const ix = Math.floor(x), iy = Math.floor(y);
+  const fx = x - ix, fy = y - iy;
+  const sx = fx * fx * (3 - 2 * fx), sy = fy * fy * (3 - 2 * fy);
+  const a = h(ix, iy), b = h(ix + 1, iy), c = h(ix, iy + 1), d = h(ix + 1, iy + 1);
+  return a + (b - a) * sx + (c - a) * sy + (a - b - c + d) * sx * sy;
+}
+
+/** Tileable grass/soil detail texture (only in a browser). */
+function makeDetailTexture(scene) {
+  if (!HAS_DOM) return null;
+  const size = 256;
+  const tex = new BABYLON.DynamicTexture('detail', { width: size, height: size }, scene, false);
+  const ctx = tex.getContext();
+  const img = ctx.createImageData(size, size);
+  for (let y = 0; y < size; y++) {
+    for (let x = 0; x < size; x++) {
+      const u = (x / size) * 8, v = (y / size) * 8;
+      const n = 0.5 * tileNoise(u, v, 8, 3) + 0.3 * tileNoise(u * 2, v * 2, 16, 5) + 0.2 * tileNoise(u * 4, v * 4, 32, 7);
+      const g = Math.round(180 + n * 75);
+      const i = (y * size + x) * 4;
+      img.data[i] = g; img.data[i + 1] = g; img.data[i + 2] = g; img.data[i + 3] = 255;
+    }
+  }
+  ctx.putImageData(img, 0, 0);
+  tex.update();
+  tex.wrapU = BABYLON.Texture.WRAP_ADDRESSMODE;
+  tex.wrapV = BABYLON.Texture.WRAP_ADDRESSMODE;
+  return tex;
+}
+
+/** Window facade texture for building walls (only in a browser). */
+function makeFacadeTexture(scene, wall) {
+  if (!HAS_DOM) return null;
+  const size = 128;
+  const tex = new BABYLON.DynamicTexture('facade', { width: size, height: size }, scene, false);
+  const ctx = tex.getContext();
+  ctx.fillStyle = `rgb(${wall[0]},${wall[1]},${wall[2]})`;
+  ctx.fillRect(0, 0, size, size);
+  for (let row = 0; row < 4; row++) {
+    for (let col = 0; col < 3; col++) {
+      const x = 14 + col * 38, y = 14 + row * 28;
+      ctx.fillStyle = 'rgb(40,60,80)';
+      ctx.fillRect(x, y, 22, 16);
+      ctx.fillStyle = 'rgba(255,255,255,0.35)';
+      ctx.fillRect(x + 2, y + 2, 8, 5);
+    }
+  }
+  tex.update();
+  return tex;
+}
+
+/** Terrain: one mesh with correct winding, normals, vertex colours and UVs. */
 function buildTerrain(scene, segments) {
   const size = WORLD.size;
   const n = segments + 1;
   const step = size / segments;
   const positions = new Float32Array(n * n * 3);
   const colors = new Float32Array(n * n * 4);
-  const indices = [];
+  const uvs = new Float32Array(n * n * 2);
   const heights = new Float32Array(n * n);
+  const indices = [];
 
   for (let j = 0; j < n; j++) {
     for (let i = 0; i < n; i++) {
       const x = -size / 2 + i * step;
       const z = -size / 2 + j * step;
-      const y = terrainHeight(x, z);
       const k = j * n + i;
-      heights[k] = y;
+      heights[k] = terrainHeight(x, z);
       positions[k * 3] = x;
-      positions[k * 3 + 1] = y;
+      positions[k * 3 + 1] = heights[k];
       positions[k * 3 + 2] = z;
+      uvs[k * 2] = x * 0.08;
+      uvs[k * 2 + 1] = z * 0.08;
     }
   }
 
   for (let j = 0; j < n; j++) {
     for (let i = 0; i < n; i++) {
       const k = j * n + i;
-      const x = -size / 2 + i * step;
-      const z = -size / 2 + j * step;
-      const y = heights[k];
+      const x = positions[k * 3], z = positions[k * 3 + 2], y = heights[k];
       const hL = heights[j * n + Math.max(0, i - 1)];
       const hR = heights[j * n + Math.min(n - 1, i + 1)];
       const hD = heights[Math.max(0, j - 1) * n + i];
@@ -54,22 +119,21 @@ function buildTerrain(scene, segments) {
       const slope = Math.hypot(hR - hL, hU - hD) / (2 * step);
 
       let r, g, b;
-      if (y < WORLD.waterLevel + 1.5) { r = 0.78; g = 0.72; b = 0.52; }                 // sand
-      else if (y > 115) { r = 0.94; g = 0.96; b = 0.99; }                                 // snow
-      else if (slope > 0.85 || y > 75) { r = 0.44 + 0.05 * variation(x, z); g = 0.41; b = 0.38; } // rock
-      else if (slope > 0.5 || y > 45) { r = 0.36; g = 0.38 + 0.04 * variation(z, x); b = 0.24; }   // highland
-      else { r = 0.28 + 0.06 * variation(x, z); g = 0.50 + 0.08 * variation(z, x); b = 0.20; }     // grass
+      if (y < WORLD.waterLevel + 1.5) { r = 0.80; g = 0.73; b = 0.55; }                            // sand / shore
+      else if (y > 115) { r = 0.95; g = 0.97; b = 1.0; }                                            // snow
+      else if (slope > 0.85 || y > 75) { r = 0.45 + 0.06 * variation(x, z); g = 0.42; b = 0.38; }   // bare rock
+      else if (slope > 0.5 || y > 45) { r = 0.37; g = 0.38 + 0.05 * variation(z, x); b = 0.25; }    // highland
+      else { r = 0.27 + 0.07 * variation(x, z); g = 0.52 + 0.09 * variation(z, x); b = 0.20; }      // grass
       colors[k * 4] = r; colors[k * 4 + 1] = g; colors[k * 4 + 2] = b; colors[k * 4 + 3] = 1;
     }
   }
 
+  // Cell (i,j) has corners a=(i,j) b=(i+1,j) c=(i,j+1) d=(i+1,j+1).
+  // Order (a,b,c),(b,d,c) faces UP (see the winding rule at the top of this file).
   for (let j = 0; j < segments; j++) {
     for (let i = 0; i < segments; i++) {
-      const a = j * n + i;
-      const b = a + 1;
-      const c = a + n;
-      const d = c + 1;
-      indices.push(a, c, b, b, c, d);
+      const a = j * n + i, b = a + 1, c = a + n, d = c + 1;
+      indices.push(a, b, c, b, d, c);
     }
   }
 
@@ -82,22 +146,22 @@ function buildTerrain(scene, segments) {
   vd.indices = indices;
   vd.normals = normals;
   vd.colors = colors;
+  vd.uvs = uvs;
   vd.applyToMesh(mesh, false);
 
   const mat = new BABYLON.StandardMaterial('terrainMat', scene);
   mat.diffuseColor = rgb(1, 1, 1);
   mat.specularColor = rgb(0, 0, 0);
   mat.useVertexColor = true;
+  const detail = makeDetailTexture(scene);
+  if (detail) mat.diffuseTexture = detail;
+  mat.backFaceCulling = true; // correct winding makes culling safe; not disabled to hide errors
   mesh.material = mat;
   mesh.receiveShadows = true;
   return mesh;
 }
 
-/**
- * Water surface ONLY over cells whose terrain lies below the water level.
- * (The previous version used one square plane over the whole map, which
- * painted the entire playfield blue at ground level.)
- */
+/** Water quads only where the average terrain height is below the water level. */
 function buildWater(scene, segments) {
   const size = WORLD.size;
   const step = size / segments;
@@ -129,16 +193,81 @@ function buildWater(scene, segments) {
   vd.applyToMesh(water, false);
 
   const m = stdMat(scene, 'waterMat', rgb(0.08, 0.32, 0.50), { specular: rgb(0.7, 0.8, 0.9), alpha: 0.72 });
-  m.backFaceCulling = false;
+  m.backFaceCulling = false; // seen from below when submerged
   water.material = m;
   water.isPickable = false;
   return water;
 }
 
 /**
- * Builds the complete static world and registers collision for it.
- * @returns {{ colliders: Colliders, terrain: BABYLON.Mesh }}
+ * Make a closed convex-ish shape with outward-facing triangles.
+ * Each triangle is re-oriented so its normal points away from `center`.
  */
+function outwardMesh(scene, name, tris, center) {
+  const pos = [];
+  const idx = [];
+  for (const t of tris) {
+    const [a, b, c] = t;
+    const e1 = [b[0] - a[0], b[1] - a[1], b[2] - a[2]];
+    const e2 = [c[0] - a[0], c[1] - a[1], c[2] - a[2]];
+    const nrm = [e1[1] * e2[2] - e1[2] * e2[1], e1[2] * e2[0] - e1[0] * e2[2], e1[0] * e2[1] - e1[1] * e2[0]];
+    const cen = [(a[0] + b[0] + c[0]) / 3 - center[0], (a[1] + b[1] + c[1]) / 3 - center[1], (a[2] + b[2] + c[2]) / 3 - center[2]];
+    // Babylon's convention (see winding rule): outward means cross(e1,e2) points INTO the shape.
+    const outward = nrm[0] * cen[0] + nrm[1] * cen[1] + nrm[2] * cen[2] < 0;
+    const order = outward ? [a, b, c] : [a, c, b];
+    for (const p of order) { idx.push(pos.length / 3); pos.push(p[0], p[1], p[2]); }
+  }
+  const normals = new Float32Array(pos.length);
+  BABYLON.VertexData.ComputeNormals(new Float32Array(pos), idx, normals);
+  const mesh = new BABYLON.Mesh(name, scene);
+  const vd = new BABYLON.VertexData();
+  vd.positions = new Float32Array(pos);
+  vd.indices = idx;
+  vd.normals = normals;
+  vd.applyToMesh(mesh, false);
+  return mesh;
+}
+
+/** Gable roof prism (unit footprint, height 1, ridge along Z). */
+function gableRoofGeometry(scene, name) {
+  const A = [-0.5, 0, -0.5], B = [0.5, 0, -0.5], C = [0.5, 0, 0.5], D = [-0.5, 0, 0.5];
+  const E = [0, 1, -0.5], F = [0, 1, 0.5];
+  const tris = [
+    [A, D, F], [A, F, E],       // left slope
+    [B, E, F], [B, F, C],       // right slope
+    [A, E, B],                  // front gable
+    [D, C, F],                  // back gable
+  ];
+  return outwardMesh(scene, name, tris, [0, 0.5, 0]);
+}
+
+/** Irregular rock/lump: deformed icosphere (not a plain sphere). */
+function lumpGeometry(scene, name, seed, amount, flatBottom) {
+  const base = BABYLON.MeshBuilder.CreateIcoSphere(name + '_base', { radius: 1, subdivisions: 2 }, scene);
+  const pos = base.getVerticesData(BABYLON.VertexBuffer.PositionKind).slice();
+  const idx = base.getIndices().slice();
+  base.dispose();
+  for (let k = 0; k < pos.length; k += 3) {
+    const x = pos[k], y = pos[k + 1], z = pos[k + 2];
+    const len = Math.hypot(x, y, z) || 1;
+    const nx = x / len, ny = y / len, nz = z / len;
+    const n = 1 + amount * (valueNoise(nx * 2.1 + ny * 1.3, nz * 2.1 - ny * 0.7, seed) * 2 - 1);
+    pos[k] = nx * n;
+    pos[k + 1] = ny * n * (flatBottom && ny < 0 ? 0.55 : 1);
+    pos[k + 2] = nz * n;
+  }
+  const normals = new Float32Array(pos.length);
+  BABYLON.VertexData.ComputeNormals(pos, idx, normals);
+  const mesh = new BABYLON.Mesh(name, scene);
+  const vd = new BABYLON.VertexData();
+  vd.positions = pos;
+  vd.indices = idx;
+  vd.normals = normals;
+  vd.applyToMesh(mesh, false);
+  return mesh;
+}
+
+/** Builds the static world and registers collision for it. */
 export function buildWorld(scene, shadowGen, quality) {
   const colliders = new Colliders();
   const rnd = seededRandom(20260101);
@@ -153,14 +282,27 @@ export function buildWorld(scene, shadowGen, quality) {
     scene.fogColor = rgb(0.66, 0.80, 0.92);
   }
 
-  // --- Vegetation: instanced from one prototype per part (low memory). ---
-  const trunkProto = BABYLON.MeshBuilder.CreateCylinder('trunkProto', { height: 1, diameterTop: 0.35, diameterBottom: 0.6, tessellation: 6 }, scene);
-  trunkProto.material = stdMat(scene, 'trunkMat', rgb(0.38, 0.25, 0.14));
-  const crownProto = BABYLON.MeshBuilder.CreateIcoSphere('crownProto', { radius: 1, subdivisions: 1 }, scene);
-  crownProto.material = stdMat(scene, 'crownMat', rgb(0.16, 0.42, 0.18));
-  const rockProto = BABYLON.MeshBuilder.CreateIcoSphere('rockProto', { radius: 1, subdivisions: 1 }, scene);
-  rockProto.material = stdMat(scene, 'rockMat', rgb(0.46, 0.45, 0.43));
-  for (const m of [trunkProto, crownProto, rockProto]) {
+  // ---- Vegetation prototypes (instanced: one geometry each, cheap memory) ----
+  const trunk = BABYLON.MeshBuilder.CreateCylinder('trunkProto', { height: 1, diameterTop: 0.3, diameterBottom: 0.55, tessellation: 7 }, scene);
+  trunk.material = stdMat(scene, 'trunkMat', rgb(0.36, 0.24, 0.13));
+  // Conifer tiers: tapering cones.
+  const cone = BABYLON.MeshBuilder.CreateCylinder('coneProto', { height: 1, diameterTop: 0, diameterBottom: 1, tessellation: 9 }, scene);
+  cone.material = stdMat(scene, 'coniferMat', rgb(0.10, 0.30, 0.15));
+  // Broadleaf crown: lumpy, not a sphere.
+  const crownA = lumpGeometry(scene, 'crownA', 11, 0.22, false);
+  crownA.material = stdMat(scene, 'broadMat', rgb(0.20, 0.44, 0.17));
+  const crownB = lumpGeometry(scene, 'crownB', 12, 0.26, false);
+  crownB.material = crownA.material;
+
+  // Rocks: several irregular shapes.
+  const rocks = [0, 1, 2].map((s) => {
+    const m = lumpGeometry(scene, `rock${s}`, 30 + s, 0.3, true);
+    m.material = stdMat(scene, `rockMat${s}`, rgb(0.44 + s * 0.03, 0.43 + s * 0.02, 0.41));
+    return m;
+  });
+
+  const protos = [trunk, cone, crownA, crownB, ...rocks];
+  for (const m of protos) {
     m.isVisible = false;
     shadowGen.getShadowMap().renderList.push(m);
   }
@@ -171,33 +313,45 @@ export function buildWorld(scene, shadowGen, quality) {
     const x = (rnd() - 0.5) * span;
     const z = (rnd() - 0.5) * span;
     const y = terrainHeight(x, z);
-    if (y < WORLD.waterLevel + 2 || y > 70) continue;   // no trees underwater or on high rock
+    if (y < WORLD.waterLevel + 2 || y > 70) continue;
     if (inCity(x, z, 8)) continue;
-    const s = 0.8 + rnd() * 1.1;
-    const t = trunkProto.createInstance(`tree${trees}_t`);
-    t.position.set(x, y + 0.6 * 1.2 * s, z);
-    t.scaling.set(s, 1.2 * s, s);
-    const c = crownProto.createInstance(`tree${trees}_c`);
-    c.position.set(x, y + 2.3 * s, z);
-    c.scaling.set(1.9 * s, 2.1 * s, 1.9 * s);
-    c.rotation.y = rnd() * Math.PI;
+    const s = 0.8 + rnd() * 1.0;
+    const conifer = rnd() < 0.55;
+    const t = trunk.createInstance(`tree${trees}_t`);
+    if (conifer) {
+      t.position.set(x, y + 0.7 * s, z);
+      t.scaling.set(s * 0.8, 1.4 * s, s * 0.8);
+      for (let tier = 0; tier < 3; tier++) {
+        const c = cone.createInstance(`tree${trees}_c${tier}`);
+        const w = (2.2 - tier * 0.6) * s;
+        c.scaling.set(w, 1.3 * s, w);
+        c.position.set(x, y + (1.8 + tier * 0.9) * s, z);
+      }
+    } else {
+      t.position.set(x, y + 0.9 * s, z);
+      t.scaling.set(s * 0.75, 1.8 * s, s * 0.75);
+      const c = (rnd() < 0.5 ? crownA : crownB).createInstance(`tree${trees}_b`);
+      c.position.set(x, y + 2.6 * s, z);
+      c.scaling.set(2.1 * s, 1.9 * s, 2.0 * s);
+      c.rotation.set(rnd() * 0.4, rnd() * Math.PI, rnd() * 0.4);
+    }
     colliders.addCircle(x, z, 0.45 * s);
     trees++;
   }
 
-  let rocks = 0;
-  for (let a = 0; a < quality.rocks * 4 && rocks < quality.rocks; a++) {
+  let rockCount = 0;
+  for (let a = 0; a < quality.rocks * 4 && rockCount < quality.rocks; a++) {
     const x = (rnd() - 0.5) * span;
     const z = (rnd() - 0.5) * span;
     const y = terrainHeight(x, z);
-    if (y < WORLD.waterLevel || inCity(x, z, 6)) continue;
+    if (y < WORLD.waterLevel - 0.5 || inCity(x, z, 6)) continue;
     const s = 0.6 + rnd() * 2.4;
-    const r = rockProto.createInstance(`rock${rocks}`);
-    r.position.set(x, y + s * 0.2, z);
+    const r = rocks[Math.floor(rnd() * rocks.length)].createInstance(`rock${rockCount}`);
+    r.position.set(x, y + s * 0.15, z);
     r.scaling.set(s * (0.9 + rnd() * 0.4), s * (0.6 + rnd() * 0.3), s * (0.9 + rnd() * 0.4));
-    r.rotation.set(rnd() * 3, rnd() * 3, rnd() * 3);
+    r.rotation.set(rnd() * 0.5, rnd() * 3, rnd() * 0.5);
     colliders.addCircle(x, z, 0.8 * s);
-    rocks++;
+    rockCount++;
   }
 
   buildCity(scene, shadowGen, colliders, rnd);
@@ -206,53 +360,83 @@ export function buildWorld(scene, shadowGen, quality) {
 
 function buildCity(scene, shadowGen, colliders, rnd) {
   const c = WORLD.city;
-  const boxProto = BABYLON.MeshBuilder.CreateBox('boxProto', { size: 1 }, scene);
-  boxProto.isVisible = false;
-
-  const roadMat = stdMat(scene, 'roadMat', rgb(0.18, 0.18, 0.19));
   const roadW = 7;
+
+  // Roads and sidewalks.
+  const roadMat = stdMat(scene, 'roadMat', rgb(0.17, 0.17, 0.18));
+  const walkMat = stdMat(scene, 'walkMat', rgb(0.72, 0.71, 0.68));
+  const strip = (name, w, d, x, z, mat) => {
+    const m = BABYLON.MeshBuilder.CreateBox(name, { width: w, height: 0.08, depth: d }, scene);
+    m.position.set(x, c.height + 0.04, z);
+    m.material = mat;
+    m.receiveShadows = true;
+  };
   for (let k = -3; k <= 3; k++) {
-    const r1 = BABYLON.MeshBuilder.CreateBox(`roadX${k}`, { width: c.radius * 2, height: 0.08, depth: roadW }, scene);
-    r1.position.set(c.x, c.height + 0.04, c.z + k * 16);
-    r1.material = roadMat;
-    r1.receiveShadows = true;
-    const r2 = BABYLON.MeshBuilder.CreateBox(`roadZ${k}`, { width: roadW, height: 0.08, depth: c.radius * 2 }, scene);
-    r2.position.set(c.x + k * 16, c.height + 0.04, c.z);
-    r2.material = roadMat;
-    r2.receiveShadows = true;
+    strip(`roadX${k}`, c.radius * 2, roadW, c.x, c.z + k * 16, roadMat);
+    strip(`roadZ${k}`, roadW, c.radius * 2, c.x + k * 16, c.z, roadMat);
+    // Sidewalks: raised kerb strips on both sides of each road.
+    for (const side of [-1, 1]) {
+      const off = roadW / 2 + 0.9;
+      const w = BABYLON.MeshBuilder.CreateBox(`walkX${k}${side}`, { width: c.radius * 2, height: 0.16, depth: 1.8 }, scene);
+      w.position.set(c.x, c.height + 0.08, c.z + k * 16 + side * off);
+      w.material = walkMat;
+      w.receiveShadows = true;
+      const v = BABYLON.MeshBuilder.CreateBox(`walkZ${k}${side}`, { width: 1.8, height: 0.16, depth: c.radius * 2 }, scene);
+      v.position.set(c.x + k * 16 + side * off, c.height + 0.08, c.z);
+      v.material = walkMat;
+      v.receiveShadows = true;
+    }
   }
 
-  const palette = [
-    rgb(0.78, 0.74, 0.66), rgb(0.62, 0.66, 0.72), rgb(0.70, 0.52, 0.42),
-    rgb(0.55, 0.60, 0.58), rgb(0.85, 0.84, 0.80),
+  // Buildings: box bodies with a window texture + gable roofs, several colours.
+  const walls = [
+    [200, 190, 175], [160, 170, 185], [180, 130, 105], [140, 150, 145], [215, 212, 200],
   ];
-  const variants = palette.map((col, i) => {
-    const m = boxProto.clone(`bldgProto${i}`);
+  const bodies = walls.map((col, i) => {
+    const m = BABYLON.MeshBuilder.CreateBox(`bodyProto${i}`, { size: 1 }, scene);
+    const mat = stdMat(scene, `bodyMat${i}`, rgb(col[0] / 255, col[1] / 255, col[2] / 255));
+    const tex = makeFacadeTexture(scene, col);
+    if (tex) {
+      mat.diffuseTexture = tex;
+      mat.diffuseColor = rgb(1, 1, 1);
+      tex.uScale = 2;
+      tex.vScale = 3;
+    }
+    m.material = mat;
     m.isVisible = false;
-    m.material = stdMat(scene, `bldgMat${i}`, col);
     shadowGen.getShadowMap().renderList.push(m);
     return m;
   });
+  const roofMat = stdMat(scene, 'roofMat', rgb(0.42, 0.22, 0.18));
+  const roof = gableRoofGeometry(scene, 'roofProto');
+  roof.material = roofMat;
+  roof.isVisible = false;
+  shadowGen.getShadowMap().renderList.push(roof);
 
-  let count = 0;
   for (let gx = -3; gx <= 3; gx++) {
     for (let gz = -3; gz <= 3; gz++) {
-      if (gx === 0 || gz === 0) continue;               // keep road cross-sections free
+      if (gx === 0 || gz === 0) continue;
       if (rnd() < 0.15) continue;
       const cx = c.x + gx * 16 + (rnd() - 0.5) * 2;
       const cz = c.z + gz * 16 + (rnd() - 0.5) * 2;
       const w = 7 + rnd() * 3;
       const d = 7 + rnd() * 3;
       const h = 6 + Math.floor(rnd() * 4) * 3.5;
-      const proto = variants[Math.floor(rnd() * variants.length)];
-      const b = proto.createInstance(`bldg${count}`);
-      b.position.set(cx, c.height + h / 2, cz);
-      b.scaling.set(w, h, d);
+      const body = bodies[Math.floor(rnd() * bodies.length)].createInstance(`bldg${cx.toFixed(0)}_${cz.toFixed(0)}`);
+      body.position.set(cx, c.height + h / 2, cz);
+      body.scaling.set(w, h, d);
+      if (rnd() < 0.6) {
+        const r = roof.createInstance(`roof${cx.toFixed(0)}_${cz.toFixed(0)}`);
+        const roofH = Math.min(w, d) * 0.45;
+        r.position.set(cx, c.height + h, cz);
+        r.scaling.set(w + 0.6, roofH, d + 0.6);
+        r.rotation.y = rnd() < 0.5 ? 0 : Math.PI / 2;
+      }
       colliders.addBox(cx, cz, w / 2 + 0.1, d / 2 + 0.1);
-      count++;
     }
   }
 
+  // Lamp posts (collidable).
   const lampMat = stdMat(scene, 'lampMat', rgb(0.2, 0.2, 0.22), { emissive: rgb(0.3, 0.25, 0.1) });
   const lampProto = BABYLON.MeshBuilder.CreateCylinder('lampProto', { height: 5, diameter: 0.25, tessellation: 6 }, scene);
   lampProto.material = lampMat;
@@ -267,5 +451,15 @@ function buildCity(scene, shadowGen, colliders, rnd) {
       lamp.position.set(x, c.height + 2.5, z);
       colliders.addCircle(x, z, 0.2);
     }
+  }
+}
+
+/**
+ * Temporary render diagnostics, enabled with ?debug=wire in the URL.
+ * wire: show terrain triangles so winding/culling problems are visible.
+ */
+export function applyDebugMode(scene, terrain, mode) {
+  if (mode === 'wire' && terrain) {
+    terrain.material.wireframe = true;
   }
 }

@@ -96,12 +96,19 @@ export function buildPlayer(scene, shadowGen) {
   let airBlend = 0;   // 0 = on ground, 1 = fully airborne (smoothed)
   let runBlend = 0;   // 0 = walk pose, 1 = run pose (smoothed)
   let land = 0;       // landing dip, decays after touchdown
+  let swimBlend = 0;  // 0 = land pose, 1 = full swimming pose
+  let swimPhase = 0;
 
   /**
    * @param {object} ch physics state (core/character.js)
    * @param {number} dt seconds
    */
   function update(ch, dt) {
+    const lerp = (a, b, t) => a + (b - a) * t;
+    swimBlend = damp(swimBlend, ch.swimming ? 1 : 0, 6, dt);
+    if (ch.swimming) swimPhase += dt * (ch.speed > 0.1 ? 5.5 : 2.2);
+    const sw = swimBlend;
+    const ss = Math.sin(swimPhase);
     time += dt;
     root.position.set(ch.x, ch.y, ch.z);
     // Facing is already smoothed in physics; apply it directly.
@@ -139,16 +146,16 @@ export function buildPlayer(scene, shadowGen) {
     const tuck = Math.min(1, ch.airTime * 3);
     const ascending = ch.vy > 0 ? 1 : 0;
 
-    const tgtThighL = air ? -0.7 * tuck * ascending - 0.25 * (1 - ascending) : thighL;
-    const tgtThighR = air ? -0.45 * tuck * ascending - 0.25 * (1 - ascending) : thighR;
-    const tgtKneeL = air ? 1.0 * tuck : kneeL;
-    const tgtKneeR = air ? 0.9 * tuck : kneeR;
-    const tgtArmL = air ? -2.2 * tuck : armSwingL;
-    const tgtArmR = air ? -2.2 * tuck : armSwingR;
-    const tgtElbowL = air ? 0.4 : elbow;
-    const tgtElbowR = air ? 0.4 : elbow;
-    const tgtZL = air ? -0.2 : -0.06 - 0.04 * speed;
-    const tgtZR = air ? 0.2 : 0.06 + 0.04 * speed;
+    let tgtThighL = air ? -0.7 * tuck * ascending - 0.25 * (1 - ascending) : thighL;
+    let tgtThighR = air ? -0.45 * tuck * ascending - 0.25 * (1 - ascending) : thighR;
+    let tgtKneeL = air ? 1.0 * tuck : kneeL;
+    let tgtKneeR = air ? 0.9 * tuck : kneeR;
+    let tgtArmL = air ? -2.2 * tuck : armSwingL;
+    let tgtArmR = air ? -2.2 * tuck : armSwingR;
+    let tgtElbowL = air ? 0.4 : elbow;
+    let tgtElbowR = air ? 0.4 : elbow;
+    const tgtZL = lerp(air ? -0.2 : -0.06 - 0.04 * speed, -0.5, sw);
+    const tgtZR = lerp(air ? 0.2 : 0.06 + 0.04 * speed, 0.5, sw);
 
     legL.pivot.rotation.x = damp(legL.pivot.rotation.x, tgtThighL, k, dt);
     legR.pivot.rotation.x = damp(legR.pivot.rotation.x, tgtThighR, k, dt);
@@ -162,11 +169,20 @@ export function buildPlayer(scene, shadowGen) {
     armR.pivot.rotation.z = damp(armR.pivot.rotation.z, tgtZR, k, dt);
 
     // Torso: lean into the run, bob with each step, dip on landing, breathe at idle.
-    const leanTarget = (0.06 + 0.16 * runBlend) * speed * (1 - air);
+    // ---- Swimming overlay: prone-ish body, freestyle arm stroke, small kick ----
+    tgtArmL = lerp(tgtArmL, -2.6 + 1.3 * ss, sw);
+    tgtArmR = lerp(tgtArmR, -2.6 - 1.3 * ss, sw);
+    tgtElbowL = lerp(tgtElbowL, 0.25, sw);
+    tgtElbowR = lerp(tgtElbowR, 0.25, sw);
+    tgtThighL = lerp(tgtThighL, 0.15 * Math.sin(swimPhase * 2), sw);
+    tgtThighR = lerp(tgtThighR, -0.15 * Math.sin(swimPhase * 2), sw);
+    tgtKneeL = lerp(tgtKneeL, 0.2, sw);
+    tgtKneeR = lerp(tgtKneeR, 0.2, sw);
+    const leanTarget = lerp((0.06 + 0.16 * runBlend) * speed * (1 - air), 1.25, sw);
     const bob = moving ? Math.abs(s) * 0.035 * speed : 0;
     const breath = moving ? 0 : Math.sin(time * 2.2) * 0.012;
     hips.rotation.x = damp(hips.rotation.x, leanTarget, 8, dt);
-    hips.position.y = 0.95 + bob + breath - land * 0.08 + air * 0.05;
+    hips.position.y = lerp(0.95 + bob + breath - land * 0.08 + air * 0.05, 0.55, sw);
     neck.rotation.x = -hips.rotation.x * 0.6;
     if (!ch.grounded) land = 1;
   }

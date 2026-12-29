@@ -16,6 +16,7 @@ export const CAMERA = {
   distanceMax: 16,
   pivotHeight: 1.4,       // look at the head, not the feet
   clearance: 0.7,         // minimum camera height above terrain
+  rayClearance: 0.25,     // minimum height of the sight line above terrain
   yawSensitivity: 0.0055, // radians per pixel of horizontal drag
   pitchSensitivity: 0.0045,
   smoothing: 14,          // higher = snappier (exponential rate, per second)
@@ -63,28 +64,94 @@ export function cameraRight(yaw) {
 
 /**
  * Compute the camera position and the point it looks at.
- * The camera never drops below the terrain: if the orbit would go under the
- * ground, it slides closer to the pivot instead.
+ *
+ * Obstruction handling (no underground camera, ever):
+ *  1. The desired orbit distance is reduced to the largest distance at which
+ *     every sample along the pivot->camera line is above the terrain plus
+ *     clearance (a sampled terrain "raycast").
+ *  2. As a last-resort guard the camera is lifted above the terrain at its
+ *     final position. The camera is never placed below the ground.
+ *
  * @param {(x:number,z:number)=>number} heightAt terrain height function
+ * @returns {{position, target, distance, obstructed:boolean}}
  */
-export function cameraPose(state, pivot, heightAt) {
-  const cp = Math.cos(state.pitch);
-  const look = { x: cp * Math.sin(state.yaw), y: Math.sin(state.pitch), z: cp * Math.cos(state.yaw) };
-  const target = { x: pivot.x, y: pivot.y + CAMERA.pivotHeight, z: pivot.z };
+/** Sight line from `a` to `b` stays above the terrain (samples beyond the minimum orbit distance). */
+function lineClear(a, b, heightAt) {
+  const len = Math.hypot(b.x - a.x, b.y - a.y, b.z - a.z);
+  for (let i = 1; i <= 16; i++) {
+    const f = i / 16;
+    if (len * f < CAMERA.distanceMin) continue;
+    const x = a.x + (b.x - a.x) * f, y = a.y + (b.y - a.y) * f, z = a.z + (b.z - a.z) * f;
+    if (y < heightAt(x, z) + CAMERA.rayClearance) return false;
+  }
+  return true;
+}
 
-  let d = state.distance;
-  let pos = null;
-  for (; d >= CAMERA.distanceMin; d -= 0.25) {
-    pos = {
-      x: target.x - look.x * d,
-      y: target.y - look.y * d,
-      z: target.z - look.z * d,
+export function cameraPose(state, pivot, heightAt) {
+  const target = { x: pivot.x, y: pivot.y + CAMERA.pivotHeight, z: pivot.z };
+  const desired = clamp(state.distance, CAMERA.distanceMin, CAMERA.distanceMax);
+
+  // Solve for one pitch. `lifted` means no valid spot existed on the orbit and the
+  // camera had to be raised by the last-resort guard (which can break the sight line).
+  const solve = (pitch) => {
+    const cp = Math.cos(pitch);
+    const look = { x: cp * Math.sin(state.yaw), y: Math.sin(pitch), z: cp * Math.cos(state.yaw) };
+    const at = (d) => ({ x: target.x - look.x * d, y: target.y - look.y * d, z: target.z - look.z * d });
+    const STEP = 0.25;
+    let limit = desired;
+    let obstructed = false;
+
+    // 1) Sight line: the first sample under the terrain limits the orbit distance.
+    for (let t = CAMERA.distanceMin; t <= desired + 1e-9; t += STEP) {
+      const p = at(t);
+      if (p.y < heightAt(p.x, p.z) + CAMERA.rayClearance) {
+        limit = Math.max(CAMERA.distanceMin, t - STEP);
+        obstructed = true;
+        break;
+      }
+    }
+    // 2) The camera itself needs clearance above the ground.
+    const endOk = (d) => {
+      const p = at(d);
+      return p.y >= heightAt(p.x, p.z) + CAMERA.clearance;
     };
-    if (pos.y >= heightAt(pos.x, pos.z) + CAMERA.clearance) break;
+    while (limit > CAMERA.distanceMin && !endOk(limit)) {
+      limit = Math.max(CAMERA.distanceMin, limit - STEP);
+      obstructed = true;
+    }
+    let pos = at(limit);
+    const floor = heightAt(pos.x, pos.z) + CAMERA.clearance;
+    let lifted = false;
+    if (pos.y < floor) {
+      pos = { x: pos.x, y: floor, z: pos.z };
+      obstructed = true;
+      lifted = true;
+      // Raise further until the sight line from the head to the camera is clear too.
+      for (let k = 0; k < 60 && !lineClear(target, pos, heightAt); k++) {
+        pos = { x: pos.x, y: pos.y + 0.5, z: pos.z };
+      }
+    }
+    return { position: pos, target, distance: Math.hypot(pos.x - target.x, pos.y - target.y, pos.z - target.z), obstructed, lifted, pitch };
+  };
+
+  let sol = solve(state.pitch);
+  // Automatic repositioning: if the camera had to be lifted, look down a little
+  // more (the camera drops toward the head) until a clean, unlifted pose exists.
+  if (sol.lifted) {
+    for (let p = state.pitch - 0.03; p >= CAMERA.pitchMin; p -= 0.03) {
+      const alt = solve(p);
+      if (!alt.lifted) { sol = alt; break; }
+    }
   }
-  if (d < CAMERA.distanceMin) {
-    d = CAMERA.distanceMin;
-    pos = { x: target.x - look.x * d, y: target.y - look.y * d, z: target.z - look.z * d };
-  }
-  return { position: pos, target, distance: d };
+  return { position: sol.position, target: sol.target, distance: sol.distance, obstructed: sol.obstructed, pitch: sol.pitch };
+}
+
+/**
+ * Effective orbit distance: pulls in INSTANTLY when something blocks the view
+ * (attack), and recovers slowly afterwards (release). Avoids both clipping and
+ * a rubbery camera.
+ */
+export function smoothDistance(current, desired, dt) {
+  const rate = desired < current ? 25 : 3;
+  return current + (desired - current) * (1 - Math.exp(-rate * Math.max(0, dt)));
 }
