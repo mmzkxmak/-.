@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+    <meta name="theme-color" content="#87ceeb" />
+    <title>Open World Prototype</title>
+  </head>
+  <body>
+    <canvas id="render"></canvas>
+
+    <!-- Stats / HUD -->
+    <div id="stats"></div>
+    <button id="settingsBtn" class="round top-right" aria-label="الإعدادات">⚙</button>
+
+    <!-- Settings panel -->
+    <div id="panel">
+      <h3>الإعدادات</h3>
+      <label>جودة الرسوميات
+        <select id="setQuality"></select>
+      </label>
+      <label>معدل الإطارات (FPS)
+        <select id="setFps"></select>
+      </label>
+      <label class="row"><input type="checkbox" id="setSound" /> الصوت المحيط</label>
+      <label class="row"><input type="checkbox" id="setStats" /> إظهار الأداء</label>
+      <p class="hint">تغيير الجودة يعيد تحميل اللعبة لبناء العالم من جديد.</p>
+    </div>
+
+    <!-- Controls -->
+    <div id="joystick" aria-label="عصا التحريك">
+      <div id="knob"></div>
+    </div>
+    <button id="jump" class="jump">قفز</button>
+    <div class="hint-keys">WASD / Space · سحب للكاميرا</div>
+
+    <div id="fatal"></div>
+
+    <!-- Loading -->
+    <div id="loading">جارٍ بناء العالم…</div>
+
+    <!-- Start screen (also unlocks audio on Android/Chrome) -->
+    <div id="start">
+      <div class="card">
+        <h1>عالم مفتوح</h1>
+        <p>استكشف الجبال والغابات والبحيرات والمدينة الصغيرة.</p>
+        <p class="small">اسحب الشاشة لتدوير الكاميرا، واستخدم العصا للحركة.</p>
+        <button id="startBtn">ابدأ اللعب</button>
+      </div>
+    </div>
+
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>

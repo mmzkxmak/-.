@@ -1,0 +1,7 @@
+{
+  "appId": "com.mmzkxmak.openworld",
+  "appName": "Open World",
+  "webDir": "dist",
+  "server": { "androidScheme": "https" },
+  "android": { "allowMixedContent": false, "backgroundColor": "#87ceeb" }
+}
