@@ -2,6 +2,8 @@
 
 export const QUALITY_PRESETS = {
   smooth: {
+    drawRadius: 150,      // metres: vegetation/city tiles beyond this are hidden
+    shadowRefresh: 3,    // re-render shadow map every N frames
     label: 'سلس فائق',
     renderScale: 0.5,      // fraction of native device pixels
     shadowMap: 512,
@@ -10,10 +12,11 @@ export const QUALITY_PRESETS = {
     trees: 120,
     rocks: 60,
     msaa: 1,
-    fxaa: false,
     fog: true,
   },
   medium: {
+    drawRadius: 200,      // metres: vegetation/city tiles beyond this are hidden
+    shadowRefresh: 2,    // re-render shadow map every N frames
     label: 'متوسط',
     renderScale: 0.7,
     shadowMap: 1024,
@@ -22,10 +25,11 @@ export const QUALITY_PRESETS = {
     trees: 220,
     rocks: 120,
     msaa: 1,
-    fxaa: true,
     fog: true,
   },
   high: {
+    drawRadius: 280,      // metres: vegetation/city tiles beyond this are hidden
+    shadowRefresh: 2,    // re-render shadow map every N frames
     label: 'عالي',
     renderScale: 0.85,
     shadowMap: 2048,
@@ -34,10 +38,11 @@ export const QUALITY_PRESETS = {
     trees: 360,
     rocks: 200,
     msaa: 2,
-    fxaa: true,
     fog: true,
   },
   ultra: {
+    drawRadius: 380,      // metres: vegetation/city tiles beyond this are hidden
+    shadowRefresh: 1,    // re-render shadow map every N frames
     label: 'ألترا',
     renderScale: 1.0,
     shadowMap: 4096,
@@ -46,7 +51,6 @@ export const QUALITY_PRESETS = {
     trees: 520,
     rocks: 320,
     msaa: 4,
-    fxaa: true,
     fog: true,
   },
 };

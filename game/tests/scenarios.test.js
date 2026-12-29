@@ -3,7 +3,7 @@
 // side still needs a device run.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { terrainHeight, WORLD, slopeAt } from '../src/core/terrain.js';
+import { fieldHeight, terrainHeight, WORLD, slopeAt } from '../src/core/terrain.js';
 import { Colliders } from '../src/core/collision.js';
 import { createCharacter, stepCharacter, environmentAt } from '../src/core/character.js';
 
@@ -12,7 +12,7 @@ function run(ch, col, input, seconds) {
   let maxGroundErr = 0;
   for (let i = 0; i < seconds / DT; i++) {
     stepCharacter(ch, input, DT, col);
-    if (ch.grounded) maxGroundErr = Math.max(maxGroundErr, Math.abs(ch.y - terrainHeight(ch.x, ch.z)));
+    if (ch.grounded) maxGroundErr = Math.max(maxGroundErr, Math.abs(ch.y - fieldHeight(ch.x, ch.z)));
   }
   return maxGroundErr;
 }
@@ -95,4 +95,41 @@ test('entering and leaving water: environment transitions are consistent', () =>
     seen.add(environmentAt(terrainHeight(ch.x, ch.z)));
   }
   assert.ok(seen.has('land') && seen.has('swim'), `saw ${[...seen]}`);
+});
+
+test('cached height field: mean error under 10 cm of the exact terrain function', () => {
+  let worst = 0, sum = 0;
+  let seed = 7;
+  const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  for (let i = 0; i < 3000; i++) {
+    const x = (rnd() - 0.5) * (WORLD.size - 20);
+    const z = (rnd() - 0.5) * (WORLD.size - 20);
+    const e = Math.abs(fieldHeight(x, z) - terrainHeight(x, z));
+    worst = Math.max(worst, e);
+    sum += e;
+  }
+  console.log(`  field mean error ${(sum / 3000).toFixed(3)} m, max ${worst.toFixed(2)} m (sharp crests)`);
+  assert.ok(sum / 3000 < 0.1, `mean error ${sum / 3000}`);
+});
+
+test('spatial-hash collision matches the brute-force result', () => {
+  const a = new Colliders();
+  const b = new Colliders();
+  let seed = 3;
+  const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  for (let i = 0; i < 400; i++) {
+    const x = (rnd() - 0.5) * 300, z = (rnd() - 0.5) * 300;
+    if (i % 3) { a.addCircle(x, z, 0.5 + rnd()); b.addCircle(x, z, 0.5 + rnd()); }
+    else { const h = 1 + rnd() * 5; a.addBox(x, z, h, h * 0.7); b.addBox(x, z, h, h * 0.7); }
+  }
+  b.build();
+  // Visit order differs (grid cells vs. index order), so multi-contact corners may
+  // settle a few cm apart. Require agreement in the vast majority of queries.
+  let far = 0;
+  for (let i = 0; i < 2000; i++) {
+    const x = (rnd() - 0.5) * 300, z = (rnd() - 0.5) * 300;
+    const p = a.resolve(x, z, 0.4), q = b.resolve(x, z, 0.4);
+    if (Math.hypot(p.x - q.x, p.z - q.z) > 0.05) far++;
+  }
+  assert.ok(far < 100, `${far} of 2000 queries disagree by more than 5 cm`);
 });

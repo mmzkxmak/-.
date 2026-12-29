@@ -52,6 +52,51 @@ export function terrainHeight(x, z) {
   return h;
 }
 
+// ---- Cached height field (runtime queries) ----
+// terrainHeight() evaluates ~20 noise octaves, far too costly to call dozens of
+// times per frame. We sample it once on a regular grid and use bilinear lookups.
+const FIELD_STEP = 2;                       // metres between samples
+const FIELD_N = WORLD.size / FIELD_STEP + 1;
+let field = null;
+
+/** Build the height grid (once). Returns the Float32Array. */
+export function buildHeightField() {
+  if (field) return field;
+  const f = new Float32Array(FIELD_N * FIELD_N);
+  const half = WORLD.size / 2;
+  for (let j = 0; j < FIELD_N; j++) {
+    for (let i = 0; i < FIELD_N; i++) {
+      f[j * FIELD_N + i] = terrainHeight(-half + i * FIELD_STEP, -half + j * FIELD_STEP);
+    }
+  }
+  field = f;
+  return f;
+}
+
+/** Fast bilinear height from the cached grid. Matches terrainHeight within a few cm on this grid. */
+export function fieldHeight(x, z) {
+  if (!field) buildHeightField();
+  const half = WORLD.size / 2;
+  let gx = (x + half) / FIELD_STEP;
+  let gz = (z + half) / FIELD_STEP;
+  gx = gx < 0 ? 0 : gx > FIELD_N - 1.000001 ? FIELD_N - 1.000001 : gx;
+  gz = gz < 0 ? 0 : gz > FIELD_N - 1.000001 ? FIELD_N - 1.000001 : gz;
+  const i = Math.floor(gx), j = Math.floor(gz);
+  const fx = gx - i, fz = gz - j;
+  const k = j * FIELD_N + i;
+  const a = field[k], b = field[k + 1], c = field[k + FIELD_N], d = field[k + FIELD_N + 1];
+  return a + (b - a) * fx + (c - a) * fz + (a - b - c + d) * fx * fz;
+}
+
+export const FIELD = { step: FIELD_STEP, n: FIELD_N };
+
+/** Slope from the cached field (same meaning as slopeAt, for runtime use). */
+export function fieldSlope(x, z, d = 1) {
+  const dx = (fieldHeight(x + d, z) - fieldHeight(x - d, z)) / (2 * d);
+  const dz = (fieldHeight(x, z + d) - fieldHeight(x, z - d)) / (2 * d);
+  return Math.hypot(dx, dz);
+}
+
 /** Water surface is only where terrain dips below the water level. */
 export function isWaterAt(x, z) {
   return terrainHeight(x, z) < WORLD.waterLevel;
@@ -80,8 +125,8 @@ export function findSpawn() {
       const a = (k / (Math.max(1, r) * 4)) * Math.PI * 2;
       const x = s.x + Math.cos(a) * r;
       const z = s.z + Math.sin(a) * r;
-      const h = terrainHeight(x, z);
-      if (h > WORLD.waterLevel + 3 && h < 25 && slopeAt(x, z, 2) < 0.25 && !inCity(x, z, 10)) {
+      const h = fieldHeight(x, z);
+      if (h > WORLD.waterLevel + 3 && h < 25 && fieldSlope(x, z, 2) < 0.25 && !inCity(x, z, 10)) {
         return { x, z };
       }
     }

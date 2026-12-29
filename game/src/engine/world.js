@@ -7,7 +7,7 @@
 //   the top surface was back-face culled and the normals were inverted (dark).
 //   Fixed by ordering (a, b, c), (b, d, c). Tests check this against Babylon.
 import * as BABYLON from '@babylonjs/core';
-import { WORLD, terrainHeight, seededRandom, inCity } from '../core/terrain.js';
+import { WORLD, seededRandom, inCity, fieldHeight, buildHeightField } from '../core/terrain.js';
 import { Colliders } from '../core/collision.js';
 import { valueNoise } from '../core/noise.js';
 
@@ -99,7 +99,7 @@ function buildTerrain(scene, segments) {
       const x = -size / 2 + i * step;
       const z = -size / 2 + j * step;
       const k = j * n + i;
-      heights[k] = terrainHeight(x, z);
+      heights[k] = fieldHeight(x, z);
       positions[k * 3] = x;
       positions[k * 3 + 1] = heights[k];
       positions[k * 3 + 2] = z;
@@ -168,7 +168,7 @@ function buildWater(scene, segments) {
   const level = WORLD.waterLevel;
   const positions = [];
   const indices = [];
-  const h = (i, j) => terrainHeight(-size / 2 + i * step, -size / 2 + j * step);
+  const h = (i, j) => fieldHeight(-size / 2 + i * step, -size / 2 + j * step);
 
   for (let j = 0; j < segments; j++) {
     for (let i = 0; i < segments; i++) {
@@ -269,7 +269,9 @@ function lumpGeometry(scene, name, seed, amount, flatBottom) {
 
 /** Builds the static world and registers collision for it. */
 export function buildWorld(scene, shadowGen, quality) {
+  buildHeightField();
   const colliders = new Colliders();
+  const B = new Batcher();
   const rnd = seededRandom(20260101);
 
   const terrain = buildTerrain(scene, quality.terrainSegments);
@@ -312,17 +314,17 @@ export function buildWorld(scene, shadowGen, quality) {
   for (let a = 0; a < quality.trees * 4 && trees < quality.trees; a++) {
     const x = (rnd() - 0.5) * span;
     const z = (rnd() - 0.5) * span;
-    const y = terrainHeight(x, z);
+    const y = fieldHeight(x, z);
     if (y < WORLD.waterLevel + 2 || y > 70) continue;
     if (inCity(x, z, 8)) continue;
     const s = 0.8 + rnd() * 1.0;
     const conifer = rnd() < 0.55;
-    const t = trunk.createInstance(`tree${trees}_t`);
+    const t = B.inst(trunk, x, z);
     if (conifer) {
       t.position.set(x, y + 0.7 * s, z);
       t.scaling.set(s * 0.8, 1.4 * s, s * 0.8);
       for (let tier = 0; tier < 3; tier++) {
-        const c = cone.createInstance(`tree${trees}_c${tier}`);
+        const c = B.inst(cone, x, z);
         const w = (2.2 - tier * 0.6) * s;
         c.scaling.set(w, 1.3 * s, w);
         c.position.set(x, y + (1.8 + tier * 0.9) * s, z);
@@ -330,7 +332,7 @@ export function buildWorld(scene, shadowGen, quality) {
     } else {
       t.position.set(x, y + 0.9 * s, z);
       t.scaling.set(s * 0.75, 1.8 * s, s * 0.75);
-      const c = (rnd() < 0.5 ? crownA : crownB).createInstance(`tree${trees}_b`);
+      const c = B.inst(rnd() < 0.5 ? crownA : crownB, x, z);
       c.position.set(x, y + 2.6 * s, z);
       c.scaling.set(2.1 * s, 1.9 * s, 2.0 * s);
       c.rotation.set(rnd() * 0.4, rnd() * Math.PI, rnd() * 0.4);
@@ -343,10 +345,10 @@ export function buildWorld(scene, shadowGen, quality) {
   for (let a = 0; a < quality.rocks * 4 && rockCount < quality.rocks; a++) {
     const x = (rnd() - 0.5) * span;
     const z = (rnd() - 0.5) * span;
-    const y = terrainHeight(x, z);
+    const y = fieldHeight(x, z);
     if (y < WORLD.waterLevel - 0.5 || inCity(x, z, 6)) continue;
     const s = 0.6 + rnd() * 2.4;
-    const r = rocks[Math.floor(rnd() * rocks.length)].createInstance(`rock${rockCount}`);
+    const r = B.inst(rocks[Math.floor(rnd() * rocks.length)], x, z);
     r.position.set(x, y + s * 0.15, z);
     r.scaling.set(s * (0.9 + rnd() * 0.4), s * (0.6 + rnd() * 0.3), s * (0.9 + rnd() * 0.4));
     r.rotation.set(rnd() * 0.5, rnd() * 3, rnd() * 0.5);
@@ -354,11 +356,13 @@ export function buildWorld(scene, shadowGen, quality) {
     rockCount++;
   }
 
-  buildCity(scene, shadowGen, colliders, rnd);
-  return { colliders, terrain };
+  buildCity(scene, shadowGen, colliders, rnd, B);
+  const tiles = B.flush(scene, shadowGen);
+  colliders.build();
+  return { colliders, terrain, tiles };
 }
 
-function buildCity(scene, shadowGen, colliders, rnd) {
+function buildCity(scene, shadowGen, colliders, rnd, B) {
   const c = WORLD.city;
   const roadW = 7;
 
@@ -422,11 +426,11 @@ function buildCity(scene, shadowGen, colliders, rnd) {
       const w = 7 + rnd() * 3;
       const d = 7 + rnd() * 3;
       const h = 6 + Math.floor(rnd() * 4) * 3.5;
-      const body = bodies[Math.floor(rnd() * bodies.length)].createInstance(`bldg${cx.toFixed(0)}_${cz.toFixed(0)}`);
+      const body = B.inst(bodies[Math.floor(rnd() * bodies.length)], cx, cz);
       body.position.set(cx, c.height + h / 2, cz);
       body.scaling.set(w, h, d);
       if (rnd() < 0.6) {
-        const r = roof.createInstance(`roof${cx.toFixed(0)}_${cz.toFixed(0)}`);
+        const r = B.inst(roof, cx, cz);
         const roofH = Math.min(w, d) * 0.45;
         r.position.set(cx, c.height + h, cz);
         r.scaling.set(w + 0.6, roofH, d + 0.6);
@@ -447,10 +451,80 @@ function buildCity(scene, shadowGen, colliders, rnd) {
       const x = c.x + k * 16 + 4.5;
       const z = c.z + t * 16;
       if (Math.hypot(x - c.x, z - c.z) > c.radius) continue;
-      const lamp = lampProto.createInstance(`lamp_${k}_${t}`);
+      const lamp = B.inst(lampProto, x, z);
       lamp.position.set(x, c.height + 2.5, z);
       colliders.addCircle(x, z, 0.2);
     }
+  }
+}
+
+
+// ---- Batched instancing ----
+// Every repeated object (tree parts, rocks, buildings, lamps) is recorded as a
+// transform under its prototype and tile. flush() then creates ONE thin-instanced
+// mesh per (prototype, tile). That is one draw call per tile per prototype, and
+// each tile can be culled or hidden by distance as a unit.
+const TILE_SIZE = 120;
+
+function vec3(x = 0, y = 0, z = 0) {
+  return {
+    x, y, z,
+    set(a, b, c) { this.x = a; this.y = b; this.z = c; return this; },
+  };
+}
+
+export class Batcher {
+  constructor() {
+    this.groups = new Map(); // key -> { proto, cx, cz, items: [] }
+  }
+
+  /** Returns a transform handle with the same API as a Babylon instance (position/scaling/rotation.set). */
+  inst(proto, x, z) {
+    const tx = Math.floor((x + WORLD.size / 2) / TILE_SIZE);
+    const tz = Math.floor((z + WORLD.size / 2) / TILE_SIZE);
+    const key = `${proto.name}|${tx}|${tz}`;
+    let g = this.groups.get(key);
+    if (!g) {
+      g = { proto, cx: (tx + 0.5) * TILE_SIZE - WORLD.size / 2, cz: (tz + 0.5) * TILE_SIZE - WORLD.size / 2, items: [] };
+      this.groups.set(key, g);
+    }
+    const h = { position: vec3(), scaling: vec3(1, 1, 1), rotation: vec3() };
+    g.items.push(h);
+    return h;
+  }
+
+  /** Create the thin-instanced meshes. Returns [{ mesh, cx, cz }] for distance culling. */
+  flush(scene, shadowGen) {
+    const tiles = [];
+    const S = new BABYLON.Vector3(), T = new BABYLON.Vector3();
+    for (const g of this.groups.values()) {
+      const n = g.items.length;
+      const buf = new Float32Array(n * 16);
+      const m = g.proto.clone(`${g.proto.name}_tile`);
+      m.isVisible = false; // base geometry hidden; only the instances draw
+      g.items.forEach((it, i) => {
+        S.set(it.scaling.x, it.scaling.y, it.scaling.z);
+        T.set(it.position.x, it.position.y, it.position.z);
+        const q = BABYLON.Quaternion.RotationYawPitchRoll(it.rotation.y, it.rotation.x, it.rotation.z);
+        BABYLON.Matrix.Compose(S, q, T).copyToArray(buf, i * 16);
+      });
+      m.thinInstanceSetBuffer('matrix', buf, 16, true);
+      m.thinInstanceRefreshBoundingInfo(false);
+      m.receiveShadows = true;
+      shadowGen.getShadowMap().renderList.push(m);
+      tiles.push({ mesh: m, cx: g.cx, cz: g.cz });
+    }
+    return tiles;
+  }
+}
+
+/** Show tiles within `radius` metres of (px,pz); hide the rest. Only touches meshes whose state changes. */
+export function updateTileVisibility(tiles, px, pz, radius) {
+  const r2 = (radius + TILE_SIZE) * (radius + TILE_SIZE);
+  for (const t of tiles) {
+    const dx = t.cx - px, dz = t.cz - pz;
+    const on = dx * dx + dz * dz < r2;
+    if (t.mesh.isEnabled() !== on) t.mesh.setEnabled(on);
   }
 }
 

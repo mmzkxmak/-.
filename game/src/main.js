@@ -1,6 +1,6 @@
 import * as BABYLON from '@babylonjs/core';
 import './style.css';
-import { WORLD, terrainHeight, findSpawn } from './core/terrain.js';
+import { WORLD, fieldHeight, findSpawn } from './core/terrain.js';
 import { CAMERA } from './core/camera.js';
 import { createCharacter, stepCharacter } from './core/character.js';
 import {
@@ -10,6 +10,7 @@ import { QUALITY_PRESETS, FPS_OPTIONS, loadSettings, saveSettings } from './core
 import { buildWorld, applyDebugMode } from './engine/world.js';
 import { buildPlayer } from './engine/player.js';
 import { InputManager } from './engine/input.js';
+import { updateTileVisibility } from './engine/world.js';
 import { Ambience } from './engine/audio.js';
 
 const $ = (id) => document.getElementById(id);
@@ -29,7 +30,7 @@ async function main() {
   const quality = QUALITY_PRESETS[settings.quality];
 
   // ---------- Engine ----------
-  const engine = new BABYLON.Engine(canvas, false, {
+  const engine = new BABYLON.Engine(canvas, quality.msaa > 1, {
     preserveDrawingBuffer: false,
     stencil: false,
     powerPreference: 'high-performance',
@@ -56,6 +57,7 @@ async function main() {
   sun.orthoLeft = -SHADOW_HALF; sun.orthoRight = SHADOW_HALF;
   sun.orthoBottom = -SHADOW_HALF; sun.orthoTop = SHADOW_HALF;
   sun.shadowMinZ = 1; sun.shadowMaxZ = 260;
+  const drawRadius = quality.drawRadius || 220;
 
   const shadowSize = Math.min(quality.shadowMap, engine.getCaps().maxTextureSize || 2048);
   const shadowGen = new BABYLON.ShadowGenerator(shadowSize, sun);
@@ -63,9 +65,11 @@ async function main() {
   shadowGen.bias = 0.0006;
   shadowGen.normalBias = 0.02;
   shadowGen.darkness = 0.35;
+  // Shadow map re-renders every other frame (sun follows the player slowly; cheaper than every frame).
+  shadowGen.getShadowMap().refreshRate = quality.shadowRefresh || 2;
 
   // ---------- World ----------
-  const { colliders, terrain } = buildWorld(scene, shadowGen, quality);
+  const { colliders, terrain, tiles } = buildWorld(scene, shadowGen, quality);
   applyDebugMode(scene, terrain, new URLSearchParams(location.search).get('debug'));
 
   // ---------- Player (spawn chosen from measured terrain: dry, gentle, outside city) ----------
@@ -79,20 +83,10 @@ async function main() {
   let camPos = null;               // rendered camera position (smoothed)
   const pivot = { x: ch.x, y: ch.y, z: ch.z }; // smoothed follow point
   const camera = new BABYLON.FreeCamera('cam', new BABYLON.Vector3(ch.x, ch.y + 6, ch.z - 6), scene);
+  const camTarget = new BABYLON.Vector3();   // reused every frame (no per-frame allocation)
   camera.minZ = 0.3;
   camera.maxZ = 900;
   camera.fov = 0.9;
-
-  if (quality.fxaa || quality.msaa > 1) {
-    try {
-      const pipe = new BABYLON.DefaultRenderingPipeline('pipe', true, scene, [camera]);
-      pipe.samples = quality.msaa;
-      pipe.fxaaEnabled = quality.fxaa;
-      pipe.imageProcessingEnabled = true;
-    } catch (e) {
-      console.warn('post-processing unavailable', e);
-    }
-  }
 
   // ---------- Input, audio, UI ----------
   const input = new InputManager(canvas, $('joystick'), $('knob'), $('jump'));
@@ -171,10 +165,13 @@ async function main() {
     pivot.z += (ch.z - pivot.z) * k;
     // Obstruction: probe at the desired distance, pull in instantly when blocked,
     // release slowly. The final pose is always clear of the terrain.
-    const probe = cameraPose(camState, pivot, terrainHeight);
+    const probe = cameraPose(camState, pivot, fieldHeight);
     effDist = smoothDistance(effDist, probe.distance, dt);
     if (effDist > probe.distance) effDist = probe.distance;
-    const pose = cameraPose({ ...camState, distance: effDist }, pivot, terrainHeight);
+    // Reuse the probe when the smoothed distance has settled on the obstructed distance.
+    const pose = Math.abs(effDist - probe.distance) < 1e-6
+      ? probe
+      : cameraPose({ ...camState, distance: effDist }, pivot, fieldHeight);
     // Smooth the rendered position (no pops when the camera rises over an obstacle),
     // then guard once more so the rendered camera can never be under the ground.
     if (!camPos) camPos = { x: pose.position.x, y: pose.position.y, z: pose.position.z };
@@ -182,10 +179,14 @@ async function main() {
     camPos.x += (pose.position.x - camPos.x) * kc;
     camPos.y += (pose.position.y - camPos.y) * kc;
     camPos.z += (pose.position.z - camPos.z) * kc;
-    const floorY = terrainHeight(camPos.x, camPos.z) + CAMERA.clearance;
+    const floorY = fieldHeight(camPos.x, camPos.z) + CAMERA.clearance;
     if (camPos.y < floorY) camPos.y = floorY;
     camera.position.set(camPos.x, camPos.y, camPos.z);
-    camera.setTarget(new BABYLON.Vector3(pose.target.x, pose.target.y, pose.target.z));
+    camTarget.set(pose.target.x, pose.target.y, pose.target.z);
+    camera.setTarget(camTarget);
+
+    // 5) Distance culling of vegetation/city tiles (only state changes touch the scene graph).
+    updateTileVisibility(tiles, ch.x, ch.z, drawRadius);
 
     // 4) Keep the sun's shadow box centred on the player.
     sun.position.set(ch.x - sunDir.x * 120, ch.y - sunDir.y * 120 + 20, ch.z - sunDir.z * 120);
@@ -219,9 +220,12 @@ async function main() {
       stats.frames = 0;
       stats.acc = 0;
       if (settings.showStats) {
+        const mem = performance.memory ? ` · heap ${(performance.memory.usedJSHeapSize / 1048576).toFixed(0)} MB` : '';
+        const dc = engine._drawCalls ? engine._drawCalls.current : 0;
         $('stats').textContent =
           `FPS ${stats.fps} · ${stats.ms.toFixed(1)} ms · ${quality.label} · ` +
-          `سرعة ${ch.speed.toFixed(1)} م/ث · ارتفاع ${ch.y.toFixed(1)} م · مواد ${scene.materials.length}`;
+          `${engine.getRenderWidth()}x${engine.getRenderHeight()} · draw ${dc} · meshes ${scene.getActiveMeshes().length}` +
+          `${mem} · سرعة ${ch.speed.toFixed(1)} م/ث`;
       }
     }
   }

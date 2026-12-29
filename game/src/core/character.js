@@ -5,7 +5,7 @@
 // Deep water (swimming):  the body floats at a fixed draft below the surface,
 //                         moves slower, jump becomes a stroke upward, and the
 //                         character can never sink below the lake bed.
-import { terrainHeight, WORLD } from './terrain.js';
+import { fieldHeight as terrainHeight, WORLD } from './terrain.js';
 import { cameraForward, cameraRight } from './camera.js';
 
 export const CHARACTER = {
@@ -20,7 +20,7 @@ export const CHARACTER = {
   jumpVelocity: 8.0,
   stepDown: 0.35,     // metres: max drop we stick to while walking
   wadeFactor: 0.7,    // speed multiplier in shallow water
-  swimFactor: 0.45,   // speed multiplier while swimming
+  swimSpeed: 2.4,     // m/s at full stick while swimming (independent of land speed, approx 2.2-2.6)
   swimDepth: 0.8,     // water deeper than this (below surface) means swimming
   swimDraft: 0.6,     // metres the body floats below the water surface
   swimStroke: 3.2,    // upward velocity of a jump-stroke in water
@@ -91,7 +91,7 @@ export function stepCharacter(ch, input, dt, colliders) {
   const env = environmentAt(groundHere);
   ch.swimming = env === 'swim';
   ch.wading = env === 'wade';
-  const envFactor = env === 'swim' ? CHARACTER.swimFactor : env === 'wade' ? CHARACTER.wadeFactor : 1;
+  const envFactor = env === 'wade' ? CHARACTER.wadeFactor : 1;
 
   const mag = Math.min(1, Math.max(0, input.magnitude || 0));
   const dir = joystickToWorldDirection(input.joyX || 0, input.joyY || 0, input.cameraYaw || 0);
@@ -99,7 +99,8 @@ export function stepCharacter(ch, input, dt, colliders) {
   let targetSpeed = 0;
   if (mag > 0.02) {
     ch.running = mag > 0.85 && !ch.swimming;
-    targetSpeed = (ch.running ? CHARACTER.runSpeed : CHARACTER.walkSpeed * (0.3 + 0.7 * mag)) * envFactor;
+    if (ch.swimming) targetSpeed = CHARACTER.swimSpeed * (0.5 + 0.5 * mag);
+    else targetSpeed = (ch.running ? CHARACTER.runSpeed : CHARACTER.walkSpeed * (0.3 + 0.7 * mag)) * envFactor;
   } else {
     ch.running = false;
   }
@@ -184,6 +185,7 @@ function clampToWorldLocal(x, z) {
 /** Move in XZ with sub-steps (no tunnelling), sliding along obstacles. */
 function moveWithCollision(ch, dx, dz, colliders) {
   const dist = Math.hypot(dx, dz);
+  if (dist < 1e-6) return; // stationary: skip collision work entirely
   const parts = Math.max(1, Math.ceil(dist / 0.2));
   const sx = dx / parts;
   const sz = dz / parts;

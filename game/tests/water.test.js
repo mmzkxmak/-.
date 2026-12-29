@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { terrainHeight, WORLD } from '../src/core/terrain.js';
+import { fieldHeight, terrainHeight, WORLD } from '../src/core/terrain.js';
 import { Colliders } from '../src/core/collision.js';
 import { createCharacter, stepCharacter, CHARACTER, swimFloatY, environmentAt } from '../src/core/character.js';
 
@@ -54,7 +54,7 @@ test('swimming is slower than walking on land', () => {
   ch.y = swimFloatY();
   for (let i = 0; i < 240; i++) stepCharacter(ch, { joyY: 1, magnitude: 1, cameraYaw: 0 }, 1 / 60, col);
   assert.ok(ch.swimming, 'should be swimming here');
-  assert.ok(ch.speed <= CHARACTER.runSpeed * CHARACTER.swimFactor + 0.05, `swim speed ${ch.speed}`);
+  assert.ok(ch.speed <= CHARACTER.swimSpeed + 0.05, `swim speed ${ch.speed}`);
 });
 
 test('jump in water is a stroke upward (no gravity drop out of the water)', () => {
@@ -81,5 +81,5 @@ test('leaving the water returns the character to land ground', () => {
   for (let i = 0; i < 30; i++) stepCharacter(ch, { magnitude: 0 }, 1 / 60, col);
   assert.equal(environmentAt(terrainHeight(ch.x, ch.z)), 'land', 'should reach dry land');
   assert.ok(ch.grounded, 'should stand on land');
-  assert.ok(Math.abs(ch.y - terrainHeight(ch.x, ch.z)) < 1e-6);
+  assert.ok(Math.abs(ch.y - fieldHeight(ch.x, ch.z)) < 1e-6);
 });
