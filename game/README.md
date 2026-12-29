@@ -38,12 +38,13 @@ Key design points:
 ## Build & run
 
 ### A) On a phone only (no PC)
-1. Put this project on GitHub (the branch already contains `game/` and `.github/workflows/`).
-2. Open the repository on GitHub (mobile browser is fine) → **Actions** → **Build Android APK** → **Run workflow**.
-   (It also runs automatically on every push that changes `game/`.)
-3. When the run finishes (~5–10 min), open the run and download the artifact **open-world-debug-apk**.
-   Unzip it and you get `app-debug.apk`.
-4. Open the APK on your phone, allow "Install unknown apps" for your browser/file manager, and install.
+1. Open the GitHub repository in your phone browser.
+2. Go to **Releases** (or open `https://github.com/mmzkxmak/-./releases`).
+3. Open the newest **debug-N** pre-release and tap **OpenWorld-debug-debug-N.apk** to download.
+4. Open the downloaded file and install it (allow "Install unknown apps" for your browser/file manager).
+
+Each push that touches `game/` runs **Build Android APK** and publishes a new pre-release.
+To trigger one manually: **Actions → Build Android APK → Run workflow**.
 
 ### B) On a computer (for development)
 ```bash
