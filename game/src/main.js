@@ -202,6 +202,7 @@ async function main() {
 
   // ---------- Frame loop with optional FPS cap ----------
   const stats = { frames: 0, acc: 0, fps: 0, ms: 0, draws: 0, lastDraws: 0 };
+  let resScale = quality.renderScale;
   let last = 0;
 
   function frame(now) {
@@ -227,6 +228,11 @@ async function main() {
     if (stats.acc >= 1000) {
       stats.fps = Math.round((stats.frames * 1000) / stats.acc);
       stats.ms = stats.acc / stats.frames;
+      // Dynamic resolution: drop the render scale when frames are slow, recover when there is headroom.
+      // Floor is 0.5 of native; the preset's renderScale is the ceiling.
+      if (stats.ms > 18 && resScale > 0.5) resScale = Math.max(0.5, resScale - 0.1);
+      else if (stats.ms < 13.5 && resScale < quality.renderScale) resScale = Math.min(quality.renderScale, resScale + 0.05);
+      engine.setHardwareScalingLevel(1 / (dpr * resScale));
       stats.frames = 0;
       stats.acc = 0;
       if (settings.showStats) {
@@ -235,7 +241,7 @@ async function main() {
         stats.draws = 0; stats.frameCount = 0;
         $('stats').textContent =
           `FPS ${stats.fps} · ${stats.ms.toFixed(1)} ms · ${quality.label} · ` +
-          `${engine.getRenderWidth()}x${engine.getRenderHeight()} · draw ${dc} · meshes ${scene.getActiveMeshes().length}` +
+          `${engine.getRenderWidth()}x${engine.getRenderHeight()} (${resScale.toFixed(2)}) · draw ${dc} · meshes ${scene.getActiveMeshes().length}` +
           `${mem} · سرعة ${ch.speed.toFixed(1)} م/ث`;
       }
     }

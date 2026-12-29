@@ -2,6 +2,7 @@
 
 export const QUALITY_PRESETS = {
   smooth: {
+    grass: 1500,          // grass tufts (batched, alpha-tested)
     drawRadius: 150,      // metres: vegetation/city tiles beyond this are hidden
     shadowRefresh: 3,    // re-render shadow map every N frames
     label: 'سلس فائق',
@@ -15,6 +16,7 @@ export const QUALITY_PRESETS = {
     fog: true,
   },
   medium: {
+    grass: 3000,          // grass tufts (batched, alpha-tested)
     drawRadius: 200,      // metres: vegetation/city tiles beyond this are hidden
     shadowRefresh: 2,    // re-render shadow map every N frames
     label: 'متوسط',
@@ -28,6 +30,7 @@ export const QUALITY_PRESETS = {
     fog: true,
   },
   high: {
+    grass: 5000,          // grass tufts (batched, alpha-tested)
     drawRadius: 280,      // metres: vegetation/city tiles beyond this are hidden
     shadowRefresh: 2,    // re-render shadow map every N frames
     label: 'عالي',
@@ -41,6 +44,7 @@ export const QUALITY_PRESETS = {
     fog: true,
   },
   ultra: {
+    grass: 8000,          // grass tufts (batched, alpha-tested)
     drawRadius: 380,      // metres: vegetation/city tiles beyond this are hidden
     shadowRefresh: 1,    // re-render shadow map every N frames
     label: 'ألترا',

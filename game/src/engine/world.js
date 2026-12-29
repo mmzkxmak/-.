@@ -7,7 +7,7 @@
 //   the top surface was back-face culled and the normals were inverted (dark).
 //   Fixed by ordering (a, b, c), (b, d, c). Tests check this against Babylon.
 import * as BABYLON from '@babylonjs/core';
-import { WORLD, seededRandom, inCity, fieldHeight, buildHeightField, cityBase } from '../core/terrain.js';
+import { WORLD, seededRandom, inCity, fieldHeight, fieldSlope, buildHeightField, cityBase } from '../core/terrain.js';
 import { Colliders } from '../core/collision.js';
 import { valueNoise } from '../core/noise.js';
 
@@ -40,6 +40,81 @@ function tileNoise(x, y, period, seed) {
 }
 
 /** Tileable grass/soil detail texture (only in a browser). */
+/** Grass tuft texture: blades with alpha (DOM-gated; no-DOM tests use a plain colour). */
+function makeGrassTexture(scene) {
+  if (!HAS_DOM) return null;
+  const size = 128;
+  const tex = new BABYLON.DynamicTexture('grassTex', { width: size, height: size }, scene, false);
+  const ctx = tex.getContext();
+  ctx.clearRect(0, 0, size, size);
+  let seed = 11;
+  const r = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  for (let b = 0; b < 40; b++) {
+    const x0 = r() * size, h = size * (0.45 + r() * 0.5), lean = (r() - 0.5) * 36;
+    const w = 3 + r() * 4;
+    const g = 110 + Math.round(r() * 80);
+    ctx.fillStyle = `rgba(${40 + Math.round(r() * 30)},${g},${30 + Math.round(r() * 20)},1)`;
+    ctx.beginPath();
+    ctx.moveTo(x0 - w, size);
+    ctx.quadraticCurveTo(x0 + lean * 0.3, size - h * 0.6, x0 + lean, size - h);
+    ctx.quadraticCurveTo(x0 + lean * 0.3 + w * 0.4, size - h * 0.6, x0 + w, size);
+    ctx.closePath();
+    ctx.fill();
+  }
+  tex.update(false);
+  tex.hasAlpha = true;
+  return tex;
+}
+
+/** Two crossed alpha-tested quads: the standard cheap grass tuft. */
+function grassProto(scene) {
+  const pos = [], uv = [], idx = [];
+  const w = 0.5, h = 0.55;
+  for (const a of [0, Math.PI / 2]) {
+    const c = Math.cos(a) * w, s2 = Math.sin(a) * w;
+    const base = pos.length / 3;
+    pos.push(-c, 0, -s2, c, 0, s2, c, h, s2, -c, h, -s2);
+    uv.push(0, 0, 1, 0, 1, 1, 0, 1);
+    idx.push(base, base + 1, base + 2, base, base + 2, base + 3);
+  }
+  const m = new BABYLON.Mesh('grassProto', scene);
+  const vd = new BABYLON.VertexData();
+  vd.positions = pos; vd.uvs = uv; vd.indices = idx;
+  const nrm = new Float32Array(pos.length); for (let i = 0; i < nrm.length; i += 3) nrm[i + 1] = 1;
+  vd.normals = nrm;
+  vd.applyToMesh(m);
+  const mat = new BABYLON.StandardMaterial('grassMat', scene);
+  mat.diffuseColor = rgb(0.85, 0.95, 0.8);
+  mat.specularColor = rgb(0, 0, 0);
+  const tex = makeGrassTexture(scene);
+  if (tex) { mat.diffuseTexture = tex; mat.opacityTexture = tex; mat.useAlphaFromDiffuseTexture = true; }
+  else mat.diffuseColor = rgb(0.25, 0.5, 0.2);
+  mat.backFaceCulling = false;
+  m.material = mat;
+  m.isVisible = false;
+  return m;
+}
+
+/** Soft ripple pattern for water (DOM-gated). */
+function makeRippleTexture(scene) {
+  if (!HAS_DOM) return null;
+  const size = 128;
+  const tex = new BABYLON.DynamicTexture('rippleTex', { width: size, height: size }, scene, false);
+  const ctx = tex.getContext();
+  const img = ctx.createImageData(size, size);
+  for (let y = 0; y < size; y++) {
+    for (let x = 0; x < size; x++) {
+      const n = tileNoise((x / size) * 6, (y / size) * 6, 6, 9) * 0.6 + tileNoise((x / size) * 12, (y / size) * 12, 12, 4) * 0.4;
+      const i = (y * size + x) * 4;
+      img.data[i] = Math.round(70 + n * 60); img.data[i + 1] = Math.round(120 + n * 80);
+      img.data[i + 2] = Math.round(150 + n * 80); img.data[i + 3] = 255;
+    }
+  }
+  ctx.putImageData(img, 0, 0);
+  tex.update(false);
+  return tex;
+}
+
 function makeDetailTexture(scene) {
   if (!HAS_DOM) return null;
   const size = 256;
@@ -192,7 +267,19 @@ function buildWater(scene, segments) {
   vd.normals = normals;
   vd.applyToMesh(water, false);
 
-  const m = stdMat(scene, 'waterMat', rgb(0.08, 0.32, 0.50), { specular: rgb(0.7, 0.8, 0.9), alpha: 0.72 });
+  const m = stdMat(scene, 'waterMat', rgb(0.08, 0.32, 0.50), { specular: rgb(0.3, 0.35, 0.4), alpha: 0.72 });
+  const ripple = makeRippleTexture(scene);
+  if (ripple) {
+    m.diffuseTexture = ripple;
+    m.diffuseColor = rgb(1, 1, 1);
+    ripple.uScale = 24; ripple.vScale = 24;
+  }
+  // Water is more opaque at grazing angles (edges and far lakes), clearer when looking down.
+  m.opacityFresnelParameters = new BABYLON.FresnelParameters();
+  m.opacityFresnelParameters.bias = 0.35;
+  m.opacityFresnelParameters.power = 2;
+  m.opacityFresnelParameters.leftColor = rgb(1, 1, 1);
+  m.opacityFresnelParameters.rightColor = rgb(0.6, 0.6, 0.6);
   m.backFaceCulling = false; // seen from below when submerged
   water.material = m;
   water.isPickable = false;
@@ -355,6 +442,23 @@ export function buildWorld(scene, shadowGen, quality) {
     colliders.addCircle(x, z, 0.8 * s);
     rockCount++;
   }
+
+  // ---- Grass tufts on open land (batched like everything else) ----
+  const grass = grassProto(scene);
+  for (let a = 0, placed = 0; a < quality.grass * 3 && placed < quality.grass; a++) {
+    const x = (rnd() - 0.5) * span;
+    const z = (rnd() - 0.5) * span;
+    const y = fieldHeight(x, z);
+    if (y < WORLD.waterLevel + 0.4 || y > 60 || inCity(x, z, 6)) continue;
+    if (fieldSlope(x, z, 1.5) > 0.6) continue;
+    const sc = 0.7 + rnd() * 0.8;
+    const gh = B.inst(grass, x, z);
+    gh.position.set(x, y, z);
+    gh.scaling.set(sc, sc * (0.8 + rnd() * 0.5), sc);
+    gh.rotation.set(0, rnd() * Math.PI * 2, 0);
+    placed++;
+  }
+  grass.setEnabled(false);
 
   buildCity(scene, shadowGen, colliders, rnd, B);
   const tiles = B.flush(scene, shadowGen);

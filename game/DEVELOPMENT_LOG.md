@@ -57,3 +57,8 @@ This log replaces earlier entries. Earlier "verified" claims were overstated and
 - Avatar: CesiumMan.glb (CC-BY 4.0, see public/models/CesiumMan-LICENSE.md) replaces the primitive rig when it loads. Only one clip (walk) exists: idle/air/swim are approximations (held frame, slowed walk, forward tilt). Facing direction and swim look NOT verified closely.
 - Not done: PBR textures, licensed trees/rocks/buildings, streetlight and prop variety, shoreline/water shading, grass/bush detail, foot IK, dedicated jump/swim clips, device FPS measurements, tile-boundary tests with screenshots.
 - Headless-browser verification uses SwiftShader (software GL): frame times there are not device numbers.
+
+## debug-11
+- Added: grass tufts (batched, alpha-tested blade texture, density per preset); water ripple texture and edge-fresnel opacity; lower water specular; dynamic resolution scaling (floor 0.5, ceiling = preset) driven by frame time; tile-visibility test.
+- Verified in headless browser (SwiftShader) only: grass placement, water appearance, resolution scaling reacts to the slow software renderer.
+- Still NOT done: PBR material sets and licensed tree/rock/building models; dedicated jump, fall, land and swim clips; foot IK; shoreline geometry; building variety beyond the current boxes; device FPS, frame time and memory measurements for debug-11.

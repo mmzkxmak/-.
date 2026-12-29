@@ -133,3 +133,15 @@ test('spatial-hash collision matches the brute-force result', () => {
   }
   assert.ok(far < 100, `${far} of 2000 queries disagree by more than 5 cm`);
 });
+
+test('tile visibility: tiles inside the draw radius are on, far tiles are off', async () => {
+  // Structural check with fake meshes; the real scene graph is covered by render.smoke.mjs.
+  const { updateTileVisibility } = await import('../src/engine/world.js');
+  let on = true;
+  const far = { mesh: { isEnabled: () => on, setEnabled: (v) => { on = v; } }, cx: 500, cz: 500 };
+  updateTileVisibility([far], 0, 0, 200);
+  assert.equal(on, false, 'far tile should be hidden');
+  const near = { mesh: { isEnabled: () => false, setEnabled(v) { this.on = v; } }, cx: 30, cz: 40 };
+  updateTileVisibility([near], 0, 0, 200);
+  assert.equal(near.mesh.on, true, 'near tile should be shown');
+});
