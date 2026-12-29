@@ -1,8 +1,10 @@
 import * as BABYLON from '@babylonjs/core';
 import './style.css';
-import { WORLD } from './core/terrain.js';
+import { WORLD, terrainHeight, findSpawn } from './core/terrain.js';
 import { createCharacter, stepCharacter } from './core/character.js';
-import { Colliders } from './core/collision.js';
+import {
+  createCameraState, applyCameraInput, smoothCamera, cameraPose,
+} from './core/camera.js';
 import { QUALITY_PRESETS, FPS_OPTIONS, loadSettings, saveSettings } from './core/settings.js';
 import { buildWorld } from './engine/world.js';
 import { buildPlayer } from './engine/player.js';
@@ -40,7 +42,7 @@ async function main() {
   scene.ambientColor = new BABYLON.Color3(0.25, 0.25, 0.28);
   scene.skipPointerMovePicking = true;
 
-  // ---------- Lights & shadows (daylight, sun direction fixed) ----------
+  // ---------- Lights & shadows (sun direction fixed, shadow box follows player) ----------
   const sunDir = new BABYLON.Vector3(-0.6, -1, -0.45).normalize();
   const hemi = new BABYLON.HemisphericLight('hemi', new BABYLON.Vector3(0, 1, 0), scene);
   hemi.intensity = 0.55;
@@ -48,7 +50,6 @@ async function main() {
   const sun = new BABYLON.DirectionalLight('sun', sunDir.clone(), scene);
   sun.intensity = 1.25;
   sun.diffuse = new BABYLON.Color3(1.0, 0.96, 0.88);
-  // Shadow frustum follows the player (set each frame) to keep shadows sharp.
   sun.autoUpdateExtends = false;
   const SHADOW_HALF = 55;
   sun.orthoLeft = -SHADOW_HALF; sun.orthoRight = SHADOW_HALF;
@@ -63,25 +64,21 @@ async function main() {
   shadowGen.darkness = 0.35;
 
   // ---------- World ----------
-  const { colliders, terrain } = buildWorld(scene, shadowGen, quality);
-  terrain.freezeWorldMatrix();
+  const { colliders } = buildWorld(scene, shadowGen, quality);
 
-  // ---------- Player ----------
+  // ---------- Player (spawn chosen from measured terrain: dry, gentle, outside city) ----------
+  const spawn = findSpawn();
   const player = buildPlayer(scene, shadowGen);
-  const ch = createCharacter(WORLD.spawn.x, WORLD.spawn.z);
+  const ch = createCharacter(spawn.x, spawn.z);
 
-  // ---------- Camera (third-person, orbit around player) ----------
-  const camera = new BABYLON.ArcRotateCamera('cam', -Math.PI / 2, 1.1, 7, new BABYLON.Vector3(0, 2, 0), scene);
-  camera.lowerRadiusLimit = 2.5;
-  camera.upperRadiusLimit = 18;
-  camera.lowerBetaLimit = 0.25;
-  camera.upperBetaLimit = 1.42;
+  // ---------- Camera: explicit yaw/pitch, see core/camera.js ----------
+  const camState = createCameraState(0, -0.25, 7);
+  const pivot = { x: ch.x, y: ch.y, z: ch.z }; // smoothed follow point
+  const camera = new BABYLON.FreeCamera('cam', new BABYLON.Vector3(ch.x, ch.y + 6, ch.z - 6), scene);
   camera.minZ = 0.3;
   camera.maxZ = 900;
   camera.fov = 0.9;
-  // Input is handled by InputManager (touch first), so the camera controls are not attached.
 
-  // Post-processing: anti-aliasing & FXAA per quality.
   if (quality.fxaa || quality.msaa > 1) {
     try {
       const pipe = new BABYLON.DefaultRenderingPipeline('pipe', true, scene, [camera]);
@@ -107,7 +104,6 @@ async function main() {
     if (document.hidden) ambience.suspend(); else ambience.resume();
   });
 
-  // Settings panel.
   const qSel = $('setQuality');
   const fSel = $('setFps');
   const sndChk = $('setSound');
@@ -127,8 +123,7 @@ async function main() {
   qSel.addEventListener('change', () => {
     settings.quality = qSel.value;
     saveSettings(settings);
-    // Quality affects world geometry and shadow maps, so reload to rebuild.
-    location.reload();
+    location.reload(); // quality changes world geometry and shadow maps
   });
   fSel.addEventListener('change', () => {
     settings.fps = Number(fSel.value);
@@ -148,50 +143,46 @@ async function main() {
 
   window.addEventListener('resize', () => engine.resize());
 
-  // ---------- Frame loop with optional FPS cap ----------
-  const stats = { frames: 0, acc: 0, fps: 0, ms: 0 };
-  const tmp = new BABYLON.Vector3();
-  let last = 0;
-
+  // ---------- Per-frame update ----------
   function update(dt) {
-    // Camera controls from touch/mouse.
-    const cam = input.consumeCamera();
-    camera.alpha -= cam.yaw;
-    camera.beta = Math.min(camera.upperBetaLimit, Math.max(camera.lowerBetaLimit, camera.beta + cam.pitch));
-    camera.radius = Math.min(camera.upperRadiusLimit, Math.max(camera.lowerRadiusLimit, camera.radius + cam.zoom * 0.5));
+    // 1) Camera input -> camera targets -> smoothed camera state.
+    applyCameraInput(camState, input.consumeCamera());
+    smoothCamera(camState, dt);
 
-    // Movement relative to where the camera looks.
-    const forward = BABYLON.Vector3.Zero();
-    const target = new BABYLON.Vector3(ch.x, ch.y + 1.4, ch.z);
-    forward.copyFrom(target).subtractInPlace(camera.position);
-    forward.y = 0;
-    forward.normalize();
-    const right = BABYLON.Vector3.Cross(BABYLON.Vector3.Up(), forward);
-
+    // 2) Movement: joystick interpreted relative to the camera's yaw.
     const mv = input.readMove();
-    const dirX = right.x * mv.x + forward.x * mv.y;
-    const dirZ = right.z * mv.x + forward.z * mv.y;
-    stepCharacter(ch, { dirX, dirZ, magnitude: mv.magnitude, jump: input.consumeJump() }, dt, colliders);
-
+    stepCharacter(ch, {
+      joyX: mv.x,
+      joyY: mv.y,
+      magnitude: mv.magnitude,
+      cameraYaw: camState.yaw,
+      jump: input.consumeJump(),
+    }, dt, colliders);
     player.update(ch, dt);
 
-    // Smooth camera follow.
-    tmp.set(ch.x, ch.y + 1.4, ch.z);
-    camera.target.x += (tmp.x - camera.target.x) * Math.min(1, dt * 12);
-    camera.target.y += (tmp.y - camera.target.y) * Math.min(1, dt * 12);
-    camera.target.z += (tmp.z - camera.target.z) * Math.min(1, dt * 12);
+    // 3) Camera pose from the smoothed pivot (follows the character gently).
+    const k = 1 - Math.exp(-18 * dt);
+    pivot.x += (ch.x - pivot.x) * k;
+    pivot.y += (ch.y - pivot.y) * k;
+    pivot.z += (ch.z - pivot.z) * k;
+    const pose = cameraPose(camState, pivot, terrainHeight);
+    camera.position.set(pose.position.x, pose.position.y, pose.position.z);
+    camera.setTarget(new BABYLON.Vector3(pose.target.x, pose.target.y, pose.target.z));
 
-    // Keep the sun's shadow box centred on the player.
-    const sd = sunDir;
-    sun.position.set(ch.x - sd.x * 120, ch.y - sd.y * 120 + 20, ch.z - sd.z * 120);
+    // 4) Keep the sun's shadow box centred on the player.
+    sun.position.set(ch.x - sunDir.x * 120, ch.y - sunDir.y * 120 + 20, ch.z - sunDir.z * 120);
   }
+
+  // ---------- Frame loop with optional FPS cap ----------
+  const stats = { frames: 0, acc: 0, fps: 0, ms: 0 };
+  let last = 0;
 
   function frame(now) {
     requestAnimationFrame(frame);
     const target = settings.fps;
-    if (target > 0) {
+    if (target > 0 && last) {
       const interval = 1000 / target;
-      if (last && now - last < interval - 1.5) return; // frame cap
+      if (now - last < interval - 1.5) return; // frame cap
     }
     const dt = last ? Math.min(0.05, (now - last) / 1000) : 1 / 60;
     const frameMs = last ? now - last : 16.7;
@@ -202,7 +193,6 @@ async function main() {
     scene.render();
     engine.endFrame();
 
-    // FPS / frame time counter once per second.
     stats.frames++;
     stats.acc += frameMs;
     if (stats.acc >= 1000) {
@@ -213,18 +203,16 @@ async function main() {
       if (settings.showStats) {
         $('stats').textContent =
           `FPS ${stats.fps} · ${stats.ms.toFixed(1)} ms · ${quality.label} · ` +
-          `الحركة ${ch.speed.toFixed(1)} م/ث · الارتفاع ${ch.y.toFixed(1)} م · ` +
-          `مواد ${scene.materials.length} · شخصيات 1`;
+          `سرعة ${ch.speed.toFixed(1)} م/ث · ارتفاع ${ch.y.toFixed(1)} م · مواد ${scene.materials.length}`;
       }
     }
   }
 
-  // Remove the loading screen once the first frame is ready.
   scene.executeWhenReady(() => {
     $('loading').style.display = 'none';
     requestAnimationFrame(frame);
   });
-  window.__game = { engine, scene, ch, settings, colliders }; // for debugging/tests
+  window.__game = { engine, scene, ch, camState, settings, colliders }; // debugging hook
 }
 
 main().catch(showFatal);

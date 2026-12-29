@@ -14,7 +14,7 @@ export class InputManager {
 
     this.move = { x: 0, y: 0 };       // joystick: x right, y forward (already normalised, length<=1)
     this.jumpQueued = false;
-    this.camDelta = { yaw: 0, pitch: 0 }; // accumulated since last frame
+    this.camDelta = { dx: 0, dy: 0 };     // raw screen drag (px) accumulated since last frame
     this.zoomDelta = 0;               // accumulated pinch/wheel delta
 
     this.keys = new Set();
@@ -82,8 +82,8 @@ export class InputManager {
         this.zoomDelta += (this._pinchDist - d) * 0.02;
         this._pinchDist = d;
       } else if (e.pointerId === this._dragId && this._lastDrag) {
-        this.camDelta.yaw += (e.clientX - this._lastDrag.x) * 0.0055;
-        this.camDelta.pitch += (e.clientY - this._lastDrag.y) * 0.004;
+        this.camDelta.dx += e.clientX - this._lastDrag.x;
+        this.camDelta.dy += e.clientY - this._lastDrag.y;
         this._lastDrag = { x: e.clientX, y: e.clientY };
       }
     });
@@ -157,9 +157,9 @@ export class InputManager {
   }
 
   consumeCamera() {
-    const d = { ...this.camDelta, zoom: this.zoomDelta };
-    this.camDelta.yaw = 0;
-    this.camDelta.pitch = 0;
+    const d = { dx: this.camDelta.dx, dy: this.camDelta.dy, zoom: this.zoomDelta };
+    this.camDelta.dx = 0;
+    this.camDelta.dy = 0;
     this.zoomDelta = 0;
     return d;
   }

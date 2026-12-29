@@ -15,14 +15,17 @@ game/
 │   │   ├── noise.js        Deterministic value noise + fBm
 │   │   ├── terrain.js      World height function, lakes, city plateau, seeded RNG
 │   │   ├── collision.js    Circle/box obstacle collision (sliding push-out)
-│   │   ├── character.js    Character physics: walk/run, gravity, jump, water blocking
+│   │   ├── camera.js       Orbit camera: explicit yaw/pitch, clamped, smoothed, terrain clearance
+│   │   ├── character.js    Locomotion: camera-relative, accel/decel, facing, jump, collision
 │   │   └── settings.js     Quality presets, FPS options, settings storage
 │   └── engine/             RENDERING & PLATFORM — Babylon.js + Web APIs
 │       ├── world.js        Terrain mesh, water, instanced trees/rocks, city buildings
 │       ├── player.js       Primitive humanoid rig + procedural walk/run/jump/idle
 │       ├── input.js        Virtual joystick, jump button, drag-to-rotate, pinch zoom, keyboard
 │       └── audio.js        Procedural wind + bird chirps (Web Audio, no audio files)
-├── tests/core.test.js      11 automated tests for the pure logic
+├── tests/core.test.js      29 automated tests for the pure logic (terrain, camera, movement, collision)
+├── tests/render.smoke.mjs  Headless Babylon smoke test (NullEngine, no GPU)
+├── DEVELOPMENT_LOG.md      Progress log, root causes, remaining tasks (update every session)
 ├── capacitor.config.json   Android packaging config
 └── vite.config.js
 ```
@@ -63,7 +66,7 @@ cd android && ./gradlew assembleDebug         # needs JDK 21 + Android SDK
 |---|---|---|
 | Move | Left-bottom joystick (push further = run) | WASD / arrows |
 | Jump | Right-bottom **قفز** button | Space |
-| Rotate camera | Drag anywhere else | Mouse drag |
+| Rotate camera | Drag anywhere else (drag up = look up, drag down = look down) | Mouse drag |
 | Zoom | Two-finger pinch | Mouse wheel |
 
 ## Settings (⚙ button)
@@ -88,7 +91,7 @@ cd android && ./gradlew assembleDebug         # needs JDK 21 + Android SDK
 - Android packaging via Capacitor and a GitHub Actions workflow that builds a debug APK.
 
 ### Automated tests (`npm test`)
-- Passing 11/11 for the pure logic: terrain finiteness, spawn on dry land, flat city, mountains
+- 29/29 pure-logic tests and the headless smoke test pass (`npm test`). Earlier list: terrain finiteness, spawn on dry land, flat city, mountains
   above 60 m, presence of lakes, collider push-out, jump/land, obstacle blocking, water blocking,
   deterministic RNG, settings sanitisation.
 
