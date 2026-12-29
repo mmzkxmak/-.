@@ -10,7 +10,7 @@ on:
       - '.github/workflows/android-apk.yml'
 
 permissions:
-  contents: read
+  contents: write   # needed to publish the APK as a Release
 
 jobs:
   apk:
@@ -60,3 +60,14 @@ jobs:
           path: game/android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 30
+
+      - name: Publish APK as a pre-release (downloadable from the phone)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="debug-${{ github.run_number }}"
+          cp android/app/build/outputs/apk/debug/app-debug.apk OpenWorld-debug-${TAG}.apk
+          gh release create "$TAG" "OpenWorld-debug-${TAG}.apk" \
+            --target "$GITHUB_SHA" --prerelease \
+            --title "Open World debug build ${TAG}" \
+            --notes "Debug APK built by GitHub Actions from commit ${GITHUB_SHA:0:7}. Open this page on your Android phone and tap the .apk file to install (allow 'install unknown apps')."
