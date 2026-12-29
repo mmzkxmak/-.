@@ -9,6 +9,7 @@ import {
 import { QUALITY_PRESETS, FPS_OPTIONS, loadSettings, saveSettings } from './core/settings.js';
 import { buildWorld, applyDebugMode } from './engine/world.js';
 import { buildPlayer } from './engine/player.js';
+import { loadAvatar } from './engine/avatar.js';
 import { InputManager } from './engine/input.js';
 import { updateTileVisibility } from './engine/world.js';
 import { Ambience } from './engine/audio.js';
@@ -74,7 +75,14 @@ async function main() {
 
   // ---------- Player (spawn chosen from measured terrain: dry, gentle, outside city) ----------
   const spawn = findSpawn();
-  const player = buildPlayer(scene, shadowGen);
+  // Rigged GLB avatar; falls back to the procedural rig if loading fails.
+  let player;
+  try {
+    player = await loadAvatar(scene, shadowGen);
+  } catch (e) {
+    console.warn('avatar load failed, using procedural rig', e);
+    player = buildPlayer(scene, shadowGen);
+  }
   const ch = createCharacter(spawn.x, spawn.z);
 
   // ---------- Camera: explicit yaw/pitch, see core/camera.js ----------
@@ -237,7 +245,7 @@ async function main() {
     $('loading').style.display = 'none';
     requestAnimationFrame(frame);
   });
-  window.__game = { engine, scene, ch, camState, settings, colliders }; // debugging hook
+  window.__game = { engine, scene, ch, camState, settings, colliders, player }; // debugging hook
 }
 
 main().catch(showFatal);
