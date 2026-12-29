@@ -7,7 +7,7 @@
 //   the top surface was back-face culled and the normals were inverted (dark).
 //   Fixed by ordering (a, b, c), (b, d, c). Tests check this against Babylon.
 import * as BABYLON from '@babylonjs/core';
-import { WORLD, seededRandom, inCity, fieldHeight, buildHeightField } from '../core/terrain.js';
+import { WORLD, seededRandom, inCity, fieldHeight, buildHeightField, cityBase } from '../core/terrain.js';
 import { Colliders } from '../core/collision.js';
 import { valueNoise } from '../core/noise.js';
 
@@ -120,7 +120,7 @@ function buildTerrain(scene, segments) {
 
       let r, g, b;
       if (y < WORLD.waterLevel + 1.5) { r = 0.80; g = 0.73; b = 0.55; }                            // sand / shore
-      else if (y > 115) { r = 0.95; g = 0.97; b = 1.0; }                                            // snow
+      else if (y > 115 && slope < 0.6) { r = 0.95; g = 0.97; b = 1.0; }                             // snow (gentle only)
       else if (slope > 0.85 || y > 75) { r = 0.45 + 0.06 * variation(x, z); g = 0.42; b = 0.38; }   // bare rock
       else if (slope > 0.5 || y > 45) { r = 0.37; g = 0.38 + 0.05 * variation(z, x); b = 0.25; }    // highland
       else { r = 0.27 + 0.07 * variation(x, z); g = 0.52 + 0.09 * variation(z, x); b = 0.20; }      // grass
@@ -371,7 +371,7 @@ function buildCity(scene, shadowGen, colliders, rnd, B) {
   const walkMat = stdMat(scene, 'walkMat', rgb(0.72, 0.71, 0.68));
   const strip = (name, w, d, x, z, mat) => {
     const m = BABYLON.MeshBuilder.CreateBox(name, { width: w, height: 0.08, depth: d }, scene);
-    m.position.set(x, c.height + 0.04, z);
+    m.position.set(x, cityBase() + 0.04, z);
     m.material = mat;
     m.receiveShadows = true;
   };
@@ -382,11 +382,11 @@ function buildCity(scene, shadowGen, colliders, rnd, B) {
     for (const side of [-1, 1]) {
       const off = roadW / 2 + 0.9;
       const w = BABYLON.MeshBuilder.CreateBox(`walkX${k}${side}`, { width: c.radius * 2, height: 0.16, depth: 1.8 }, scene);
-      w.position.set(c.x, c.height + 0.08, c.z + k * 16 + side * off);
+      w.position.set(c.x, cityBase() + 0.08, c.z + k * 16 + side * off);
       w.material = walkMat;
       w.receiveShadows = true;
       const v = BABYLON.MeshBuilder.CreateBox(`walkZ${k}${side}`, { width: 1.8, height: 0.16, depth: c.radius * 2 }, scene);
-      v.position.set(c.x + k * 16 + side * off, c.height + 0.08, c.z);
+      v.position.set(c.x + k * 16 + side * off, cityBase() + 0.08, c.z);
       v.material = walkMat;
       v.receiveShadows = true;
     }
@@ -427,12 +427,12 @@ function buildCity(scene, shadowGen, colliders, rnd, B) {
       const d = 7 + rnd() * 3;
       const h = 6 + Math.floor(rnd() * 4) * 3.5;
       const body = B.inst(bodies[Math.floor(rnd() * bodies.length)], cx, cz);
-      body.position.set(cx, c.height + h / 2, cz);
+      body.position.set(cx, cityBase() + h / 2, cz);
       body.scaling.set(w, h, d);
       if (rnd() < 0.6) {
         const r = B.inst(roof, cx, cz);
         const roofH = Math.min(w, d) * 0.45;
-        r.position.set(cx, c.height + h, cz);
+        r.position.set(cx, cityBase() + h, cz);
         r.scaling.set(w + 0.6, roofH, d + 0.6);
         r.rotation.y = rnd() < 0.5 ? 0 : Math.PI / 2;
       }
@@ -452,7 +452,7 @@ function buildCity(scene, shadowGen, colliders, rnd, B) {
       const z = c.z + t * 16;
       if (Math.hypot(x - c.x, z - c.z) > c.radius) continue;
       const lamp = B.inst(lampProto, x, z);
-      lamp.position.set(x, c.height + 2.5, z);
+      lamp.position.set(x, cityBase() + 2.5, z);
       colliders.addCircle(x, z, 0.2);
     }
   }
@@ -493,23 +493,52 @@ export class Batcher {
     return h;
   }
 
-  /** Create the thin-instanced meshes. Returns [{ mesh, cx, cz }] for distance culling. */
+  /**
+   * Bake every recorded transform into one merged mesh per (prototype, tile).
+   * Plain merged geometry (instead of thin instances on a hidden base mesh): Babylon
+   * skips invisible base meshes entirely, which is why thin-instance batches disappeared.
+   * Returns [{ mesh, cx, cz }] for distance culling.
+   */
   flush(scene, shadowGen) {
     const tiles = [];
-    const S = new BABYLON.Vector3(), T = new BABYLON.Vector3();
+    const V = BABYLON.VertexBuffer;
+    const S = new BABYLON.Vector3(), T = new BABYLON.Vector3(), tmp = new BABYLON.Vector3();
     for (const g of this.groups.values()) {
+      const pos = g.proto.getVerticesData(V.PositionKind);
+      const idx = g.proto.getIndices();
+      const uv = g.proto.getVerticesData(V.UVKind);
+      const col = g.proto.getVerticesData(V.ColorKind);
+      const vc = pos.length / 3;
       const n = g.items.length;
-      const buf = new Float32Array(n * 16);
-      const m = g.proto.clone(`${g.proto.name}_tile`);
-      m.isVisible = false; // base geometry hidden; only the instances draw
-      g.items.forEach((it, i) => {
+      const outPos = new Float32Array(n * vc * 3);
+      const outIdx = new Uint32Array(n * idx.length);
+      const outUv = uv ? new Float32Array(n * vc * 2) : null;
+      const outCol = col ? new Float32Array(n * vc * 4) : null;
+      let vo = 0, io = 0;
+      g.items.forEach((it, k) => {
         S.set(it.scaling.x, it.scaling.y, it.scaling.z);
         T.set(it.position.x, it.position.y, it.position.z);
         const q = BABYLON.Quaternion.RotationYawPitchRoll(it.rotation.y, it.rotation.x, it.rotation.z);
-        BABYLON.Matrix.Compose(S, q, T).copyToArray(buf, i * 16);
+        const M = BABYLON.Matrix.Compose(S, q, T);
+        const base = k * vc;
+        for (let v = 0; v < vc; v++) {
+          BABYLON.Vector3.TransformCoordinatesFromFloatsToRef(pos[v * 3], pos[v * 3 + 1], pos[v * 3 + 2], M, tmp);
+          outPos[vo * 3] = tmp.x; outPos[vo * 3 + 1] = tmp.y; outPos[vo * 3 + 2] = tmp.z;
+          if (outUv) { outUv[vo * 2] = uv[v * 2]; outUv[vo * 2 + 1] = uv[v * 2 + 1]; }
+          if (outCol) for (let c = 0; c < 4; c++) outCol[vo * 4 + c] = col[v * 4 + c];
+          vo++;
+        }
+        for (let i = 0; i < idx.length; i++) outIdx[io++] = idx[i] + base;
       });
-      m.thinInstanceSetBuffer('matrix', buf, 16, true);
-      m.thinInstanceRefreshBoundingInfo(false);
+      const outNrm = new Float32Array(outPos.length);
+      BABYLON.VertexData.ComputeNormals(outPos, outIdx, outNrm);
+      const vd = new BABYLON.VertexData();
+      vd.positions = outPos; vd.indices = outIdx; vd.normals = outNrm;
+      if (outUv) vd.uvs = outUv;
+      if (outCol) vd.colors = outCol;
+      const m = new BABYLON.Mesh(`${g.proto.name}_tile`, scene);
+      vd.applyToMesh(m);
+      m.material = g.proto.material;
       m.receiveShadows = true;
       shadowGen.getShadowMap().renderList.push(m);
       tiles.push({ mesh: m, cx: g.cx, cz: g.cz });

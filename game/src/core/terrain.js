@@ -7,8 +7,8 @@ export const WORLD = {
   size: 640,            // square world, metres (x and z from -size/2 to +size/2)
   waterLevel: 0,        // terrain below this height is water (lakes, sea basins)
   spawn: { x: 0, z: 20 },
-  city: { x: -95, z: 60, radius: 50, height: 9 },
-  massif: { x: 110, z: -150, radius: 200, peak: 150 },
+  city: { x: -95, z: 60, radius: 50 },
+  massif: { x: 110, z: -150, radius: 200, peak: 115 },
 };
 
 const clamp01 = (t) => Math.min(1, Math.max(0, t));
@@ -34,20 +34,41 @@ function naturalHeight(x, z) {
   if (falloff > 0) {
     const n = fbm(wx * 0.014, wz * 0.014, 5, 3);
     const ridge = 1 - Math.abs(n * 2 - 1);
-    h += Math.pow(falloff, 1.2) * Math.pow(ridge, 2.2) * m.peak;
+    h += Math.pow(falloff, 1.2) * Math.pow(ridge, 1.4) * m.peak;
   }
   return h;
+}
+
+// City base: the average natural height under the city footprint. The whole
+// footprint is levelled to this value, so roads and buildings sit on the ground
+// instead of on a floating platform.
+let cityBaseHeight = null;
+export function cityBase() {
+  if (cityBaseHeight === null) {
+    const c = WORLD.city;
+    let sum = 0, n = 0;
+    for (let x = c.x - c.radius; x <= c.x + c.radius; x += 4) {
+      for (let z = c.z - c.radius; z <= c.z + c.radius; z += 4) {
+        if (Math.hypot(x - c.x, z - c.z) > c.radius) continue;
+        sum += naturalHeight(x, z);
+        n++;
+      }
+    }
+    cityBaseHeight = sum / Math.max(1, n);
+  }
+  return cityBaseHeight;
 }
 
 /** World height in metres at (x, z). */
 export function terrainHeight(x, z) {
   let h = naturalHeight(x, z);
 
-  // Flatten the city plateau, blending smoothly back to natural terrain.
+  // Level the city footprint, blending smoothly back to natural terrain.
   const c = WORLD.city;
   const dc = Math.hypot(x - c.x, z - c.z);
   const t = smoothstep(clamp01((dc - c.radius) / 35));
-  h = c.height + (h - c.height) * t;
+  const base = cityBase();
+  h = base + (h - base) * t;
 
   return h;
 }

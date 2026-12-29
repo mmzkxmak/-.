@@ -193,7 +193,7 @@ async function main() {
   }
 
   // ---------- Frame loop with optional FPS cap ----------
-  const stats = { frames: 0, acc: 0, fps: 0, ms: 0 };
+  const stats = { frames: 0, acc: 0, fps: 0, ms: 0, draws: 0, lastDraws: 0 };
   let last = 0;
 
   function frame(now) {
@@ -213,6 +213,8 @@ async function main() {
     engine.endFrame();
 
     stats.frames++;
+    stats.frameCount = (stats.frameCount || 0) + 1;
+    if (engine._drawCalls) { const cur = engine._drawCalls.current; stats.draws += cur - stats.lastDraws; stats.lastDraws = cur; }
     stats.acc += frameMs;
     if (stats.acc >= 1000) {
       stats.fps = Math.round((stats.frames * 1000) / stats.acc);
@@ -221,7 +223,8 @@ async function main() {
       stats.acc = 0;
       if (settings.showStats) {
         const mem = performance.memory ? ` · heap ${(performance.memory.usedJSHeapSize / 1048576).toFixed(0)} MB` : '';
-        const dc = engine._drawCalls ? engine._drawCalls.current : 0;
+        const dc = Math.round(stats.draws / Math.max(1, stats.frameCount || 1));
+        stats.draws = 0; stats.frameCount = 0;
         $('stats').textContent =
           `FPS ${stats.fps} · ${stats.ms.toFixed(1)} ms · ${quality.label} · ` +
           `${engine.getRenderWidth()}x${engine.getRenderHeight()} · draw ${dc} · meshes ${scene.getActiveMeshes().length}` +
