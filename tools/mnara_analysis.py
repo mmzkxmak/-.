@@ -1,0 +1,464 @@
+#!/usr/bin/env python3
+"""Post-processing of the exported Mnara assets.
+
+Runs after the export stage and produces, inside <outdir>:
+
+  analysis/configs/<name>.json     Lua config tables converted to JSON
+  analysis/configs_catalog.csv     per-table row/column counts and size
+  analysis/l10n/<LANG>.csv         localization tables as key,value CSV
+  analysis/l10n_catalog.csv        per-language key counts
+  analysis/lua_graph.json          module -> required modules graph
+  analysis/lua_graph.dot           same graph for Graphviz
+  analysis/lua_graph_summary.md    hubs, cycles, orphans
+  analysis/lua_fts.db              SQLite FTS5 index over every Lua source
+  dist/<kind>.zip                  per-category archives for downloading
+
+Every stage is defensive: a file that cannot be parsed is recorded and skipped.
+"""
+from __future__ import annotations
+
+import collections
+import csv
+import json
+import os
+import re
+import sqlite3
+import zipfile
+
+REQUIRE_RE = re.compile(r"""require\s*\(?\s*["']([^"']+)["']""")
+FUNCTION_RE = re.compile(r"\bfunction\b")
+
+
+# --------------------------------------------------------------------------- #
+# A tolerant Lua table parser: enough for `return { ... }` data files.
+# --------------------------------------------------------------------------- #
+class LuaTableError(ValueError):
+    pass
+
+
+_STRING_RE = re.compile(r"""'(?:\\.|[^'\\])*'|"(?:\\.|[^"\\])*"|\[\[.*?\]\]""", re.S)
+_NUMBER_RE = re.compile(r"-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?")
+_NAME_RE = re.compile(r"[A-Za-z_][A-Za-z0-9_.]*")
+
+
+def _skip_ws(text: str, index: int) -> int:
+    length = len(text)
+    while index < length:
+        char = text[index]
+        if char in " \t\r\n":
+            index += 1
+        elif text.startswith("--[[", index):
+            end = text.find("]]", index)
+            index = length if end < 0 else end + 2
+        elif text.startswith("--", index):
+            end = text.find("\n", index)
+            index = length if end < 0 else end + 1
+        else:
+            break
+    return index
+
+
+def _read_string(token: str) -> str:
+    if token.startswith("[["):
+        return token[2:-2]
+    body = token[1:-1]
+    return (
+        body.replace("\\n", "\n")
+        .replace("\\t", "\t")
+        .replace("\\r", "\r")
+        .replace('\\"', '"')
+        .replace("\\'", "'")
+        .replace("\\\\", "\\")
+    )
+
+
+def _parse_value(text: str, index: int):
+    index = _skip_ws(text, index)
+    if index >= len(text):
+        raise LuaTableError("unexpected end of input")
+    char = text[index]
+    if char == "{":
+        return _parse_table(text, index)
+    match = _STRING_RE.match(text, index)
+    if match:
+        return _read_string(match.group(0)), match.end()
+    match = _NUMBER_RE.match(text, index)
+    if match:
+        raw = match.group(0)
+        value = float(raw) if ("." in raw or "e" in raw.lower()) else int(raw)
+        return value, match.end()
+    match = _NAME_RE.match(text, index)
+    if match:
+        name = match.group(0)
+        if name == "true":
+            return True, match.end()
+        if name == "false":
+            return False, match.end()
+        if name == "nil":
+            return None, match.end()
+        return name, match.end()
+    raise LuaTableError(f"unexpected character {char!r} at {index}")
+
+
+def _parse_table(text: str, index: int):
+    if text[index] != "{":
+        raise LuaTableError("expected '{'")
+    index += 1
+    items: dict = {}
+    array: list = []
+    while True:
+        index = _skip_ws(text, index)
+        if index >= len(text):
+            raise LuaTableError("unterminated table")
+        if text[index] == "}":
+            index += 1
+            break
+        if text[index] == "[":
+            index = _skip_ws(text, index + 1)
+            key, index = _parse_value(text, index)
+            index = _skip_ws(text, index)
+            if index >= len(text) or text[index] != "]":
+                raise LuaTableError("expected ']'")
+            index = _skip_ws(text, index + 1)
+            if index >= len(text) or text[index] != "=":
+                raise LuaTableError("expected '='")
+            value, index = _parse_value(text, index + 1)
+            items[str(key)] = value
+        else:
+            saved = index
+            match = _NAME_RE.match(text, saved)
+            if match:
+                after = _skip_ws(text, match.end())
+                if after < len(text) and text[after] == "=":
+                    value, index = _parse_value(text, after + 1)
+                    items[match.group(0)] = value
+                else:
+                    index = saved
+                    value, index = _parse_value(text, index)
+                    array.append(value)
+            else:
+                value, index = _parse_value(text, index)
+                array.append(value)
+        index = _skip_ws(text, index)
+        if index < len(text) and text[index] in ",;":
+            index += 1
+    if items and array:
+        for position, value in enumerate(array, start=1):
+            items.setdefault(str(position), value)
+        return items, index
+    if items:
+        return items, index
+    return array, index
+
+
+def parse_lua_table(text: str):
+    """Parse `return {...}` / `{...}` data files into Python objects."""
+    index = _skip_ws(text, 0)
+    match = re.match(r"return\b", text[index:])
+    if match:
+        index = _skip_ws(text, index + match.end())
+    value, index = _parse_value(text, index)
+    index = _skip_ws(text, index)
+    if index < len(text):
+        raise LuaTableError(f"trailing content at {index}: {text[index:index + 20]!r}")
+    return value
+
+
+# --------------------------------------------------------------------------- #
+# Helpers
+# --------------------------------------------------------------------------- #
+def iter_text_assets(export_dir: str):
+    """Yield (bundle, asset_name, path, payload) for every exported TextAsset."""
+    if not os.path.isdir(export_dir):
+        return
+    for bundle_dir in sorted(os.listdir(export_dir)):
+        text_dir = os.path.join(export_dir, bundle_dir, "text")
+        if not os.path.isdir(text_dir):
+            continue
+        for filename in sorted(os.listdir(text_dir)):
+            path = os.path.join(text_dir, filename)
+            if not os.path.isfile(path):
+                continue
+            with open(path, "rb") as fh:
+                payload = fh.read()
+            yield bundle_dir, filename.rsplit("__", 1)[0], path, payload
+
+
+def write_csv(path: str, header: list[str], rows) -> None:
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, "w", newline="", encoding="utf-8") as fh:
+        writer = csv.writer(fh)
+        writer.writerow(header)
+        writer.writerows(rows)
+
+
+# --------------------------------------------------------------------------- #
+# Stages
+# --------------------------------------------------------------------------- #
+def convert_configs(export_dir: str, analysis_dir: str) -> dict:
+    configs_dir = os.path.join(analysis_dir, "configs")
+    os.makedirs(configs_dir, exist_ok=True)
+    catalog = []
+    failures = []
+    for bundle, asset, _path, payload in iter_text_assets(export_dir):
+        if "configs" not in asset and "configs" not in bundle:
+            continue
+        head = payload.lstrip()[:16]
+        if not (head.startswith(b"{") or head.startswith(b"return {") or head.startswith(b"return{")):
+            continue
+        try:
+            text = payload.decode("utf-8")
+        except UnicodeDecodeError:
+            failures.append((asset, "not utf-8"))
+            continue
+        try:
+            data = parse_lua_table(text)
+        except Exception as exc:
+            failures.append((asset, str(exc)[:80]))
+            continue
+        target = os.path.join(configs_dir, f"{asset}.json")
+        with open(target, "w", encoding="utf-8") as fh:
+            json.dump(data, fh, ensure_ascii=False)
+        rows = len(data) if isinstance(data, (list, dict)) else 0
+        columns = 0
+        if isinstance(data, dict):
+            for value in data.values():
+                if isinstance(value, dict):
+                    columns = max(columns, len(value))
+        catalog.append([asset, bundle, rows, columns, len(payload), os.path.basename(target)])
+    catalog.sort(key=lambda row: -row[4])
+    write_csv(
+        os.path.join(analysis_dir, "configs_catalog.csv"),
+        ["asset", "bundle", "rows", "max_columns", "source_bytes", "json_file"],
+        catalog,
+    )
+    if failures:
+        write_csv(os.path.join(analysis_dir, "configs_failures.csv"), ["asset", "error"], failures)
+    return {
+        "tables": len(catalog),
+        "source_bytes": sum(row[4] for row in catalog),
+        "failures": len(failures),
+        "largest": [[row[0], row[2], row[4]] for row in catalog[:10]],
+    }
+
+
+def export_localization(export_dir: str, analysis_dir: str) -> dict:
+    l10n_dir = os.path.join(analysis_dir, "l10n")
+    os.makedirs(l10n_dir, exist_ok=True)
+    catalog = []
+    for bundle, asset, _path, payload in iter_text_assets(export_dir):
+        if not asset.upper().startswith("L10N"):
+            continue
+        try:
+            data = parse_lua_table(payload.decode("utf-8"))
+        except Exception:
+            continue
+        if not isinstance(data, dict):
+            continue
+        language = asset.split(".")[-1].replace("L10N_", "").replace("L10N", "main") or "main"
+        target = os.path.join(l10n_dir, f"{language}.csv")
+        with open(target, "w", newline="", encoding="utf-8-sig") as fh:
+            writer = csv.writer(fh)
+            writer.writerow(["key", "text"])
+            for key, value in data.items():
+                writer.writerow([key, value if isinstance(value, str) else json.dumps(value, ensure_ascii=False)])
+        catalog.append([language, asset, len(data), os.path.basename(target)])
+    catalog.sort(key=lambda row: -row[2])
+    write_csv(
+        os.path.join(analysis_dir, "l10n_catalog.csv"),
+        ["language", "asset", "keys", "csv_file"],
+        catalog,
+    )
+    return {"languages": len(catalog), "keys": sum(row[2] for row in catalog), "catalog": catalog}
+
+
+def build_graph(export_dir: str, analysis_dir: str) -> dict:
+    edges: dict[str, set[str]] = collections.defaultdict(set)
+    available = set()
+    lua_files = 0
+    for bundle, asset, _path, payload in iter_text_assets(export_dir):
+        try:
+            text = payload.decode("utf-8")
+        except UnicodeDecodeError:
+            continue
+        if "function" not in text and "require" not in text:
+            continue
+        lua_files += 1
+        available.add(asset)
+        for target in REQUIRE_RE.findall(text):
+            if target != asset:
+                edges[asset].add(target)
+
+    nodes = sorted(set(edges) | {target for targets in edges.values() for target in targets})
+    out_degree = {node: len(edges.get(node, ())) for node in nodes}
+    in_degree: collections.Counter = collections.Counter()
+    for targets in edges.values():
+        for target in targets:
+            in_degree[target] += 1
+
+    # Tarjan SCC, iterative, to report dependency cycles.
+    index_counter = 0
+    stack: list[str] = []
+    low: dict[str, int] = {}
+    index_of: dict[str, int] = {}
+    on_stack: set[str] = set()
+    cycles: list[list[str]] = []
+
+    for start in nodes:
+        if start in index_of:
+            continue
+        work = [(start, 0)]
+        while work:
+            node, child_index = work.pop()
+            if child_index == 0:
+                index_of[node] = low[node] = index_counter
+                index_counter += 1
+                stack.append(node)
+                on_stack.add(node)
+            children = sorted(edges.get(node, ()))
+            recursed = False
+            for position in range(child_index, len(children)):
+                child = children[position]
+                if child not in index_of:
+                    work.append((node, position + 1))
+                    work.append((child, 0))
+                    recursed = True
+                    break
+                if child in on_stack:
+                    low[node] = min(low[node], index_of[child])
+            if recursed:
+                continue
+            if low[node] == index_of[node]:
+                component = []
+                while True:
+                    member = stack.pop()
+                    on_stack.discard(member)
+                    component.append(member)
+                    if member == node:
+                        break
+                if len(component) > 1:
+                    cycles.append(sorted(component))
+            if work:
+                parent = work[-1][0]
+                low[parent] = min(low[parent], low[node])
+
+    graph = {
+        "nodes": [
+            {"id": node, "out": out_degree[node], "in": in_degree[node], "present": node in available}
+            for node in nodes
+        ],
+        "edges": {source: sorted(targets) for source, targets in sorted(edges.items())},
+        "stats": {
+            "lua_files": lua_files,
+            "nodes": len(nodes),
+            "edges": sum(len(targets) for targets in edges.values()),
+            "missing_targets": sum(1 for node in nodes if node not in available),
+            "cycles": len(cycles),
+        },
+    }
+    with open(os.path.join(analysis_dir, "lua_graph.json"), "w", encoding="utf-8") as fh:
+        json.dump(graph, fh, ensure_ascii=False)
+
+    with open(os.path.join(analysis_dir, "lua_graph.dot"), "w", encoding="utf-8") as fh:
+        fh.write("digraph lua {\n  rankdir=LR;\n  node [shape=box, fontsize=8];\n")
+        for source, targets in sorted(edges.items()):
+            for target in sorted(targets):
+                fh.write(f'  "{source}" -> "{target}";\n')
+        fh.write("}\n")
+
+    hubs = sorted(nodes, key=lambda node: (-in_degree[node], node))[:20]
+    leaves = sorted(nodes, key=lambda node: (-out_degree[node], node))[:20]
+    lines = [
+        "# Lua dependency graph",
+        "",
+        f"- lua files: {lua_files:,}",
+        f"- nodes: {len(nodes):,} · edges: {graph['stats']['edges']:,}",
+        f"- required-but-absent modules: {graph['stats']['missing_targets']:,}",
+        f"- dependency cycles (SCC > 1): {len(cycles):,}",
+        "",
+        "## Most required (in-degree)",
+        "",
+        "| module | refs |",
+        "| --- | --- |",
+    ]
+    for node in hubs:
+        lines.append(f"| `{node}` | {in_degree[node]} |")
+    lines += ["", "## Widest fan-out (out-degree)", "", "| module | requires |", "| --- | --- |"]
+    for node in leaves:
+        lines.append(f"| `{node}` | {out_degree[node]} |")
+    if cycles:
+        lines += ["", "## First cycles", ""]
+        for component in sorted(cycles, key=len, reverse=True)[:10]:
+            lines.append(f"- {len(component)} modules: " + ", ".join(f"`{m}`" for m in component[:6]))
+    with open(os.path.join(analysis_dir, "lua_graph_summary.md"), "w", encoding="utf-8") as fh:
+        fh.write("\n".join(lines) + "\n")
+
+    return {"nodes": len(nodes), "edges": graph["stats"]["edges"], "cycles": len(cycles)}
+
+
+def build_fts(export_dir: str, analysis_dir: str) -> dict:
+    db_path = os.path.join(analysis_dir, "lua_fts.db")
+    if os.path.exists(db_path):
+        os.remove(db_path)
+    connection = sqlite3.connect(db_path)
+    connection.execute("PRAGMA journal_mode=OFF")
+    connection.execute("PRAGMA synchronous=OFF")
+    connection.execute(
+        "CREATE VIRTUAL TABLE lua USING fts5(bundle UNINDEXED, asset UNINDEXED, line UNINDEXED, body)"
+    )
+    rows = 0
+    chunk = 40
+    pending = []
+    for bundle, asset, _path, payload in iter_text_assets(export_dir):
+        try:
+            text = payload.decode("utf-8")
+        except UnicodeDecodeError:
+            continue
+        lines = text.splitlines() or [""]
+        for start in range(0, len(lines), chunk):
+            block = "\n".join(lines[start : start + chunk])
+            pending.append((bundle, asset, start + 1, block))
+            rows += 1
+            if len(pending) >= 500:
+                connection.executemany("INSERT INTO lua VALUES (?,?,?,?)", pending)
+                pending.clear()
+    if pending:
+        connection.executemany("INSERT INTO lua VALUES (?,?,?,?)", pending)
+    connection.commit()
+    connection.execute("INSERT INTO lua(lua) VALUES ('optimize')")
+    connection.commit()
+    connection.close()
+    return {"chunks": rows, "db_bytes": os.path.getsize(db_path)}
+
+
+def split_bundles(export_dir: str, outdir: str) -> dict:
+    dist_dir = os.path.join(outdir, "dist")
+    os.makedirs(dist_dir, exist_ok=True)
+    groups: dict[str, list[tuple[str, str]]] = collections.defaultdict(list)
+
+    def add(kind: str, file_path: str, arcname: str) -> None:
+        groups[kind].append((file_path, arcname))
+
+    for root, _dirs, files in os.walk(export_dir):
+        for filename in files:
+            file_path = os.path.join(root, filename)
+            arcname = os.path.relpath(file_path, export_dir)
+            parts = arcname.split(os.sep)
+            if parts[0] == "raw":
+                kind = "raw"
+            elif len(parts) >= 3:
+                kind = parts[1]
+            else:
+                kind = os.path.splitext(filename)[1].lstrip(".") or "misc"
+            add(kind, file_path, arcname)
+
+    written = {}
+    for kind, files in sorted(groups.items()):
+        if not files:
+            continue
+        target = os.path.join(dist_dir, f"{kind}.zip")
+        with zipfile.ZipFile(target, "w", zipfile.ZIP_DEFLATED, compresslevel=1) as archive:
+            for file_path, arcname in files:
+                archive.write(file_path, arcname)
+        written[kind] = {"files": len(files), "bytes": os.path.getsize(target)}
+    return written

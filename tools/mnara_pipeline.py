@@ -36,6 +36,10 @@ import tempfile
 import time
 import zipfile
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+
+import mnara_analysis as analysis  # noqa: E402  (local module next to this file)
+
 MASK64 = (1 << 64) - 1
 ACTR_MAGIC = b"ACTR\x01"
 
@@ -532,6 +536,7 @@ def main() -> int:
     ap.add_argument("--max-output-gb", type=float, default=8.0)
     ap.add_argument("--skip-raw", action="store_true", help="do not dump non-bundle entries")
     ap.add_argument("--batch-size", type=int, default=8, help="bundles per worker process")
+    ap.add_argument("--no-analyse", action="store_true", help="skip configs/l10n/graph/fts/zip stage")
     ap.add_argument("--worker-batch", help=argparse.SUPPRESS)
     ap.add_argument("--worker-out", help=argparse.SUPPRESS)
     args = ap.parse_args()
@@ -772,6 +777,31 @@ def main() -> int:
         key: value for key, value in text_analysis.items() if key not in ("modules", "requires")
     }
 
+    if args.mode == "full" and not args.no_analyse:
+        analysis_dir = os.path.join(outdir, "analysis")
+        os.makedirs(analysis_dir, exist_ok=True)
+        print("[analysis] configs / localization / graph / fts / archives", flush=True)
+        configs_stats = analysis.convert_configs(export_dir, analysis_dir)
+        l10n_stats = analysis.export_localization(export_dir, analysis_dir)
+        graph_stats = analysis.build_graph(export_dir, analysis_dir)
+        fts_stats = analysis.build_fts(export_dir, analysis_dir)
+        dist_stats = analysis.split_bundles(export_dir, outdir)
+        summary["analysis"] = {
+            "config_tables": configs_stats["tables"],
+            "config_failures": configs_stats["failures"],
+            "languages": l10n_stats["languages"],
+            "l10n_keys": l10n_stats["keys"],
+            "graph": graph_stats,
+            "fts": fts_stats,
+            "archives": dist_stats,
+        }
+        print(
+            f"[analysis] configs={configs_stats['tables']} l10n_langs={l10n_stats['languages']} "
+            f"graph={graph_stats['nodes']}nodes/{graph_stats['edges']}edges "
+            f"fts_chunks={fts_stats['chunks']} archives={len(dist_stats)}",
+            flush=True,
+        )
+
     with open(os.path.join(outdir, "errors.log"), "w", encoding="utf-8") as fh:
         for record in error_records:
             for error in record["errors"]:
@@ -797,6 +827,22 @@ def main() -> int:
     ]
     for asset_type, count in by_type.most_common(30):
         lines.append(f"| {asset_type} | {count:,} |")
+    if summary.get("analysis"):
+        block = summary["analysis"]
+        lines += [
+            "",
+            "## Analysis",
+            "",
+            f"- config tables converted to JSON: {block['config_tables']:,}"
+            f" (unparsed: {block['config_failures']:,})",
+            f"- localization languages: {block['languages']:,} · keys: {block['l10n_keys']:,}",
+            f"- lua graph: {block['graph']['nodes']:,} nodes · {block['graph']['edges']:,} edges"
+            f" · cycles: {block['graph']['cycles']:,}",
+            f"- search index chunks: {block['fts']['chunks']:,}"
+            f" ({block['fts']['db_bytes'] / (1 << 20):.1f} MiB)",
+            "- download archives: "
+            + ", ".join(f"`{name}.zip`" for name in sorted(block["archives"])),
+        ]
     if error_records:
         lines += ["", "## First errors", "", "```"]
         for record in error_records[:15]:

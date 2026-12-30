@@ -78,15 +78,26 @@ jobs:
         if: always()
         run: |
           du -sh mnara_extraction 2>/dev/null || true
-          du -sh mnara_extraction/export/* 2>/dev/null | sort -h | tail -15 || true
+          du -sh mnara_extraction/dist/*.zip 2>/dev/null | sort -h || true
+          du -sh mnara_extraction/analysis 2>/dev/null || true
 
-      - name: Upload the full export
+      - name: Upload download archives
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: mnara-export-${{ github.run_number }}
+          path: mnara_extraction/dist/*.zip
+          if-no-files-found: warn
+          compression-level: 0
+          retention-days: 14
+
+      - name: Upload analysis output
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: mnara-analysis-${{ github.run_number }}
           path: |
-            mnara_extraction/export
+            mnara_extraction/analysis
             mnara_extraction/summary.json
           if-no-files-found: warn
           compression-level: 1
@@ -100,6 +111,9 @@ jobs:
           git add mnara_extraction/summary.md mnara_extraction/summary.json \
                   mnara_extraction/manifest.csv mnara_extraction/index.csv \
                   mnara_extraction/lua_report.md mnara_extraction/lua_modules.csv \
+                  mnara_extraction/analysis/configs_catalog.csv \
+                  mnara_extraction/analysis/l10n_catalog.csv \
+                  mnara_extraction/analysis/lua_graph_summary.md \
                   mnara_extraction/errors.log pipeline.log 2>/dev/null || true
           if git diff --cached --quiet; then
             echo "no report changes"
