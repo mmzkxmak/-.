@@ -79,6 +79,20 @@ def _parse_value(text: str, index: int):
     char = text[index]
     if char == "{":
         return _parse_table(text, index)
+    if char == "[":
+        index += 1
+        items = []
+        while True:
+            index = _skip_ws(text, index)
+            if index >= len(text):
+                raise LuaTableError("unterminated array")
+            if text[index] == "]":
+                return items, index + 1
+            value, index = _parse_value(text, index)
+            items.append(value)
+            index = _skip_ws(text, index)
+            if index < len(text) and text[index] in ",;":
+                index += 1
     match = _STRING_RE.match(text, index)
     if match:
         return _read_string(match.group(0)), match.end()
@@ -96,6 +110,20 @@ def _parse_value(text: str, index: int):
             return False, match.end()
         if name == "nil":
             return None, match.end()
+        after = _skip_ws(text, match.end())
+        if after < len(text) and text[after] == "(":
+            depth = 0
+            cursor = after
+            while cursor < len(text):
+                if text[cursor] == "(":
+                    depth += 1
+                elif text[cursor] == ")":
+                    depth -= 1
+                    if depth == 0:
+                        cursor += 1
+                        break
+                cursor += 1
+            return f"{name}(...)", cursor
         return name, match.end()
     raise LuaTableError(f"unexpected character {char!r} at {index}")
 
@@ -114,16 +142,27 @@ def _parse_table(text: str, index: int):
             index += 1
             break
         if text[index] == "[":
-            index = _skip_ws(text, index + 1)
-            key, index = _parse_value(text, index)
-            index = _skip_ws(text, index)
-            if index >= len(text) or text[index] != "]":
-                raise LuaTableError("expected ']'")
-            index = _skip_ws(text, index + 1)
-            if index >= len(text) or text[index] != "=":
-                raise LuaTableError("expected '='")
-            value, index = _parse_value(text, index + 1)
-            items[str(key)] = value
+            saved = index
+            try:
+                index = _skip_ws(text, index + 1)
+                key, index = _parse_value(text, index)
+                index = _skip_ws(text, index)
+                if index >= len(text) or text[index] != "]":
+                    raise LuaTableError("expected ']'")
+                index = _skip_ws(text, index + 1)
+                if index >= len(text) or text[index] != "=":
+                    raise LuaTableError("expected '='")
+                value, index = _parse_value(text, index + 1)
+                items[str(key)] = value
+            except LuaTableError:
+                index = saved
+                value, index = _parse_value(text, index)
+                after = _skip_ws(text, index)
+                if after < len(text) and text[after] == ":":
+                    keyed, index = _parse_value(text, after + 1)
+                    items[str(value)] = keyed
+                else:
+                    array.append(value)
         else:
             saved = index
             match = _NAME_RE.match(text, saved)
@@ -138,7 +177,12 @@ def _parse_table(text: str, index: int):
                     array.append(value)
             else:
                 value, index = _parse_value(text, index)
-                array.append(value)
+                after = _skip_ws(text, index)
+                if after < len(text) and text[after] == ":":
+                    keyed, index = _parse_value(text, after + 1)
+                    items[str(value)] = keyed
+                else:
+                    array.append(value)
         index = _skip_ws(text, index)
         if index < len(text) and text[index] in ",;":
             index += 1
