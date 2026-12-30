@@ -349,6 +349,20 @@ def _flatten(value, prefix: str = "", depth: int = 0):
     return out
 
 
+def _l10n_rows(data) -> list[tuple[str, object]]:
+    """Localization files wrap the payload as {name=..., localizationCfgs=[{key,value}]}."""
+    if isinstance(data, dict):
+        cfgs = data.get("localizationCfgs")
+        if isinstance(cfgs, list):
+            rows = []
+            for item in cfgs:
+                if isinstance(item, dict) and "key" in item:
+                    rows.append((str(item.get("key")), item.get("value", "")))
+            if rows:
+                return rows
+    return _flatten(data)
+
+
 def export_localization(export_dir: str, analysis_dir: str) -> dict:
     l10n_dir = os.path.join(analysis_dir, "l10n")
     os.makedirs(l10n_dir, exist_ok=True)
@@ -366,7 +380,7 @@ def export_localization(export_dir: str, analysis_dir: str) -> dict:
         if not isinstance(data, dict):
             continue
         language = asset.split(".")[-1].replace("L10N_", "").replace("L10N", "main") or "main"
-        flat = _flatten(data)
+        flat = _l10n_rows(data)
         target = os.path.join(l10n_dir, f"{language}.csv")
         with open(target, "w", newline="", encoding="utf-8-sig") as fh:
             writer = csv.writer(fh)
