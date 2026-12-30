@@ -1,0 +1,634 @@
+#!/usr/bin/env python3
+"""Full extraction pipeline for a bundletool .apks archive (Mnara.apks).
+
+Stages
+  1. open the outer .apks, extract its split APKs
+  2. walk every entry of every split
+  3. bundle entries: ACTR\\x01 -> decrypt (AES-256 custom CTR) -> UnityFS
+                     UnityFS         -> used as-is
+  4. load each bundle with UnityPy and export its objects
+       text   : TextAsset payloads
+       full   : TextAsset, Texture2D/Sprite (PNG), AudioClip (WAV), Font, Shader,
+                Mesh (when UnityPy can), plus every non-bundle entry of the splits
+  5. write summary.md, summary.json, manifest.csv, errors.log
+
+Keys are read from --master-key/--iv-master-key or from the environment
+(ACTR_MASTER_KEY / ACTR_IV_MASTER_KEY).  Without them ACTR entries are skipped.
+
+Usage
+  python tools/mnara_pipeline.py Mnara.apks out --mode full --workers 4
+"""
+from __future__ import annotations
+
+import argparse
+import base64
+import collections
+import csv
+import hashlib
+import hmac
+import io
+import json
+import os
+import re
+import sys
+import subprocess
+import tempfile
+import time
+import zipfile
+
+MASK64 = (1 << 64) - 1
+ACTR_MAGIC = b"ACTR\x01"
+
+
+# --------------------------------------------------------------------------- #
+# ACTR decryption (same construction documented in ACTR_DECRYPTION_AR.txt)
+# --------------------------------------------------------------------------- #
+def normalize_bundle_id(value: str) -> str:
+    value = value.replace("\\", "/")
+    while value.startswith("./"):
+        value = value[2:]
+    return value.lower()
+
+
+def derive_iv(bundle_name: str, iv_master_key: bytes) -> bytes:
+    message = ("IV|" + normalize_bundle_id(bundle_name)).encode("utf-8")
+    return hmac.new(iv_master_key, message, hashlib.sha256).digest()[:16]
+
+
+def decrypt_payload(payload: bytes, key: bytes, iv: bytes) -> bytes:
+    from cryptography.hazmat.primitives.ciphers import Cipher, algorithms, modes
+
+    result = bytearray(payload)
+    encryptor = Cipher(algorithms.AES(key), modes.ECB()).encryptor()
+    low = int.from_bytes(iv[8:16], "little")
+    high = int.from_bytes(iv[0:8], "little")
+    for offset in range(0, len(payload), 16):
+        block_index = offset >> 4
+        total = low + block_index
+        counter = ((high + (total >> 64)) & MASK64).to_bytes(8, "little") + (
+            total & MASK64
+        ).to_bytes(8, "little")
+        keystream = encryptor.update(counter)
+        count = min(16, len(payload) - offset)
+        for j in range(count):
+            result[offset + j] ^= keystream[j]
+    return bytes(result)
+
+
+def sha256_file(path: str) -> str:
+    digest = hashlib.sha256()
+    with open(path, "rb") as fh:
+        for chunk in iter(lambda: fh.read(1 << 20), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
+def safe_name(value: object, limit: int = 120) -> str:
+    text = re.sub(r"[^A-Za-z0-9_.-]+", "_", str(value)).strip("_")
+    return (text or "unnamed")[:limit]
+
+
+# --------------------------------------------------------------------------- #
+# Bundle export
+# --------------------------------------------------------------------------- #
+def export_bundle(job: dict) -> dict:
+    """Worker: load one decrypted/plain bundle and export its objects."""
+    import UnityPy
+
+    path = job["path"]
+    bundle = job["bundle"]
+    outdir = job["outdir"]
+    mode = job["mode"]
+    cap_bytes = job["cap_bytes"]
+
+    record = {
+        "bundle": bundle,
+        "entry": job["entry"],
+        "split": job["split"],
+        "input_bytes": job["input_bytes"],
+        "encrypted": job["encrypted"],
+        "objects": 0,
+        "types": {},
+        "exported": 0,
+        "exported_bytes": 0,
+        "errors": [],
+    }
+
+    if job.get("error"):
+        record["errors"].append(job["error"])
+        return record
+
+    try:
+        with open(path, "rb") as fh:
+            payload = fh.read()
+    except Exception as exc:  # pragma: no cover
+        record["errors"].append(f"read {exc!r}")
+        return record
+
+    if not payload.startswith(b"UnityFS"):
+        record["errors"].append("not a UnityFS payload after decryption")
+        return record
+
+    try:
+        env = UnityPy.load(payload)
+        objects = list(env.objects)
+    except Exception as exc:
+        record["errors"].append(f"UnityPy.load {exc!r}")
+        return record
+
+    record["objects"] = len(objects)
+    counts = collections.Counter(obj.type.name for obj in objects)
+    record["types"] = dict(counts)
+
+    bundle_dir = os.path.join(outdir, safe_name(bundle))
+    written = 0
+    written_bytes = 0
+
+    def write(rel_path: str, data: bytes) -> bool:
+        nonlocal written, written_bytes
+        if cap_bytes and written_bytes + len(data) > cap_bytes:
+            return False
+        target = os.path.join(bundle_dir, rel_path)
+        os.makedirs(os.path.dirname(target), exist_ok=True)
+        with open(target, "wb") as fh:
+            fh.write(data)
+        written += 1
+        written_bytes += len(data)
+        return True
+
+    for obj in objects:
+        kind = obj.type.name
+        try:
+            if kind == "TextAsset":
+                data = obj.read()
+                script = getattr(data, "m_Script", None)
+                if script is None:
+                    script = getattr(data, "script", b"")
+                if isinstance(script, str):
+                    script = script.encode("utf-8", "replace")
+                name = safe_name(getattr(data, "m_Name", "") or "text")
+                if write(f"text/{name}__{obj.path_id}.txt", script):
+                    record["exported"] += 1
+                    record["exported_bytes"] += len(script)
+                continue
+
+            if mode != "full":
+                continue
+
+            if kind in ("Texture2D", "Sprite"):
+                data = obj.read()
+                image = getattr(data, "image", None)
+                if image is None:
+                    continue
+                buf = io.BytesIO()
+                image.save(buf, format="PNG")
+                payload_png = buf.getvalue()
+                name = safe_name(getattr(data, "m_Name", "") or kind.lower())
+                if write(f"{kind.lower()}/{name}__{obj.path_id}.png", payload_png):
+                    record["exported"] += 1
+                    record["exported_bytes"] += len(payload_png)
+                continue
+
+            if kind == "AudioClip":
+                data = obj.read()
+                samples = getattr(data, "samples", None) or {}
+                name = safe_name(getattr(data, "m_Name", "") or "audio")
+                for sample_name, payload_wav in samples.items():
+                    data_bytes = payload_wav if isinstance(payload_wav, bytes) else bytes(payload_wav)
+                    if write(f"audio/{name}__{safe_name(sample_name)}.wav", data_bytes):
+                        record["exported"] += 1
+                        record["exported_bytes"] += len(data_bytes)
+                continue
+
+            if kind == "Font":
+                data = obj.read()
+                font_data = getattr(data, "m_FontData", None)
+                name = safe_name(getattr(data, "m_Name", "") or "font")
+                if isinstance(font_data, (bytes, bytearray)) and font_data:
+                    if write(f"font/{name}.ttf", bytes(font_data)):
+                        record["exported"] += 1
+                        record["exported_bytes"] += len(font_data)
+                continue
+
+            if kind in ("Shader", "TextAsset"):
+                data = obj.read()
+                script = getattr(data, "m_Script", b"")
+                if isinstance(script, str):
+                    script = script.encode("utf-8", "replace")
+                name = safe_name(getattr(data, "m_Name", "") or kind.lower())
+                if isinstance(script, (bytes, bytearray)) and script:
+                    if write(f"shader/{name}.shader", bytes(script)):
+                        record["exported"] += 1
+                        record["exported_bytes"] += len(script)
+                continue
+
+            if kind == "Mesh":
+                data = obj.read()
+                exporter = getattr(data, "export", None)
+                if exporter is None:
+                    continue
+                obj_text = exporter()
+                name = safe_name(getattr(data, "m_Name", "") or "mesh")
+                if isinstance(obj_text, str) and obj_text:
+                    payload_obj = obj_text.encode("utf-8", "replace")
+                    if write(f"mesh/{name}.obj", payload_obj):
+                        record["exported"] += 1
+                        record["exported_bytes"] += len(payload_obj)
+                continue
+        except Exception as exc:
+            if len(record["errors"]) < 20:
+                record["errors"].append(f"{kind} {obj.path_id}: {exc!r}")
+
+    return record
+
+
+# --------------------------------------------------------------------------- #
+# Worker processes
+#
+# UnityPy can segfault on some bundles (and on interpreter shutdown), which kills
+# a ProcessPoolExecutor outright.  Each worker therefore runs in its own short
+# lived subprocess that appends one JSON line per finished bundle, so a crash
+# only costs the bundle that crashed.
+# --------------------------------------------------------------------------- #
+def run_worker(batch_path: str, out_path: str) -> int:
+    with open(batch_path, encoding="utf-8") as fh:
+        jobs = json.load(fh)
+    with open(out_path, "a", encoding="utf-8") as out:
+        for job in jobs:
+            try:
+                record = export_bundle(job)
+            except BaseException as exc:  # noqa: BLE001 - a crash must not stop the batch
+                record = {
+                    "bundle": job["bundle"],
+                    "entry": job["entry"],
+                    "split": job["split"],
+                    "input_bytes": job["input_bytes"],
+                    "encrypted": job["encrypted"],
+                    "objects": 0,
+                    "types": {},
+                    "exported": 0,
+                    "exported_bytes": 0,
+                    "errors": [f"worker {exc!r}"],
+                }
+            out.write(json.dumps(record, ensure_ascii=False) + "\n")
+            out.flush()
+            os.fsync(out.fileno())
+    sys.stdout.flush()
+    os._exit(0)
+
+
+def export_jobs(jobs: list[dict], workers: int, workdir: str, max_rounds: int = 3) -> list[dict]:
+    """Run jobs in short-lived subprocess batches, surviving segfaulting bundles."""
+    def key(job: dict) -> str:
+        return job["entry"] + "|" + job["bundle"]
+
+    results: dict[str, dict] = {}
+    remaining = list(jobs)
+    attempt = 0
+    while remaining and attempt < max_rounds:
+        attempt += 1
+        worker_count = max(1, min(workers, len(remaining)))
+        chunk_size = -(-len(remaining) // worker_count)
+        rounds_dir = os.path.join(workdir, f"round{attempt}")
+        os.makedirs(rounds_dir, exist_ok=True)
+        procs = []
+        for index in range(worker_count):
+            batch = remaining[index * chunk_size : (index + 1) * chunk_size]
+            if not batch:
+                continue
+            batch_path = os.path.join(rounds_dir, f"batch{index}.json")
+            out_path = os.path.join(rounds_dir, f"batch{index}.jsonl")
+            with open(batch_path, "w", encoding="utf-8") as fh:
+                json.dump(batch, fh)
+            procs.append(
+                (
+                    out_path,
+                    subprocess.Popen(
+                        [
+                            sys.executable,
+                            os.path.abspath(__file__),
+                            "--worker-batch",
+                            batch_path,
+                            "--worker-out",
+                            out_path,
+                        ],
+                        stdout=subprocess.DEVNULL,
+                        stderr=subprocess.DEVNULL,
+                    ),
+                )
+            )
+        for _, proc in procs:
+            try:
+                proc.wait(timeout=3600)
+            except subprocess.TimeoutExpired:
+                proc.kill()
+        for out_path, _ in procs:
+            if not os.path.exists(out_path):
+                continue
+            with open(out_path, encoding="utf-8") as fh:
+                for line in fh:
+                    line = line.strip()
+                    if not line:
+                        continue
+                    try:
+                        record = json.loads(line)
+                    except json.JSONDecodeError:
+                        continue
+                    record.pop("_pending", None)
+                    results[record["entry"] + "|" + record["bundle"]] = record
+        remaining = [job for job in remaining if key(job) not in results]
+        if remaining:
+            print(
+                f"[warn] {len(remaining)} bundle(s) lost to crashed workers, retrying",
+                flush=True,
+            )
+
+    for job in remaining:
+        results[key(job)] = {
+            "bundle": job["bundle"],
+            "entry": job["entry"],
+            "split": job["split"],
+            "input_bytes": job["input_bytes"],
+            "encrypted": job["encrypted"],
+            "objects": 0,
+            "types": {},
+            "exported": 0,
+            "exported_bytes": 0,
+            "errors": ["worker crashed repeatedly (UnityPy segfault); bundle skipped"],
+        }
+    return list(results.values())
+
+
+# --------------------------------------------------------------------------- #
+# Main
+# --------------------------------------------------------------------------- #
+def main() -> int:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("apks", nargs="?")
+    ap.add_argument("outdir", nargs="?")
+    ap.add_argument("--mode", choices=["inventory", "text", "full"], default="text")
+    ap.add_argument("--workers", type=int, default=max(1, min(8, (os.cpu_count() or 2))))
+    ap.add_argument("--master-key", default=os.environ.get("ACTR_MASTER_KEY"))
+    ap.add_argument("--iv-master-key", default=os.environ.get("ACTR_IV_MASTER_KEY"))
+    ap.add_argument("--limit", type=int, default=0, help="only the first N bundles")
+    ap.add_argument("--max-output-gb", type=float, default=8.0)
+    ap.add_argument("--skip-raw", action="store_true", help="do not dump non-bundle entries")
+    ap.add_argument("--worker-batch", help=argparse.SUPPRESS)
+    ap.add_argument("--worker-out", help=argparse.SUPPRESS)
+    args = ap.parse_args()
+
+    if args.worker_batch and args.worker_out:
+        return run_worker(args.worker_batch, args.worker_out)
+    if not args.apks or not args.outdir:
+        ap.error("apks and outdir are required unless --worker-batch/--worker-out are given")
+
+    key = base64.b64decode(args.master_key, validate=True) if args.master_key else None
+    iv_key = (
+        base64.b64decode(args.iv_master_key, validate=True) if args.iv_master_key else None
+    )
+    if key is not None and len(key) not in (16, 24, 32):
+        raise SystemExit("MasterKey must decode to 16/24/32 bytes")
+    if iv_key is not None and len(iv_key) != 32:
+        raise SystemExit("IVMasterKey must decode to 32 bytes")
+    can_decrypt = bool(key and iv_key)
+
+    outdir = os.path.abspath(args.outdir)
+    export_dir = os.path.join(outdir, "export")
+    os.makedirs(export_dir, exist_ok=True)
+    cap_bytes = int(args.max_output_gb * (1 << 30))
+
+    started = time.time()
+    rows: list[list[object]] = []
+    records: list[dict] = []
+    raw_written = 0
+    raw_bytes = 0
+    skipped_acTR = 0
+    split_info = []
+
+    with tempfile.TemporaryDirectory() as tmp, zipfile.ZipFile(args.apks) as apks:
+        for info in apks.infolist():
+            if info.is_dir() or not info.filename.lower().endswith((".apk", ".zip")):
+                continue
+            split_name = os.path.basename(info.filename)
+            split_path = os.path.join(tmp, split_name)
+            print(f"[extract] {split_name} ({info.file_size:,} B)", flush=True)
+            with apks.open(info) as src, open(split_path, "wb") as dst:
+                while True:
+                    chunk = src.read(1 << 20)
+                    if not chunk:
+                        break
+                    dst.write(chunk)
+
+            bundles = []
+            with zipfile.ZipFile(split_path) as split:
+                entries = [e for e in split.infolist() if not e.is_dir()]
+                bundles = [
+                    e
+                    for e in entries
+                    if e.filename.lower().endswith((".bundle", ".unity3d", ".assets"))
+                ]
+                if args.limit:
+                    bundles = bundles[: args.limit]
+                split_info.append(
+                    {"name": split_name, "entries": len(entries), "bundles": len(bundles)}
+                )
+
+                # non-bundle entries (dex, il2cpp, metadata, config, ...)
+                bundle_names = {entry.filename for entry in bundles}
+                if args.mode == "full" and not args.skip_raw:
+                    for entry in entries:
+                        if entry.filename in bundle_names:
+                            continue
+                        if entry.file_size > (256 << 20):
+                            continue
+                        target = os.path.join(
+                            export_dir, "raw", safe_name(split_name), entry.filename
+                        )
+                        os.makedirs(os.path.dirname(target), exist_ok=True)
+                        with split.open(entry) as src, open(target, "wb") as dst:
+                            while True:
+                                chunk = src.read(1 << 20)
+                                if not chunk:
+                                    break
+                                dst.write(chunk)
+                        raw_written += 1
+                        raw_bytes += entry.file_size
+
+                jobs = []
+                pending = os.path.join(tmp, "pending")
+                os.makedirs(pending, exist_ok=True)
+                for index, entry in enumerate(bundles):
+                    with split.open(entry) as src:
+                        payload = src.read()
+                    encrypted = payload.startswith(ACTR_MAGIC)
+                    if encrypted:
+                        if not can_decrypt:
+                            skipped_acTR += 1
+                            continue
+                        try:
+                            name = os.path.basename(entry.filename)
+                            payload = decrypt_payload(payload[5:], key, derive_iv(name, iv_key))
+                        except Exception as exc:
+                            records.append(
+                                {
+                                    "bundle": os.path.basename(entry.filename),
+                                    "entry": entry.filename,
+                                    "split": split_name,
+                                    "input_bytes": 0,
+                                    "encrypted": True,
+                                    "objects": 0,
+                                    "types": {},
+                                    "exported": 0,
+                                    "exported_bytes": 0,
+                                    "errors": [f"decrypt {exc!r}"],
+                                }
+                            )
+                            continue
+                    elif not payload.startswith(b"UnityFS"):
+                        continue
+                    job_path = os.path.join(pending, f"{split_name}.{index}.bin")
+                    with open(job_path, "wb") as fh:
+                        fh.write(payload)
+                    jobs.append(
+                        {
+                            "path": job_path,
+                            "bundle": os.path.basename(entry.filename),
+                            "entry": entry.filename,
+                            "split": split_name,
+                            "input_bytes": len(payload),
+                            "encrypted": encrypted,
+                            "outdir": export_dir,
+                            "mode": args.mode,
+                            "cap_bytes": cap_bytes,
+                        }
+                    )
+                    del payload
+                print(f"[queue] {split_name}: {len(jobs)} bundle(s)", flush=True)
+
+                if args.mode == "inventory":
+                    for job in jobs:
+                        records.append(
+                            {
+                                "bundle": job["bundle"],
+                                "entry": job["entry"],
+                                "split": job["split"],
+                                "input_bytes": job["input_bytes"],
+                                "encrypted": job["encrypted"],
+                                "objects": 0,
+                                "types": {},
+                                "exported": 0,
+                                "exported_bytes": 0,
+                                "errors": [],
+                            }
+                        )
+                        for job_path in [job["path"]]:
+                            if os.path.exists(job_path):
+                                os.remove(job_path)
+                else:
+                    if jobs:
+                        print(
+                            f"[export] {split_name}: {len(jobs)} bundle(s), "
+                            f"{args.workers} worker(s)",
+                            flush=True,
+                        )
+                        records.extend(
+                            export_jobs(jobs, args.workers, os.path.join(tmp, "workers"))
+                        )
+                    for job in jobs:
+                        if os.path.exists(job["path"]):
+                            os.remove(job["path"])
+
+            for record in records:
+                if record["split"] != split_name:
+                    continue
+                for asset_type, count in record["types"].items():
+                    rows.append(
+                        [
+                            split_name,
+                            record["bundle"],
+                            asset_type,
+                            count,
+                            record["encrypted"],
+                            record["input_bytes"],
+                        ]
+                    )
+            os.remove(split_path)
+
+    elapsed = time.time() - started
+    by_type = collections.Counter()
+    objects_total = 0
+    for record in records:
+        objects_total += record["objects"]
+        for asset_type, count in record["types"].items():
+            by_type[asset_type] += count
+    exported_total = sum(r["exported"] for r in records)
+    exported_bytes = sum(r["exported_bytes"] for r in records)
+    error_records = [r for r in records if r["errors"]]
+    encrypted_records = [r for r in records if r["encrypted"]]
+
+    summary = {
+        "source": os.path.basename(args.apks),
+        "source_size": os.path.getsize(args.apks),
+        "source_sha256": sha256_file(args.apks),
+        "mode": args.mode,
+        "splits": split_info,
+        "bundles_seen": len(records),
+        "bundles_encrypted": len(encrypted_records),
+        "bundles_encrypted_decrypted": sum(1 for r in encrypted_records if not r["errors"]),
+        "acTR_skipped_no_keys": skipped_acTR,
+        "objects": objects_total,
+        "object_types": dict(by_type.most_common()),
+        "exported_files": exported_total,
+        "exported_bytes": exported_bytes,
+        "raw_files": raw_written,
+        "raw_bytes": raw_bytes,
+        "bundles_with_errors": len(error_records),
+        "elapsed_seconds": round(elapsed, 1),
+    }
+
+    os.makedirs(outdir, exist_ok=True)
+    with open(os.path.join(outdir, "summary.json"), "w", encoding="utf-8") as fh:
+        json.dump({"summary": summary, "bundles": records}, fh, ensure_ascii=False, indent=1)
+    with open(os.path.join(outdir, "manifest.csv"), "w", newline="", encoding="utf-8") as fh:
+        writer = csv.writer(fh)
+        writer.writerow(["split", "bundle", "asset_type", "count", "encrypted", "bundle_bytes"])
+        writer.writerows(rows)
+    with open(os.path.join(outdir, "errors.log"), "w", encoding="utf-8") as fh:
+        for record in error_records:
+            for error in record["errors"]:
+                fh.write(f"{record['split']}\t{record['bundle']}\t{error}\n")
+
+    lines = [
+        "# Mnara.apks extraction",
+        "",
+        f"- source: `{summary['source']}` — {summary['source_size']:,} bytes",
+        f"- mode: `{summary['mode']}`, workers: {args.workers}, elapsed: {elapsed:.0f}s",
+        "- splits: "
+        + ", ".join("%s (%d bundles)" % (s["name"], s["bundles"]) for s in split_info),
+        f"- bundles processed: {summary['bundles_seen']:,} (ACTR: {summary['bundles_encrypted']:,})",
+        f"- objects: {summary['objects']:,}",
+        f"- exported files: {summary['exported_files']:,} ({exported_bytes / (1 << 20):.1f} MiB)",
+        f"- raw (non-bundle) files: {raw_written:,} ({raw_bytes / (1 << 20):.1f} MiB)",
+        f"- bundles with errors: {summary['bundles_with_errors']:,}",
+        "",
+        "## Object types",
+        "",
+        "| type | count |",
+        "| --- | --- |",
+    ]
+    for asset_type, count in by_type.most_common(30):
+        lines.append(f"| {asset_type} | {count:,} |")
+    if error_records:
+        lines += ["", "## First errors", "", "```"]
+        for record in error_records[:15]:
+            lines.append(f"{record['bundle']}: {record['errors'][0]}")
+        lines.append("```")
+    with open(os.path.join(outdir, "summary.md"), "w", encoding="utf-8") as fh:
+        fh.write("\n".join(lines) + "\n")
+
+    print("\n".join(lines), flush=True)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
