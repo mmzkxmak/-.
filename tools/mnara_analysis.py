@@ -72,11 +72,31 @@ def _read_string(token: str) -> str:
     )
 
 
+_BLOCK_OPEN = ("function", "if", "for", "while")
+_BLOCK_WORDS = re.compile(r"\b(function|if|for|while|do|then|else|elseif|end)\b")
+
+
+def _skip_function(text: str, index: int) -> int:
+    """Return the index just past the `end` that closes this function body."""
+    depth = 0
+    for match in _BLOCK_WORDS.finditer(text, index):
+        word = match.group(1)
+        if word in _BLOCK_OPEN:
+            depth += 1
+        elif word == "end":
+            depth -= 1
+            if depth <= 0:
+                return match.end()
+    return len(text)
+
+
 def _parse_value(text: str, index: int):
     index = _skip_ws(text, index)
     if index >= len(text):
         raise LuaTableError("unexpected end of input")
     char = text[index]
+    if text.startswith("function", index) and not _NAME_RE.match(text, index).group(0)[8:9]:
+        return "function(...)", _skip_function(text, index)
     if char == "{":
         return _parse_table(text, index)
     if char == "[":
@@ -313,11 +333,28 @@ def convert_configs(export_dir: str, analysis_dir: str) -> dict:
     }
 
 
+def _flatten(value, prefix: str = "", depth: int = 0):
+    out: list[tuple[str, object]] = []
+    if depth > 8:
+        out.append((prefix or "value", value))
+        return out
+    if isinstance(value, dict):
+        for key, item in value.items():
+            out.extend(_flatten(item, f"{prefix}.{key}" if prefix else str(key), depth + 1))
+    elif isinstance(value, list):
+        for position, item in enumerate(value, start=1):
+            out.extend(_flatten(item, f"{prefix}[{position}]", depth + 1))
+    else:
+        out.append((prefix or "value", value))
+    return out
+
+
 def export_localization(export_dir: str, analysis_dir: str) -> dict:
     l10n_dir = os.path.join(analysis_dir, "l10n")
     os.makedirs(l10n_dir, exist_ok=True)
     catalog = []
     l10n_errors = []
+    l10n_preview: list[str] = []
     for bundle, asset, _path, payload in iter_text_assets(export_dir):
         if "l10n" not in asset.lower() and "localization" not in asset.lower():
             continue
@@ -329,22 +366,29 @@ def export_localization(export_dir: str, analysis_dir: str) -> dict:
         if not isinstance(data, dict):
             continue
         language = asset.split(".")[-1].replace("L10N_", "").replace("L10N", "main") or "main"
+        flat = _flatten(data)
         target = os.path.join(l10n_dir, f"{language}.csv")
         with open(target, "w", newline="", encoding="utf-8-sig") as fh:
             writer = csv.writer(fh)
             writer.writerow(["key", "text"])
-            for key, value in data.items():
-                writer.writerow([key, value if isinstance(value, str) else json.dumps(value, ensure_ascii=False)])
-        catalog.append([language, asset, len(data), os.path.basename(target)])
+            for key, value in flat:
+                writer.writerow(
+                    [key, value if isinstance(value, str) else json.dumps(value, ensure_ascii=False)]
+                )
+        catalog.append([language, asset, len(flat), os.path.basename(target)])
+        if len(catalog) <= 3:
+            l10n_preview.append(
+                f"{asset}: top-level keys={len(data)} flattened={len(flat)} :: "
+                f"{payload[:180]!r}"
+            )
     catalog.sort(key=lambda row: -row[2])
     write_csv(
         os.path.join(analysis_dir, "l10n_catalog.csv"),
         ["language", "asset", "keys", "csv_file"],
         catalog,
     )
-    if l10n_errors:
-        with open(os.path.join(analysis_dir, "l10n_errors.txt"), "w", encoding="utf-8") as fh:
-            fh.write("\n".join(l10n_errors[:200]))
+    with open(os.path.join(analysis_dir, "l10n_errors.txt"), "w", encoding="utf-8") as fh:
+        fh.write("\n".join(l10n_errors[:200] + ["", "--- preview ---"] + l10n_preview))
     return {"languages": len(catalog), "keys": sum(row[2] for row in catalog), "catalog": catalog}
 
 

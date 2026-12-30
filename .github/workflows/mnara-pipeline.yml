@@ -26,6 +26,7 @@ on:
     paths:
       - '.github/workflows/mnara-pipeline.yml'
       - 'tools/mnara_pipeline.py'
+      - 'tools/mnara_analysis.py'
 
 permissions:
   contents: write
