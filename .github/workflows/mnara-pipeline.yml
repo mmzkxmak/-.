@@ -58,6 +58,8 @@ jobs:
 
       - name: Run pipeline
         env:
+          MALLOC_ARENA_MAX: '2'
+          PYTHONUNBUFFERED: '1'
           ACTR_MASTER_KEY: ${{ secrets.ACTR_MASTER_KEY }}
           ACTR_IV_MASTER_KEY: ${{ secrets.ACTR_IV_MASTER_KEY }}
           MODE: ${{ github.event.inputs.mode || 'full' }}
@@ -68,7 +70,7 @@ jobs:
             echo "::warning::ACTR secrets are not set - encrypted bundles will be skipped"
           fi
           python3 tools/mnara_pipeline.py dl/Mnara.apks mnara_extraction \
-            --mode "$MODE" --workers "$WORKERS" --limit "$LIMIT" \
+            --mode "$MODE" --workers "$WORKERS" --limit "$LIMIT" --batch-size 8 \
             --max-output-gb 8
 
       - name: Report sizes

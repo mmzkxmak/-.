@@ -277,54 +277,36 @@ def run_worker(batch_path: str, out_path: str) -> int:
     os._exit(0)
 
 
-def export_jobs(jobs: list[dict], workers: int, workdir: str, max_rounds: int = 3) -> list[dict]:
-    """Run jobs in short-lived subprocess batches, surviving segfaulting bundles."""
+def export_jobs(
+    jobs: list[dict], workers: int, workdir: str, batch_size: int = 8, max_rounds: int = 6
+) -> list[dict]:
+    """Run jobs in short-lived subprocess batches, surviving segfaulting bundles.
+
+    UnityPy can crash the interpreter on some bundles, so every batch runs in its
+    own process and reports one JSON line per finished bundle.  Whatever a crash
+    swallows is retried with a smaller batch (down to one bundle per process).
+    """
+
     def key(job: dict) -> str:
         return job["entry"] + "|" + job["bundle"]
 
     results: dict[str, dict] = {}
     remaining = list(jobs)
     attempt = 0
+    size = max(1, batch_size)
+
     while remaining and attempt < max_rounds:
         attempt += 1
-        worker_count = max(1, min(workers, len(remaining)))
-        chunk_size = -(-len(remaining) // worker_count)
         rounds_dir = os.path.join(workdir, f"round{attempt}")
         os.makedirs(rounds_dir, exist_ok=True)
-        procs = []
-        for index in range(worker_count):
-            batch = remaining[index * chunk_size : (index + 1) * chunk_size]
-            if not batch:
-                continue
-            batch_path = os.path.join(rounds_dir, f"batch{index}.json")
-            out_path = os.path.join(rounds_dir, f"batch{index}.jsonl")
-            with open(batch_path, "w", encoding="utf-8") as fh:
-                json.dump(batch, fh)
-            procs.append(
-                (
-                    out_path,
-                    subprocess.Popen(
-                        [
-                            sys.executable,
-                            os.path.abspath(__file__),
-                            "--worker-batch",
-                            batch_path,
-                            "--worker-out",
-                            out_path,
-                        ],
-                        stdout=subprocess.DEVNULL,
-                        stderr=subprocess.DEVNULL,
-                    ),
-                )
-            )
-        for _, proc in procs:
-            try:
-                proc.wait(timeout=3600)
-            except subprocess.TimeoutExpired:
-                proc.kill()
-        for out_path, _ in procs:
+        batches = [remaining[i : i + size] for i in range(0, len(remaining), size)]
+        queue = list(enumerate(batches))
+        active: list[tuple[dict, str, subprocess.Popen]] = []
+        finished = 0
+
+        def collect(out_path: str) -> None:
             if not os.path.exists(out_path):
-                continue
+                return
             with open(out_path, encoding="utf-8") as fh:
                 for line in fh:
                     line = line.strip()
@@ -334,14 +316,51 @@ def export_jobs(jobs: list[dict], workers: int, workdir: str, max_rounds: int = 
                         record = json.loads(line)
                     except json.JSONDecodeError:
                         continue
-                    record.pop("_pending", None)
                     results[record["entry"] + "|" + record["bundle"]] = record
+
+        while queue or active:
+            while queue and len(active) < workers:
+                index, batch = queue.pop(0)
+                batch_path = os.path.join(rounds_dir, f"batch{index}.json")
+                out_path = os.path.join(rounds_dir, f"batch{index}.jsonl")
+                with open(batch_path, "w", encoding="utf-8") as fh:
+                    json.dump(batch, fh)
+                proc = subprocess.Popen(
+                    [
+                        sys.executable,
+                        os.path.abspath(__file__),
+                        "--worker-batch",
+                        batch_path,
+                        "--worker-out",
+                        out_path,
+                    ],
+                    stdout=subprocess.DEVNULL,
+                    stderr=subprocess.DEVNULL,
+                )
+                active.append((batch, out_path, proc))
+            time.sleep(0.2)
+            for item in list(active):
+                batch, out_path, proc = item
+                if proc.poll() is None:
+                    continue
+                active.remove(item)
+                collect(out_path)
+                finished += 1
+                if finished % 20 == 0:
+                    print(
+                        f"[export] {len(results)}/{len(jobs)} bundles done, "
+                        f"{len(active)} worker(s) running",
+                        flush=True,
+                    )
+
         remaining = [job for job in remaining if key(job) not in results]
         if remaining:
             print(
-                f"[warn] {len(remaining)} bundle(s) lost to crashed workers, retrying",
+                f"[warn] {len(remaining)} bundle(s) lost to crashed workers; "
+                f"retrying with batch size {max(1, size // 2)}",
                 flush=True,
             )
+        size = max(1, size // 2)
 
     for job in remaining:
         results[key(job)] = {
@@ -373,6 +392,7 @@ def main() -> int:
     ap.add_argument("--limit", type=int, default=0, help="only the first N bundles")
     ap.add_argument("--max-output-gb", type=float, default=8.0)
     ap.add_argument("--skip-raw", action="store_true", help="do not dump non-bundle entries")
+    ap.add_argument("--batch-size", type=int, default=8, help="bundles per worker process")
     ap.add_argument("--worker-batch", help=argparse.SUPPRESS)
     ap.add_argument("--worker-out", help=argparse.SUPPRESS)
     args = ap.parse_args()
@@ -532,7 +552,12 @@ def main() -> int:
                             flush=True,
                         )
                         records.extend(
-                            export_jobs(jobs, args.workers, os.path.join(tmp, "workers"))
+                            export_jobs(
+                                jobs,
+                                args.workers,
+                                os.path.join(tmp, "workers"),
+                                batch_size=args.batch_size,
+                            )
                         )
                     for job in jobs:
                         if os.path.exists(job["path"]):
