@@ -152,16 +152,38 @@ def _parse_table(text: str, index: int):
 
 
 def parse_lua_table(text: str):
-    """Parse `return {...}` / `{...}` data files into Python objects."""
+    """Parse the data table out of a Lua file.
+
+    Handles `return {...}`, `return\n{...}`, a bare `{...}` file, and
+    `local X = {...} ... return X`.
+    """
+    candidates: list[int] = []
     index = _skip_ws(text, 0)
-    match = re.match(r"return\b", text[index:])
-    if match:
-        index = _skip_ws(text, index + match.end())
-    value, index = _parse_value(text, index)
-    index = _skip_ws(text, index)
-    if index < len(text):
-        raise LuaTableError(f"trailing content at {index}: {text[index:index + 20]!r}")
-    return value
+    if index < len(text) and text[index] == "{":
+        candidates.append(index)
+    for match in re.finditer(r"\breturn\s*(\{)", text):
+        candidates.append(match.start(1))
+    for match in re.finditer(r"\breturn\s+([A-Za-z_][A-Za-z0-9_]*)", text):
+        name = match.group(1)
+        assigned = re.search(r"\b" + re.escape(name) + r"\s*=\s*(\{)", text)
+        if assigned:
+            candidates.append(assigned.start(1))
+    if not candidates:
+        raise LuaTableError("no table constructor found")
+
+    errors: list[str] = []
+    for start in candidates:
+        try:
+            value, index = _parse_table(text, start)
+        except Exception as exc:
+            errors.append(str(exc)[:60])
+            continue
+        tail = text[_skip_ws(text, index) :].strip()
+        if tail and not re.match(r"^(return\b|end\b|;|--)", tail):
+            errors.append(f"trailing {tail[:30]!r}")
+            continue
+        return value
+    raise LuaTableError(errors[0] if errors else "unparsable table")
 
 
 # --------------------------------------------------------------------------- #
@@ -200,11 +222,12 @@ def convert_configs(export_dir: str, analysis_dir: str) -> dict:
     os.makedirs(configs_dir, exist_ok=True)
     catalog = []
     failures = []
+    diagnostics = []
     for bundle, asset, _path, payload in iter_text_assets(export_dir):
-        if "configs" not in asset and "configs" not in bundle:
+        if "configs" not in asset.lower() and "configs" not in bundle.lower():
             continue
-        head = payload.lstrip()[:16]
-        if not (head.startswith(b"{") or head.startswith(b"return {") or head.startswith(b"return{")):
+        head = payload.lstrip()[:400]
+        if not (head.startswith(b"{") or head.startswith(b"return") or head.startswith(b"local")):
             continue
         try:
             text = payload.decode("utf-8")
@@ -215,6 +238,8 @@ def convert_configs(export_dir: str, analysis_dir: str) -> dict:
             data = parse_lua_table(text)
         except Exception as exc:
             failures.append((asset, str(exc)[:80]))
+            if len(diagnostics) < 12:
+                diagnostics.append(f"{asset} :: {exc} :: {text[:160]!r}")
             continue
         target = os.path.join(configs_dir, f"{asset}.json")
         with open(target, "w", encoding="utf-8") as fh:
@@ -234,6 +259,8 @@ def convert_configs(export_dir: str, analysis_dir: str) -> dict:
     )
     if failures:
         write_csv(os.path.join(analysis_dir, "configs_failures.csv"), ["asset", "error"], failures)
+    with open(os.path.join(analysis_dir, "diagnostics.txt"), "w", encoding="utf-8") as fh:
+        fh.write("\n\n".join(diagnostics) if diagnostics else "no parse failures")
     return {
         "tables": len(catalog),
         "source_bytes": sum(row[4] for row in catalog),
@@ -246,12 +273,14 @@ def export_localization(export_dir: str, analysis_dir: str) -> dict:
     l10n_dir = os.path.join(analysis_dir, "l10n")
     os.makedirs(l10n_dir, exist_ok=True)
     catalog = []
+    l10n_errors = []
     for bundle, asset, _path, payload in iter_text_assets(export_dir):
-        if not asset.upper().startswith("L10N"):
+        if "l10n" not in asset.lower() and "localization" not in asset.lower():
             continue
         try:
             data = parse_lua_table(payload.decode("utf-8"))
-        except Exception:
+        except Exception as exc:
+            l10n_errors.append(f"{asset} :: {exc}")
             continue
         if not isinstance(data, dict):
             continue
@@ -269,6 +298,9 @@ def export_localization(export_dir: str, analysis_dir: str) -> dict:
         ["language", "asset", "keys", "csv_file"],
         catalog,
     )
+    if l10n_errors:
+        with open(os.path.join(analysis_dir, "l10n_errors.txt"), "w", encoding="utf-8") as fh:
+            fh.write("\n".join(l10n_errors[:200]))
     return {"languages": len(catalog), "keys": sum(row[2] for row in catalog), "catalog": catalog}
 
 
