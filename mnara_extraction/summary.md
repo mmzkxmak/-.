@@ -1,11 +1,11 @@
 # Mnara.apks extraction
 
 - source: `Mnara.apks` — 459,739,793 bytes
-- mode: `full`, workers: 4, elapsed: 869s
+- mode: `full`, workers: 4, elapsed: 431s
 - splits: base.apk (1 bundles), split_config.arm64_v8a.apk (0 bundles), split_pad_sy.apk (2036 bundles)
-- bundles processed: 1,940 (ACTR: 0)
-- objects: 394,657
-- exported files: 15,011 (863.8 MiB)
+- bundles processed: 2,038 (ACTR: 98)
+- objects: 399,633
+- exported files: 19,889 (955.2 MiB)
 - raw (non-bundle) files: 1,310 (198.5 MiB)
 - bundles with errors: 7
 
@@ -23,12 +23,13 @@
 | MonoScript | 7,622 |
 | Sprite | 6,695 |
 | Texture2D | 6,412 |
+| TextAsset | 5,309 |
 | MeshRenderer | 4,909 |
 | MeshFilter | 4,784 |
 | Material | 4,763 |
 | CanvasGroup | 3,972 |
 | Animation | 2,068 |
-| AssetBundle | 1,938 |
+| AssetBundle | 2,036 |
 | AnimationClip | 1,743 |
 | Mesh | 1,446 |
 | SkinnedMeshRenderer | 1,170 |
@@ -36,7 +37,6 @@
 | Animator | 827 |
 | SpriteRenderer | 790 |
 | BoxCollider | 470 |
-| TextAsset | 431 |
 | SortingGroup | 398 |
 | Shader | 377 |
 | NavMeshObstacle | 280 |

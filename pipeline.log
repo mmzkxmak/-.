@@ -1,0 +1,98 @@
+[extract] base.apk (28,602,429 B)
+[queue] base.apk: 1 bundle(s)
+[export] base.apk: 1 bundle(s), 4 worker(s)
+[extract] split_config.arm64_v8a.apk (128,752,096 B)
+[queue] split_config.arm64_v8a.apk: 0 bundle(s)
+[extract] split_pad_sy.apk (441,186,542 B)
+[queue] split_pad_sy.apk: 2036 bundle(s)
+[export] split_pad_sy.apk: 2036 bundle(s), 4 worker(s)
+[export] 76/2036 bundles done, 3 worker(s) running
+[export] 166/2036 bundles done, 3 worker(s) running
+[export] 273/2036 bundles done, 2 worker(s) running
+[export] 354/2036 bundles done, 3 worker(s) running
+[export] 433/2036 bundles done, 3 worker(s) running
+[export] 529/2036 bundles done, 3 worker(s) running
+[export] 611/2036 bundles done, 3 worker(s) running
+[export] 690/2036 bundles done, 3 worker(s) running
+[export] 774/2036 bundles done, 3 worker(s) running
+[export] 840/2036 bundles done, 3 worker(s) running
+[export] 910/2036 bundles done, 3 worker(s) running
+[export] 986/2036 bundles done, 3 worker(s) running
+[warn] 1000 bundle(s) lost to crashed workers; retrying with batch size 4
+[export] 1088/2036 bundles done, 3 worker(s) running
+[export] 1154/2036 bundles done, 3 worker(s) running
+[export] 1215/2036 bundles done, 3 worker(s) running
+[export] 1281/2036 bundles done, 3 worker(s) running
+[export] 1343/2036 bundles done, 3 worker(s) running
+[export] 1415/2036 bundles done, 3 worker(s) running
+[export] 1479/2036 bundles done, 3 worker(s) running
+[export] 1535/2036 bundles done, 3 worker(s) running
+[export] 1589/2036 bundles done, 3 worker(s) running
+[export] 1647/2036 bundles done, 3 worker(s) running
+[export] 1702/2036 bundles done, 3 worker(s) running
+[export] 1764/2036 bundles done, 3 worker(s) running
+[warn] 246 bundle(s) lost to crashed workers; retrying with batch size 2
+[export] 1831/2036 bundles done, 3 worker(s) running
+[export] 1869/2036 bundles done, 3 worker(s) running
+[export] 1908/2036 bundles done, 3 worker(s) running
+[export] 1947/2036 bundles done, 3 worker(s) running
+[export] 1984/2036 bundles done, 3 worker(s) running
+[export] 2021/2036 bundles done, 3 worker(s) running
+[warn] 10 bundle(s) lost to crashed workers; retrying with batch size 1
+# Mnara.apks extraction
+
+- source: `Mnara.apks` — 459,739,793 bytes
+- mode: `full`, workers: 4, elapsed: 431s
+- splits: base.apk (1 bundles), split_config.arm64_v8a.apk (0 bundles), split_pad_sy.apk (2036 bundles)
+- bundles processed: 2,038 (ACTR: 98)
+- objects: 399,633
+- exported files: 19,889 (955.2 MiB)
+- raw (non-bundle) files: 1,310 (198.5 MiB)
+- bundles with errors: 7
+
+## Object types
+
+| type | count |
+| --- | --- |
+| MonoBehaviour | 99,270 |
+| GameObject | 88,687 |
+| RectTransform | 55,402 |
+| CanvasRenderer | 41,299 |
+| Transform | 33,285 |
+| ParticleSystemRenderer | 11,831 |
+| ParticleSystem | 11,831 |
+| MonoScript | 7,622 |
+| Sprite | 6,695 |
+| Texture2D | 6,412 |
+| TextAsset | 5,309 |
+| MeshRenderer | 4,909 |
+| MeshFilter | 4,784 |
+| Material | 4,763 |
+| CanvasGroup | 3,972 |
+| Animation | 2,068 |
+| AssetBundle | 2,036 |
+| AnimationClip | 1,743 |
+| Mesh | 1,446 |
+| SkinnedMeshRenderer | 1,170 |
+| Canvas | 868 |
+| Animator | 827 |
+| SpriteRenderer | 790 |
+| BoxCollider | 470 |
+| SortingGroup | 398 |
+| Shader | 377 |
+| NavMeshObstacle | 280 |
+| ShaderVariantCollection | 233 |
+| LineRenderer | 177 |
+| TrailRenderer | 100 |
+
+## First errors
+
+```
+data.unity3d: Texture2D 22: ValueError('No image data found')
+data.unity3d: Texture2D 22: ValueError('No image data found')
+3rd_textmesh_pro_fonts_alibaba_puhuiti_2_0-bold.bundle: Texture2D -4122931229592190533: ValueError('No image data found')
+3rd_textmesh_pro_fonts_alibaba_puhuiti_2_0-normal-cj.bundle: Texture2D -5993022162037743349: ValueError('No image data found')
+3rd_textmesh_pro_fonts_alibaba_puhuiti_2_0-normal.bundle: Texture2D -9192368091006423124: ValueError('No image data found')
+3rd_textmesh_pro_fonts_alibabapuhuiti-3-95-extrabold-cj.bundle: Texture2D 549658125708060389: ValueError('No image data found')
+3rd_textmesh_pro_fonts_korean-bold.bundle: Texture2D 5944735822320187760: ValueError('No image data found')
+```
