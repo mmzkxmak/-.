@@ -1,15 +1,5 @@
-features.gm.configs.GMDataModifyConfig :: unexpected character ':' at 461 :: 'local zoneDebugTimerId\r\n\r\nreturn {\r\n    {\r\n        height = 40, -- 行高\r\n        content = {\r\n            -- 纯文本组件\r\n            {\r\n                label = ">>背包<<'
+features.gm.configs.GMDataModifyConfig :: unexpected character '(' at 14996 :: 'local zoneDebugTimerId\r\n\r\nreturn {\r\n    {\r\n        height = 40, -- 行高\r\n        content = {\r\n            -- 纯文本组件\r\n            {\r\n                label = ">>背包<<'
 
-features.gm.configs.GMDawnIslandDataModifyConfig :: unexpected character ':' at 313 :: 'return\r\n{\r\n    {\r\n        height = 60, -- 行高\r\n        content = {\r\n            {\r\n                label = "加入荧光海园+添加仓库资源",\r\n                onConfirm = function'
-
-features.gm.configs.GMGardenConfig :: unexpected character '.' at 1080 :: 'local plantDebugTimerId\r\nlocal plantpos\r\n\r\nreturn\r\n{\r\n    -- 一个大括号对应一行配置\r\n    {\r\n        height = 60, -- 行高\r\n        content = {\r\n            -- 一个label对应一个组件\r\n'
-
-features.gm.configs.GMGuideDataModifyConfig :: unexpected character ':' at 770 :: 'return\r\n{\r\n    -- 设置新手引导\r\n    {\r\n        height = 40, -- 行高\r\n        content =\r\n        {\r\n            -- 纯文本组件\r\n            {\r\n                label = ">>新手引导<'
-
-features.gm.configs.GMHomeDataModifyConfig :: unexpected character ':' at 905 :: 'return\r\n{\r\n    -- 一个大括号对应一行配置\r\n    {\r\n        height = 40, -- 行高\r\n        content =\r\n        {\r\n            -- 一个label对应一个组件\r\n            -- 纯文本组件\r\n            '
-
-features.gm.configs.GMShortCutsConfig :: unexpected character ':' at 414 :: 'local HomeStormTimerId\r\nlocal HomeBuoyancyEnabled = true\r\n\r\nreturn {\r\n    -- 一个大括号对应一行配置\r\n    {\r\n        height = 60, -- 行高\r\n        content = {\r\n            --'
-
-features.gm.configs.GMTemplateConfig :: unexpected character ':' at 4998 :: 'return\r\n{\r\n    -- 一个大括号对应一行配置\r\n    {\r\n        height = 40, -- 行高\r\n        content =\r\n        {\r\n            -- 一个label对应一个组件\r\n            -- 纯文本组件\r\n            '
+features.gm.configs.GMGardenConfig :: unexpected character '(' at 1465 :: 'local plantDebugTimerId\r\nlocal plantpos\r\n\r\nreturn\r\n{\r\n    -- 一个大括号对应一行配置\r\n    {\r\n        height = 60, -- 行高\r\n        content = {\r\n            -- 一个label对应一个组件\r\n'
 
 features.map.landComp.MapLandEntityConfigs :: trailing 'MapLandEntityConfigs.CompType ' :: 'local MapUtils = require "features.map.MapUtils"\r\nlocal MapLandType = Enums.Map.MapLandType\r\n\r\n---@class MapLandEntityConfigs\r\nlocal MapLandEntityConfigs = {}\r\n'

@@ -9,6 +9,7 @@ configs.buildingPosList.LayOutDataLv_19,firstpkg_lua_configs_buildingposlist.bun
 configs.buildingPosList.LayOutDataLv_18,firstpkg_lua_configs_buildingposlist.bundle,7,1153,35830,configs.buildingPosList.LayOutDataLv_18.json
 configs.buildingPosList.LayOutDataLv_17,firstpkg_lua_configs_buildingposlist.bundle,7,1044,33296,configs.buildingPosList.LayOutDataLv_17.json
 configs.buildingPosList.LayOutDataLv_16,firstpkg_lua_configs_buildingposlist.bundle,7,1044,32899,configs.buildingPosList.LayOutDataLv_16.json
+features.gm.configs.GMShortCutsConfig,firstpkg_lua_scripts_features_gm.bundle,34,2,31825,features.gm.configs.GMShortCutsConfig.json
 configs.buildingPosList.LayOutDataLv_15,firstpkg_lua_configs_buildingposlist.bundle,7,905,29806,configs.buildingPosList.LayOutDataLv_15.json
 configs.buildingPosList.LayOutDataLv_14,firstpkg_lua_configs_buildingposlist.bundle,7,847,28371,configs.buildingPosList.LayOutDataLv_14.json
 configs.buildingPosList.LayOutDataLv_13,firstpkg_lua_configs_buildingposlist.bundle,7,796,27015,configs.buildingPosList.LayOutDataLv_13.json
@@ -17,9 +18,13 @@ configs.buildingPosList.LayOutDataLv_11,firstpkg_lua_configs_buildingposlist.bun
 configs.buildingPosList.LayOutDataLv_10,firstpkg_lua_configs_buildingposlist.bundle,7,658,22419,configs.buildingPosList.LayOutDataLv_10.json
 configs.buildingPosList.LayOutDataLv_9,firstpkg_lua_configs_buildingposlist.bundle,7,587,20520,configs.buildingPosList.LayOutDataLv_9.json
 features.gm.configs.GMBattleDataModifyConfig,firstpkg_lua_scripts_features_gm.bundle,3,0,20281,features.gm.configs.GMBattleDataModifyConfig.json
+features.gm.configs.GMHomeDataModifyConfig,firstpkg_lua_scripts_features_gm.bundle,28,2,19653,features.gm.configs.GMHomeDataModifyConfig.json
 configs.buildingPosList.LayOutDataLv_8,firstpkg_lua_configs_buildingposlist.bundle,7,552,19477,configs.buildingPosList.LayOutDataLv_8.json
 configs.buildingPosList.LayOutDataLv_7,firstpkg_lua_configs_buildingposlist.bundle,7,552,18945,configs.buildingPosList.LayOutDataLv_7.json
 configs.buildingPosList.LayOutDataLv_6,firstpkg_lua_configs_buildingposlist.bundle,7,498,16049,configs.buildingPosList.LayOutDataLv_6.json
+features.gm.configs.GMDawnIslandDataModifyConfig,firstpkg_lua_scripts_features_gm.bundle,32,2,15970,features.gm.configs.GMDawnIslandDataModifyConfig.json
 configs.buildingPosList.LayOutDataLv_5,firstpkg_lua_configs_buildingposlist.bundle,7,395,12840,configs.buildingPosList.LayOutDataLv_5.json
+features.gm.configs.GMGuideDataModifyConfig,firstpkg_lua_scripts_features_gm.bundle,11,2,12011,features.gm.configs.GMGuideDataModifyConfig.json
 configs.buildingPosList.LayOutDataLv_4,firstpkg_lua_configs_buildingposlist.bundle,7,342,11123,configs.buildingPosList.LayOutDataLv_4.json
+features.gm.configs.GMTemplateConfig,firstpkg_lua_scripts_features_gm.bundle,19,2,10639,features.gm.configs.GMTemplateConfig.json
 features.gm.configs.GMConfig,firstpkg_lua_scripts_features_gm.bundle,14,0,1927,features.gm.configs.GMConfig.json

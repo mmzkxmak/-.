@@ -1,7 +1,7 @@
 # Mnara.apks extraction
 
 - source: `Mnara.apks` — 459,739,793 bytes
-- mode: `full`, workers: 4, elapsed: 544s
+- mode: `full`, workers: 4, elapsed: 902s
 - splits: base.apk (1 bundles), split_config.arm64_v8a.apk (0 bundles), split_pad_sy.apk (2036 bundles)
 - bundles processed: 2,038 (ACTR: 98)
 - objects: 399,633
@@ -46,8 +46,8 @@
 
 ## Analysis
 
-- config tables converted to JSON: 24 (unparsed: 8)
-- localization languages: 18 · keys: 36
+- config tables converted to JSON: 29 (unparsed: 3)
+- localization languages: 18 · keys: 516,294
 - lua graph: 3,784 nodes · 7,899 edges · cycles: 8
 - search index chunks: 94,066 (228.9 MiB)
 - download archives: `audio.zip`, `mesh.zip`, `raw.zip`, `sprite.zip`, `text.zip`, `texture2d.zip`
