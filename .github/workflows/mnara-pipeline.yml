@@ -71,9 +71,8 @@ jobs:
             echo "::warning::ACTR secrets are not set - encrypted bundles will be skipped"
           fi
           python3 tools/mnara_pipeline.py dl/Mnara.apks mnara_extraction \
-            --mode "$MODE" --workers "$WORKERS" --limit "$LIMIT" --batch-size 8 \
-            2>&1 | tee pipeline.log \
-            --max-output-gb 8
+            --mode "$MODE" --workers "$WORKERS" --limit "$LIMIT" \
+            --batch-size 8 --max-output-gb 8 2>&1 | tee pipeline.log
 
       - name: Report sizes
         if: always()
