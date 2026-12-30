@@ -22,3 +22,4 @@ configs.buildingPosList.LayOutDataLv_7,firstpkg_lua_configs_buildingposlist.bund
 configs.buildingPosList.LayOutDataLv_6,firstpkg_lua_configs_buildingposlist.bundle,7,498,16049,configs.buildingPosList.LayOutDataLv_6.json
 configs.buildingPosList.LayOutDataLv_5,firstpkg_lua_configs_buildingposlist.bundle,7,395,12840,configs.buildingPosList.LayOutDataLv_5.json
 configs.buildingPosList.LayOutDataLv_4,firstpkg_lua_configs_buildingposlist.bundle,7,342,11123,configs.buildingPosList.LayOutDataLv_4.json
+features.gm.configs.GMConfig,firstpkg_lua_scripts_features_gm.bundle,14,0,1927,features.gm.configs.GMConfig.json
