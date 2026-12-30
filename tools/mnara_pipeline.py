@@ -162,6 +162,7 @@ def export_bundle(job: dict) -> dict:
     bundle_dir = os.path.join(outdir, safe_name(bundle))
     written = 0
     written_bytes = 0
+    files: list[list] = []
 
     def write(rel_path: str, data: bytes) -> bool:
         nonlocal written, written_bytes
@@ -173,6 +174,7 @@ def export_bundle(job: dict) -> dict:
             fh.write(data)
         written += 1
         written_bytes += len(data)
+        files.append([rel_path, len(data)])
         return True
 
     for obj in objects:
@@ -258,6 +260,7 @@ def export_bundle(job: dict) -> dict:
             if len(record["errors"]) < 20:
                 record["errors"].append(f"{kind} {obj.path_id}: {exc!r}")
 
+    record["files"] = files
     return record
 
 
@@ -395,6 +398,123 @@ def export_jobs(
             "errors": ["worker crashed repeatedly (UnityPy segfault); bundle skipped"],
         }
     return list(results.values())
+
+
+# --------------------------------------------------------------------------- #
+# Analysis of the exported text assets (Lua modules and config tables)
+# --------------------------------------------------------------------------- #
+REQUIRE_RE = re.compile(r"""require\s*\(?\s*["']([^"']+)["']""")
+FUNCTION_RE = re.compile(r"\bfunction\b")
+LOCAL_RE = re.compile(r"\blocal\b")
+
+
+def analyse_exports(export_dir: str, outdir: str) -> dict:
+    modules = []
+    requires = collections.Counter()
+    kinds = collections.Counter()
+    kind_bytes = collections.Counter()
+    packages = collections.Counter()
+    package_bytes = collections.Counter()
+
+    if not os.path.isdir(export_dir):
+        return {"text_files": 0, "lua_files": 0, "lua_bytes": 0, "config_files": 0,
+                "other_files": 0, "binary_files": 0, "modules": [], "requires": []}
+
+    for bundle_dir in sorted(os.listdir(export_dir)):
+        text_dir = os.path.join(export_dir, bundle_dir, "text")
+        if not os.path.isdir(text_dir):
+            continue
+        for filename in sorted(os.listdir(text_dir)):
+            path = os.path.join(text_dir, filename)
+            if not os.path.isfile(path):
+                continue
+            with open(path, "rb") as fh:
+                payload = fh.read()
+            asset = filename.rsplit("__", 1)[0]
+            size = len(payload)
+            try:
+                text = payload.decode("utf-8")
+            except UnicodeDecodeError:
+                kinds["binary"] += 1
+                kind_bytes["binary"] += size
+                continue
+            stripped = text.lstrip()
+            if "function" in text or "local " in text or "require" in text:
+                kind = "lua"
+            elif stripped[:1] in ("{", "["):
+                kind = "config"
+            else:
+                kind = "other"
+            found_requires = REQUIRE_RE.findall(text)
+            for target in found_requires:
+                requires[target] += 1
+            kinds[kind] += 1
+            kind_bytes[kind] += size
+            package = asset.split(".")[0].split("/")[0]
+            packages[package] += 1
+            package_bytes[package] += size
+            if kind == "lua":
+                modules.append(
+                    {
+                        "asset": asset,
+                        "bundle": bundle_dir,
+                        "bytes": size,
+                        "functions": len(FUNCTION_RE.findall(text)),
+                        "locals": len(LOCAL_RE.findall(text)),
+                        "requires": len(found_requires),
+                        "targets": ";".join(sorted(set(found_requires))[:20]),
+                    }
+                )
+
+    modules.sort(key=lambda item: -item["bytes"])
+    with open(os.path.join(outdir, "lua_modules.csv"), "w", newline="", encoding="utf-8") as fh:
+        writer = csv.writer(fh)
+        writer.writerow(["asset", "bundle", "bytes", "functions", "locals", "requires", "targets"])
+        for item in modules:
+            writer.writerow(
+                [item["asset"], item["bundle"], item["bytes"], item["functions"],
+                 item["locals"], item["requires"], item["targets"]]
+            )
+
+    lines = [
+        "# Text assets analysis",
+        "",
+        f"- text assets: {sum(kinds.values()):,} — lua: {kinds['lua']:,} · config: {kinds['config']:,}"
+        f" · other: {kinds['other']:,} · binary: {kinds['binary']:,}",
+        f"- bytes — lua: {kind_bytes['lua'] / (1 << 20):.1f} MiB · config: {kind_bytes['config'] / (1 << 20):.1f} MiB",
+        f"- functions declared: {sum(m['functions'] for m in modules):,}",
+        f"- distinct require targets: {len(requires):,}",
+        "",
+        "## Largest Lua modules",
+        "",
+        "| module | bundle | KiB | functions | requires |",
+        "| --- | --- | --- | --- | --- |",
+    ]
+    for item in modules[:25]:
+        lines.append(
+            f"| `{item['asset']}` | `{item['bundle']}` | {item['bytes'] / 1024:.0f} | "
+            f"{item['functions']} | {item['requires']} |"
+        )
+    lines += ["", "## Most required modules", "", "| target | refs |", "| --- | --- |"]
+    for target, count in requires.most_common(25):
+        lines.append(f"| `{target}` | {count} |")
+    lines += ["", "## Top packages", "", "| package | assets | MiB |", "| --- | --- | --- |"]
+    for package, count in packages.most_common(20):
+        lines.append(f"| `{package}` | {count} | {package_bytes[package] / (1 << 20):.2f} |")
+    with open(os.path.join(outdir, "lua_report.md"), "w", encoding="utf-8") as fh:
+        fh.write("\n".join(lines) + "\n")
+
+    return {
+        "text_files": sum(kinds.values()),
+        "lua_files": kinds["lua"],
+        "lua_bytes": kind_bytes["lua"],
+        "config_files": kinds["config"],
+        "other_files": kinds["other"],
+        "binary_files": kinds["binary"],
+        "require_targets": len(requires),
+        "modules": modules[:40],
+        "requires": requires.most_common(40),
+    }
 
 
 # --------------------------------------------------------------------------- #
@@ -640,6 +760,18 @@ def main() -> int:
         writer = csv.writer(fh)
         writer.writerow(["split", "bundle", "asset_type", "count", "encrypted", "bundle_bytes"])
         writer.writerows(rows)
+    with open(os.path.join(outdir, "index.csv"), "w", newline="", encoding="utf-8") as fh:
+        writer = csv.writer(fh)
+        writer.writerow(["split", "bundle", "path", "bytes"])
+        for record in records:
+            for rel_path, size in record.get("files", []):
+                writer.writerow([record["split"], record["bundle"], rel_path, size])
+
+    text_analysis = analyse_exports(export_dir, outdir)
+    summary["text_analysis"] = {
+        key: value for key, value in text_analysis.items() if key not in ("modules", "requires")
+    }
+
     with open(os.path.join(outdir, "errors.log"), "w", encoding="utf-8") as fh:
         for record in error_records:
             for error in record["errors"]:
