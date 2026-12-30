@@ -1,0 +1,263 @@
+{
+ "file": "Mnara.apks",
+ "size_bytes": 459739793,
+ "sha256": "0121a93833f271b90118c97cbbd63e69433777b3942a508f86cc665e658c6bab",
+ "splits": [
+  {
+   "name": "base.apk",
+   "size_bytes": 28602429,
+   "entry_count": 1261,
+   "magic": {
+    "other": 1260,
+    "UnityFS": 1
+   },
+   "bytes_by_magic": {
+    "other": 60707618,
+    "UnityFS": 1488517
+   },
+   "largest": [
+    {
+     "size": 12732880,
+     "name": "assets/bin/Data/Managed/Metadata/global-metadata.dat",
+     "magic": "other"
+    },
+    {
+     "size": 9367284,
+     "name": "res/font/lb.ttf",
+     "magic": "other"
+    },
+    {
+     "size": 8890684,
+     "name": "classes.dex",
+     "magic": "other"
+    },
+    {
+     "size": 8442676,
+     "name": "classes2.dex",
+     "magic": "other"
+    },
+    {
+     "size": 6510072,
+     "name": "classes3.dex",
+     "magic": "other"
+    },
+    {
+     "size": 4222168,
+     "name": "assets/bin/Data/unity default resources",
+     "magic": "other"
+    },
+    {
+     "size": 2022644,
+     "name": "res/font/lb_ar.ttf",
+     "magic": "other"
+    },
+    {
+     "size": 1543973,
+     "name": "assets/bin/Data/Managed/Resources/AWSSDK.Core.dll-resources.dat",
+     "magic": "other"
+    },
+    {
+     "size": 1488517,
+     "name": "assets/bin/Data/data.unity3d",
+     "magic": "UnityFS"
+    },
+    {
+     "size": 1299704,
+     "name": "resources.arsc",
+     "magic": "other"
+    },
+    {
+     "size": 1115090,
+     "name": "res/drawable-xxhdpi-v4/ic_login_background_lb.webp",
+     "magic": "other"
+    }
+   ],
+   "notes": []
+  },
+  {
+   "name": "split_config.arm64_v8a.apk",
+   "size_bytes": 128752096,
+   "entry_count": 33,
+   "magic": {
+    "other": 33
+   },
+   "bytes_by_magic": {
+    "other": 128530639
+   },
+   "largest": [
+    {
+     "size": 76553464,
+     "name": "lib/arm64-v8a/libil2cpp.so",
+     "magic": "other"
+    },
+    {
+     "size": 21030080,
+     "name": "lib/arm64-v8a/libunity.so",
+     "magic": "other"
+    },
+    {
+     "size": 5832112,
+     "name": "lib/arm64-v8a/libFirebaseCppApp-13_10_0.so",
+     "magic": "other"
+    },
+    {
+     "size": 5797528,
+     "name": "lib/arm64-v8a/libsqlcipher.so",
+     "magic": "other"
+    },
+    {
+     "size": 5222880,
+     "name": "lib/arm64-v8a/libxlua.so",
+     "magic": "other"
+    },
+    {
+     "size": 2808336,
+     "name": "lib/arm64-v8a/libArmGPUInfo.so",
+     "magic": "other"
+    },
+    {
+     "size": 1472384,
+     "name": "lib/arm64-v8a/libfmod.so",
+     "magic": "other"
+    },
+    {
+     "size": 1414424,
+     "name": "lib/arm64-v8a/libsigner.so",
+     "magic": "other"
+    },
+    {
+     "size": 1291960,
+     "name": "lib/arm64-v8a/libdu.so",
+     "magic": "other"
+    },
+    {
+     "size": 1289200,
+     "name": "lib/arm64-v8a/libfmodstudio.so",
+     "magic": "other"
+    },
+    {
+     "size": 1168584,
+     "name": "lib/arm64-v8a/libgtc4core.so",
+     "magic": "other"
+    }
+   ],
+   "notes": []
+  },
+  {
+   "name": "split_pad_sy.apk",
+   "size_bytes": 441186542,
+   "entry_count": 2053,
+   "magic": {
+    "other": 17,
+    "UnityFS": 1938,
+    "ACTRv1": 98
+   },
+   "bytes_by_magic": {
+    "other": 18904454,
+    "UnityFS": 409287136,
+    "ACTRv1": 12933511
+   },
+   "largest": [
+    {
+     "size": 6300711,
+     "name": "assets/yoo/DefaultPackage/share_firstpkg_sceneres_home_texs_no_homenew_build_other.bundle",
+     "magic": "UnityFS"
+    },
+    {
+     "size": 6144030,
+     "name": "assets/yoo/DefaultPackage/share_art_effect_texture_wuti.bundle",
+     "magic": "UnityFS"
+    },
+    {
+     "size": 5942272,
+     "name": "assets/yoo/DefaultPackage/share_firstpkg_sceneres_home_texs_no_lightingmaps.bundle",
+     "magic": "UnityFS"
+    },
+    {
+     "size": 5380022,
+     "name": "assets/yoo/DefaultPackage/firstpkg_ui_giftstore_triggergift.bundle",
+     "magic": "UnityFS"
+    },
+    {
+     "size": 5104826,
+     "name": "assets/yoo/DefaultPackage/DefaultPackage_26.12.23.3.bytes",
+     "magic": "other"
+    },
+    {
+     "size": 4933452,
+     "name": "assets/yoo/DefaultPackage/firstpkg_ui_soldier_texs.bundle",
+     "magic": "UnityFS"
+    },
+    {
+     "size": 4658318,
+     "name": "assets/yoo/DefaultPackage/share_firstpkg_sceneres_home_texs_no_build_slgbridge1.bundle",
+     "magic": "UnityFS"
+    },
+    {
+     "size": 4386331,
+     "name": "assets/yoo/DefaultPackage/firstpkg_ui_noviceguide_texs_dialogue.bundle",
+     "magic": "UnityFS"
+    },
+    {
+     "size": 4381102,
+     "name": "assets/yoo/DefaultPackage/share_firstpkg_sceneres_home_texs_no_homenew_build_canting.bundle",
+     "magic": "UnityFS"
+    },
+    {
+     "size": 4282317,
+     "name": "assets/yoo/DefaultPackage/firstpkg_sceneenv_environments_texture_no_loufang1.bundle",
+     "magic": "UnityFS"
+    },
+    {
+     "size": 4222277,
+     "name": "assets/yoo/DefaultPackage/firstpkg_localization.bundle",
+     "magic": "UnityFS"
+    },
+    {
+     "size": 3948904,
+     "name": "assets/yoo/DefaultPackage/share_actlumenpkg_texs_no.bundle",
+     "magic": "UnityFS"
+    },
+    {
+     "size": 3947919,
+     "name": "assets/yoo/DefaultPackage/firstpkg_ui_hero_texs.bundle",
+     "magic": "UnityFS"
+    },
+    {
+     "size": 3760374,
+     "name": "assets/yoo/DefaultPackage/firstpkg_ui_giftstore_themestore.bundle",
+     "magic": "UnityFS"
+    },
+    {
+     "size": 3755599,
+     "name": "assets/yoo/DefaultPackage/share_firstpkg_sceneres_home_texs_no_dengta2.bundle",
+     "magic": "UnityFS"
+    }
+   ],
+   "notes": []
+  }
+ ],
+ "magic_totals": {
+  "other": 1310,
+  "UnityFS": 1939,
+  "ACTRv1": 98
+ },
+ "errors": [],
+ "outer_entries": [
+  {
+   "name": "base.apk",
+   "size": 28602429,
+   "packed": 26807838
+  },
+  {
+   "name": "split_config.arm64_v8a.apk",
+   "size": 128752096,
+   "packed": 44050816
+  },
+  {
+   "name": "split_pad_sy.apk",
+   "size": 441186542,
+   "packed": 388880789
+  }
+ ]
+}
