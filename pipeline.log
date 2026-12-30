@@ -6,44 +6,45 @@
 [extract] split_pad_sy.apk (441,186,542 B)
 [queue] split_pad_sy.apk: 2036 bundle(s)
 [export] split_pad_sy.apk: 2036 bundle(s), 4 worker(s)
-[export] 78/2036 bundles done, 3 worker(s) running
-[export] 166/2036 bundles done, 3 worker(s) running
-[export] 272/2036 bundles done, 3 worker(s) running
-[export] 353/2036 bundles done, 3 worker(s) running
+[export] 80/2036 bundles done, 3 worker(s) running
+[export] 169/2036 bundles done, 3 worker(s) running
+[export] 273/2036 bundles done, 3 worker(s) running
+[export] 354/2036 bundles done, 3 worker(s) running
 [export] 434/2036 bundles done, 3 worker(s) running
 [export] 529/2036 bundles done, 3 worker(s) running
-[export] 610/2036 bundles done, 3 worker(s) running
+[export] 606/2036 bundles done, 3 worker(s) running
 [export] 683/2036 bundles done, 3 worker(s) running
-[export] 764/2036 bundles done, 3 worker(s) running
-[export] 832/2036 bundles done, 3 worker(s) running
-[export] 902/2036 bundles done, 3 worker(s) running
-[export] 976/2036 bundles done, 3 worker(s) running
-[warn] 1009 bundle(s) lost to crashed workers; retrying with batch size 4
+[export] 766/2036 bundles done, 3 worker(s) running
+[export] 831/2036 bundles done, 3 worker(s) running
+[export] 900/2036 bundles done, 3 worker(s) running
+[export] 977/2036 bundles done, 3 worker(s) running
+[warn] 1008 bundle(s) lost to crashed workers; retrying with batch size 4
 [export] 1079/2036 bundles done, 3 worker(s) running
-[export] 1148/2036 bundles done, 3 worker(s) running
-[export] 1210/2036 bundles done, 3 worker(s) running
-[export] 1283/2036 bundles done, 2 worker(s) running
-[export] 1343/2036 bundles done, 3 worker(s) running
-[export] 1415/2036 bundles done, 3 worker(s) running
-[export] 1480/2036 bundles done, 2 worker(s) running
-[export] 1532/2036 bundles done, 3 worker(s) running
-[export] 1587/2036 bundles done, 3 worker(s) running
-[export] 1643/2036 bundles done, 3 worker(s) running
-[export] 1700/2036 bundles done, 3 worker(s) running
-[export] 1765/2036 bundles done, 3 worker(s) running
-[warn] 238 bundle(s) lost to crashed workers; retrying with batch size 2
-[export] 1839/2036 bundles done, 3 worker(s) running
-[export] 1878/2036 bundles done, 3 worker(s) running
-[export] 1916/2036 bundles done, 3 worker(s) running
-[export] 1955/2036 bundles done, 3 worker(s) running
-[export] 1992/2036 bundles done, 3 worker(s) running
+[export] 1147/2036 bundles done, 3 worker(s) running
+[export] 1214/2036 bundles done, 3 worker(s) running
+[export] 1280/2036 bundles done, 3 worker(s) running
+[export] 1340/2036 bundles done, 3 worker(s) running
+[export] 1412/2036 bundles done, 3 worker(s) running
+[export] 1471/2036 bundles done, 3 worker(s) running
+[export] 1522/2036 bundles done, 3 worker(s) running
+[export] 1584/2036 bundles done, 3 worker(s) running
+[export] 1641/2036 bundles done, 3 worker(s) running
+[export] 1697/2036 bundles done, 3 worker(s) running
+[export] 1760/2036 bundles done, 3 worker(s) running
+[warn] 249 bundle(s) lost to crashed workers; retrying with batch size 2
+[export] 1828/2036 bundles done, 3 worker(s) running
+[export] 1868/2036 bundles done, 3 worker(s) running
+[export] 1906/2036 bundles done, 2 worker(s) running
+[export] 1945/2036 bundles done, 3 worker(s) running
+[export] 1981/2036 bundles done, 3 worker(s) running
+[export] 2019/2036 bundles done, 3 worker(s) running
 [warn] 10 bundle(s) lost to crashed workers; retrying with batch size 1
 [analysis] configs / localization / graph / fts / archives
-[analysis] configs=0 l10n_langs=0 graph=3784nodes/7899edges fts_chunks=94066 archives=6
+[analysis] configs=23 l10n_langs=0 graph=3784nodes/7899edges fts_chunks=94066 archives=6
 # Mnara.apks extraction
 
 - source: `Mnara.apks` — 459,739,793 bytes
-- mode: `full`, workers: 4, elapsed: 886s
+- mode: `full`, workers: 4, elapsed: 943s
 - splits: base.apk (1 bundles), split_config.arm64_v8a.apk (0 bundles), split_pad_sy.apk (2036 bundles)
 - bundles processed: 2,038 (ACTR: 98)
 - objects: 399,633
@@ -88,7 +89,7 @@
 
 ## Analysis
 
-- config tables converted to JSON: 0 (unparsed: 0)
+- config tables converted to JSON: 23 (unparsed: 9)
 - localization languages: 0 · keys: 0
 - lua graph: 3,784 nodes · 7,899 edges · cycles: 8
 - search index chunks: 94,066 (228.9 MiB)

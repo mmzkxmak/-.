@@ -1,0 +1,20 @@
+L10N_ar :: unexpected character ':' at 7
+L10N_ch :: unexpected character ':' at 7
+L10N_de :: unexpected character ':' at 7
+L10N_en :: unexpected character ':' at 7
+L10N_es :: unexpected character ':' at 7
+L10N_fr :: unexpected character ':' at 7
+L10N_hi :: unexpected character ':' at 7
+L10N_ind :: unexpected character ':' at 7
+L10N_it :: unexpected character ':' at 7
+L10N_ja :: unexpected character ':' at 7
+L10N_ko :: unexpected character ':' at 7
+L10N_pl :: unexpected character ':' at 7
+L10N_pt :: unexpected character ':' at 7
+L10N_ru :: unexpected character ':' at 7
+L10N_th :: unexpected character ':' at 7
+L10N_tr :: unexpected character ':' at 7
+L10N_vi :: unexpected character ':' at 7
+L10N_zh :: unexpected character ':' at 7
+configs.data.GiftLocalizationConfig :: no table constructor found
+configs.localization.L10NEnums :: no table constructor found
