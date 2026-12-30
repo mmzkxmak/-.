@@ -83,6 +83,25 @@ def sha256_file(path: str) -> str:
     return digest.hexdigest()
 
 
+def load_b64_key(raw: str | None, label: str, allowed_lengths: tuple[int, ...]) -> tuple[bytes | None, str | None]:
+    """Decode a Base64 key, tolerating pasted whitespace, quotes and lost padding."""
+    if not raw or not raw.strip():
+        return None, None
+    value = raw.strip().strip('"').strip("'")
+    value = "".join(value.split())
+    value += "=" * ((-len(value)) % 4)
+    try:
+        data = base64.b64decode(value, validate=True)
+    except Exception as exc:
+        return None, f"{label} is not valid Base64 ({exc}); length after cleanup: {len(value)}"
+    if len(data) not in allowed_lengths:
+        return None, (
+            f"{label} decodes to {len(data)} bytes, expected one of {allowed_lengths}. "
+            "Check that the whole value was pasted."
+        )
+    return data, None
+
+
 def safe_name(value: object, limit: int = 120) -> str:
     text = re.sub(r"[^A-Za-z0-9_.-]+", "_", str(value)).strip("_")
     return (text or "unnamed")[:limit]
@@ -402,14 +421,17 @@ def main() -> int:
     if not args.apks or not args.outdir:
         ap.error("apks and outdir are required unless --worker-batch/--worker-out are given")
 
-    key = base64.b64decode(args.master_key, validate=True) if args.master_key else None
-    iv_key = (
-        base64.b64decode(args.iv_master_key, validate=True) if args.iv_master_key else None
-    )
-    if key is not None and len(key) not in (16, 24, 32):
-        raise SystemExit("MasterKey must decode to 16/24/32 bytes")
-    if iv_key is not None and len(iv_key) != 32:
-        raise SystemExit("IVMasterKey must decode to 32 bytes")
+    key, key_error = load_b64_key(args.master_key, "ACTR_MASTER_KEY", (16, 24, 32))
+    iv_key, iv_error = load_b64_key(args.iv_master_key, "ACTR_IV_MASTER_KEY", (32,))
+    key_error = key_error or iv_error
+    if key_error:
+        print(f"::error::{key_error}", flush=True)
+        print(f"ERROR: {key_error}", flush=True)
+        print(
+            "ERROR: continuing without ACTR decryption - the 98 encrypted bundles "
+            "will be listed as skipped.",
+            flush=True,
+        )
     can_decrypt = bool(key and iv_key)
 
     outdir = os.path.abspath(args.outdir)
@@ -652,6 +674,8 @@ def main() -> int:
         fh.write("\n".join(lines) + "\n")
 
     print("\n".join(lines), flush=True)
+    if key_error:
+        return 3
     return 0
 
 
