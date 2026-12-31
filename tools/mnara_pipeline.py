@@ -778,7 +778,7 @@ def main() -> int:
         key: value for key, value in text_analysis.items() if key not in ("modules", "requires")
     }
 
-    if args.mode == "full" and not args.no_analyse:
+    if args.mode in ("full", "text") and not args.no_analyse:
         analysis_dir = os.path.join(outdir, "analysis")
         os.makedirs(analysis_dir, exist_ok=True)
         print("[analysis] configs / localization / graph / fts / archives", flush=True)

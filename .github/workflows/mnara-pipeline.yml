@@ -110,7 +110,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add mnara_extraction/summary.md mnara_extraction/summary.json \
+          git add mnara_extraction/study \
                   mnara_extraction/manifest.csv mnara_extraction/index.csv \
                   mnara_extraction/lua_report.md mnara_extraction/lua_modules.csv \
                   mnara_extraction/analysis/configs_catalog.csv \
