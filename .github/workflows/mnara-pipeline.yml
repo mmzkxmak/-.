@@ -28,6 +28,7 @@ on:
       - 'tools/mnara_pipeline.py'
       - 'tools/mnara_analysis.py'
       - 'tools/mnara_study.py'
+      - 'tools/mnara_il2cpp.py'
 
 permissions:
   contents: write
@@ -100,6 +101,7 @@ jobs:
           name: mnara-analysis-${{ github.run_number }}
           path: |
             mnara_extraction/analysis
+            mnara_extraction/il2cpp
             mnara_extraction/summary.json
           if-no-files-found: warn
           compression-level: 1
@@ -123,6 +125,11 @@ jobs:
                   mnara_extraction/study/config_usage.csv \
                   mnara_extraction/study/commands.csv \
                   mnara_extraction/study/events.csv \
+                  mnara_extraction/study/config_map.csv \
+                  mnara_extraction/study/net_messages.csv \
+                  mnara_extraction/study/lifecycle.md \
+                  mnara_extraction/il2cpp/summary.md \
+                  mnara_extraction/il2cpp/types_sample.csv \
                   mnara_extraction/errors.log pipeline.log 2>/dev/null || true
           if git diff --cached --quiet; then
             echo "no report changes"

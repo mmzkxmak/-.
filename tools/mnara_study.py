@@ -116,6 +116,168 @@ def write_csv(path: str, header, rows) -> None:
         writer.writerows(rows)
 
 
+CONST_REF_RE = re.compile(r"\b(C2SName|S2CName)\.(\w+)")
+CONST_DEF_RE = re.compile(r"\[\s*(C2SName|S2CName)\.(\w+)\s*\]\s*=\s*\{")
+EVENT_REF_RE = re.compile(r"\b(EventConstants|NetEventConstants)\.(\w+)")
+DISPATCH_RE = re.compile(r"\b(dispatch|Dispatch|fire|Fire|notify|Notify|emit|Emit|trigger|Trigger)\w*\s*\(")
+LISTEN_RE = re.compile(r"\b(add|on|listen|Listen|register|Register|subscribe|Subscribe)[A-Z]?\w*\s*\(")
+CALL_RE = re.compile(r"\bself[:.](\w+)\s*\(")
+MANAGER_RE = re.compile(r"^[\w.]*(ConfigManager|ConfigMgr)$")
+
+
+def _body(text: str, signature: str, limit: int = 4000) -> str:
+    position = text.find(signature)
+    if position < 0:
+        return ""
+    start = position + len(signature)
+    following = text.find("\nfunction ", start)
+    end = min(len(text), start + limit) if following < 0 else min(following, start + limit)
+    return text[start:end]
+
+
+def wiring(export_dir: str, outdir: str) -> dict:
+    """Two-hop config linkage, net message map, event inventory, lifecycle chains."""
+    study_dir = os.path.join(outdir, "study")
+    os.makedirs(study_dir, exist_ok=True)
+
+    assets: dict[str, str] = {}
+    for bundle, asset, text in text_assets(export_dir):
+        assets[asset] = text
+
+    # ---- hop 1: manager -> configs -------------------------------------
+    manager_configs: dict[str, set[str]] = {}
+    for asset, text in assets.items():
+        if not MANAGER_RE.match(asset):
+            continue
+        configs = set(CONFIG_REQUIRE_RE.findall(text))
+        for match in CONFIG_ASSET_RE.finditer(text):
+            configs.add(match.group(1))
+        for match in re.finditer(r"""pg\.load\s*\(\s*["']configs["']\s*\)""", text):
+            pass
+        if configs:
+            manager_configs[asset] = configs
+
+    # ---- hop 2: module -> manager --------------------------------------
+    config_rows = []
+    manager_names = {asset.split(".")[-1]: asset for asset in manager_configs}
+    module_users: dict[str, list[str]] = collections.defaultdict(list)
+    for asset, text in assets.items():
+        if asset in manager_configs:
+            continue
+        for name, manager in manager_names.items():
+            if name and name in text:
+                module_users[manager].append(asset)
+    for manager, configs in sorted(manager_configs.items()):
+        users = sorted(set(module_users.get(manager, [])))
+        for config in sorted(configs):
+            config_rows.append([config, manager, len(users), ";".join(users[:10])])
+    config_rows.sort(key=lambda row: (row[0], -row[2]))
+    write_csv(
+        os.path.join(study_dir, "config_map.csv"),
+        ["config", "config_manager", "module_count", "modules"],
+        config_rows,
+    )
+
+    # ---- net messages ---------------------------------------------------
+    defined: dict[tuple[str, str], str] = {}
+    for asset, text in assets.items():
+        for match in CONST_DEF_RE.finditer(text):
+            defined[(match.group(1), match.group(2))] = asset
+    handlers: dict[tuple[str, str], set[str]] = collections.defaultdict(set)
+    for asset, text in assets.items():
+        for match in CONST_REF_RE.finditer(text):
+            key = (match.group(1), match.group(2))
+            if defined.get(key) == asset:
+                continue
+            handlers[key].add(asset)
+    message_rows = []
+    for key in sorted(set(defined) | set(handlers)):
+        direction, name = key
+        users = sorted(handlers.get(key, set()))
+        message_rows.append(
+            [f"{direction}.{name}", direction, defined.get(key, ""), len(users), ";".join(users[:8])]
+        )
+    write_csv(
+        os.path.join(study_dir, "net_messages.csv"),
+        ["message", "direction", "defined_in", "handler_count", "handlers"],
+        message_rows,
+    )
+
+    # ---- events ---------------------------------------------------------
+    event_roles: dict[str, dict[str, set[str]]] = collections.defaultdict(
+        lambda: {"dispatch": set(), "listen": set(), "read": set()}
+    )
+    for asset, text in assets.items():
+        for match in EVENT_REF_RE.finditer(text):
+            name = f"{match.group(1)}.{match.group(2)}"
+            window = text[max(0, match.start() - 220) : match.end() + 220]
+            if DISPATCH_RE.search(window):
+                event_roles[name]["dispatch"].add(asset)
+            elif LISTEN_RE.search(window):
+                event_roles[name]["listen"].add(asset)
+            else:
+                event_roles[name]["read"].add(asset)
+    event_rows = []
+    for name, roles in sorted(event_roles.items()):
+        event_rows.append(
+            [
+                name,
+                len(roles["dispatch"]),
+                len(roles["listen"]),
+                len(roles["read"]),
+                ";".join(sorted(roles["dispatch"])[:4]),
+                ";".join(sorted(roles["listen"])[:4]),
+            ]
+        )
+    event_rows.sort(key=lambda row: -(row[1] + row[2]))
+    write_csv(
+        os.path.join(study_dir, "events.csv"),
+        ["event", "dispatchers", "listeners", "readers", "dispatch_in", "listen_in"],
+        event_rows,
+    )
+
+    # ---- lifecycle chains ----------------------------------------------
+    lifecycle_methods = ("onLoadPanel", "onShow", "show", "onOpen", "onHide", "hide", "onClose", "close", "onDestroy")
+    lifecycle_lines = [
+        "# تسلسل دورة الحياة (مُستخرج من النواة)",
+        "",
+        "الأعمدة: الترتيب الذي تستدعيه النواة داخل كل دالة إطار.",
+        "",
+    ]
+    framework_assets = [asset for asset in sorted(assets) if asset.startswith("core.framework.mvc.")]
+    for asset in framework_assets:
+        text = assets[asset]
+        blocks = []
+        for method in lifecycle_methods:
+            pattern = re.compile(rf"function\s+[\w.]+[:.]{method}\s*\(([^)]*)\)")
+            match = pattern.search(text)
+            if not match:
+                continue
+            body = _body(text, match.group(0), 3000)
+            calls = []
+            for call in CALL_RE.finditer(body):
+                name = call.group(1)
+                if name not in calls and name not in ("destroy", "release"):
+                    calls.append(name)
+            blocks.append(f"**`{method}({match.group(1).strip()[:40]})`** → " + " → ".join(f"`{c}`" for c in calls[:12]))
+        if blocks:
+            lifecycle_lines.append(f"## `{asset}`")
+            lifecycle_lines.append("")
+            lifecycle_lines.extend(blocks)
+            lifecycle_lines.append("")
+    with open(os.path.join(study_dir, "lifecycle.md"), "w", encoding="utf-8") as fh:
+        fh.write("\n".join(lifecycle_lines) + "\n")
+
+    return {
+        "config_links": len(config_rows),
+        "config_managers": len(manager_configs),
+        "messages": len(message_rows),
+        "messages_defined": len(defined),
+        "events": len(event_rows),
+        "lifecycle_assets": len(framework_assets),
+    }
+
+
 def study(export_dir: str, outdir: str) -> dict:
     study_dir = os.path.join(outdir, "study")
     os.makedirs(study_dir, exist_ok=True)
@@ -278,6 +440,7 @@ def study(export_dir: str, outdir: str) -> dict:
         "commands": len(commands),
         "proto_assets": sorted(set(proto_assets)),
         "core_assets": sorted(core_api),
+        "wiring": wiring(export_dir, outdir),
     }
     with open(os.path.join(study_dir, "study.json"), "w", encoding="utf-8") as fh:
         json.dump(payload, fh, ensure_ascii=False, indent=1)

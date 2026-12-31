@@ -40,6 +40,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 import mnara_analysis as analysis  # noqa: E402  (local module next to this file)
 import mnara_study as code_study  # noqa: E402
+import mnara_il2cpp as il2cpp  # noqa: E402
 
 MASK64 = (1 << 64) - 1
 ACTR_MAGIC = b"ACTR\x01"
@@ -529,7 +530,7 @@ def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("apks", nargs="?")
     ap.add_argument("outdir", nargs="?")
-    ap.add_argument("--mode", choices=["inventory", "text", "full"], default="text")
+    ap.add_argument("--mode", choices=["inventory", "text", "raw", "full"], default="text")
     ap.add_argument("--workers", type=int, default=max(1, min(8, (os.cpu_count() or 2))))
     ap.add_argument("--master-key", default=os.environ.get("ACTR_MASTER_KEY"))
     ap.add_argument("--iv-master-key", default=os.environ.get("ACTR_IV_MASTER_KEY"))
@@ -595,6 +596,8 @@ def main() -> int:
                     for e in entries
                     if e.filename.lower().endswith((".bundle", ".unity3d", ".assets"))
                 ]
+                if args.mode == "raw":
+                    bundles = []
                 if args.limit:
                     bundles = bundles[: args.limit]
                 split_info.append(
@@ -603,7 +606,7 @@ def main() -> int:
 
                 # non-bundle entries (dex, il2cpp, metadata, config, ...)
                 bundle_names = {entry.filename for entry in bundles}
-                if args.mode == "full" and not args.skip_raw:
+                if args.mode in ("full", "raw") and not args.skip_raw:
                     for entry in entries:
                         if entry.filename in bundle_names:
                             continue
@@ -778,10 +781,19 @@ def main() -> int:
         key: value for key, value in text_analysis.items() if key not in ("modules", "requires")
     }
 
+    il2cpp_summary = {}
+
     if args.mode in ("full", "text") and not args.no_analyse:
         analysis_dir = os.path.join(outdir, "analysis")
         os.makedirs(analysis_dir, exist_ok=True)
         print("[analysis] configs / localization / graph / fts / archives", flush=True)
+        print("[analysis] il2cpp metadata / strings", flush=True)
+        il2cpp_stats = il2cpp.analyse(os.path.join(export_dir, "raw"), outdir)
+        il2cpp_summary = {
+            key: value
+            for key, value in il2cpp_stats.items()
+            if key not in ("top_namespaces", "native_libs", "metadata_files")
+        }
         configs_stats = analysis.convert_configs(export_dir, analysis_dir)
         l10n_stats = analysis.export_localization(export_dir, analysis_dir)
         graph_stats = analysis.build_graph(export_dir, analysis_dir)
@@ -800,8 +812,9 @@ def main() -> int:
             "study": {
                 key: value
                 for key, value in study_facts.items()
-                if key not in ("top_bases", "top_method_owners", "proto_assets")
+                if key not in ("top_bases", "top_method_owners", "proto_assets", "core_assets")
             },
+            "il2cpp": il2cpp_summary,
         }
         print(
             f"[analysis] configs={configs_stats['tables']} l10n_langs={l10n_stats['languages']} "
@@ -852,6 +865,8 @@ def main() -> int:
             f" {block['study']['methods']:,} method ·"
             f" {block['study']['config_links']:,} config link ·"
             f" {block['study']['commands']:,} command · {block['study']['events']:,} event",
+            f"- il2cpp: {block['il2cpp'].get('strings', 0):,} identifier"
+            f" (v{block['il2cpp'].get('version', '?')}, {block['il2cpp'].get('error', 'ok')})",
             "- download archives: "
             + ", ".join(f"`{name}.zip`" for name in sorted(block["archives"])),
         ]
