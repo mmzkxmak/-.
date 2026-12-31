@@ -27,3 +27,4 @@
 [stage] 23:08:14 configs done peak_rss=94MiB free_disk=83.1GiB
 [stage] 23:08:20 l10n done peak_rss=94MiB free_disk=83.1GiB
 [stage] 23:08:22 graph done peak_rss=94MiB free_disk=83.1GiB
+[stage] 23:08:28 fts done peak_rss=134MiB free_disk=82.8GiB
