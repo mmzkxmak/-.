@@ -169,10 +169,86 @@ SELECT asset, name, value FROM commands WHERE name LIKE '%Building%' ORDER BY va
 5. أحداث داخلية بـ`EventConstants` موحّدة، ومراسلة خارجية عبر `Protobuf.encodeNet` مع اسم من `C2SName`.
 6. أي قراءة إعداد تمرّ عبر مدير الإعدادات، وأي كتابة على جدول إعداد خطأ (read-only).
 
-## ما تبقّى لاستكمال الدراسة (مرتّب)
+## ١١. البنود الخمسة: النتائج المقيسة
 
-1. **ربط من طبقتين** للإعدادات: `configs.* ← ConfigManager ← الوحدات` (الآن 5 وصلات مباشرة فقط).
-2. **خريطة الرسائل**: استخراج `C2SName`/`S2CName` كاملة من `core.database.DatabaseConst` + `proto.c2skeymap` وربط كل رسالة بمعالجها في `Database:*`.
-3. **الأحداث**: جرد `EventConstants` كلها وربط كل حدث بمن يرسله ومن يستمع له.
-4. **دورة حياة الشاشات**: استخراج تسلسل `onLoadPanel → onShow → onHide → onClose` من `BasePanelController` و`BasePopupPanelController` كوثيقة رسم.
-5. **فك IL2CPP** (`global-metadata.dat` + `libil2cpp.so` في `raw.zip`) لربط أصناف C# بـ`MonoScript` في الحزم — الطبقة التي تفسّر ما قبل Lua.
+كل رقم أدناه من تشغيل فعلي (`mode=full`, run `53034437793`) ومصدره ملفات `mnara_extraction/study/` و`mnara_extraction/il2cpp/`.
+
+### (١) الإعدادات: `configs.* ← ConfigManager ← الوحدات`
+
+الاصطلاح الحقيقي ليس `require("configs.x")`، بل **`pg.loadConfig("Table")` داخل صنف اسمه ينتهي بـ`ConfigManager`**:
+
+```lua
+function BuildingConfigManager:getAllBuildingConfigs()
+    return pg.loadConfig("BuildingConfig")   -- ← هنا يجري الربط الفعلي
+end
+```
+
+- `pg.loadConfig(...)` في الشيفرة: **1,844** استدعاءً · `getConfigMgr()` في الوحدات: 5 فقط (الوحدات تنادي مدير حزمتها لا مديرًا بالاسم) · `pg.load("configs")`: 726.
+- الناتج `study/config_map.csv`: **25 وصلة** من **6 مديري إعدادات** إلى جداولهم وأسماء الوحدات المستفيدة.
+  مثال: `BuildingConfig ← features.home.building.BuildingConfigManager ← 89 ملفًا` (منها `BuildingBaseModel`, `BuildingFactory`, `FurnitureLoadScheduler`).
+- الربط بالوحدات يقوم على **حدود الحزمة** (`features.home.building.*`) لأن الوحدة تحصل على مديرها عبر `self:getConfigMgr()` الذي يزرعه الحزمة — وهذا مذكور صراحة في الملف كي لا يُقرأ كربط مباشر بالاسم.
+
+### (٢) خريطة الرسائل: `C2SName` / `S2CName` → المعالجات
+
+- `study/net_messages.csv`: **1,762** رسالة (1,046 `S2CName` + 716 `C2SName`)، منها **1,570** لها تعريف في `core.database.DatabaseConst`.
+- الربط: موقع التعريف نفسه **مستبعَد** من قائمة المعالجات، وإلا بدا كل حدث معالجًا لنفسه.
+- أكثر الرسائل معالجين: `S2CName.Map_MapLandPush` و`S2CName.Reward_GetReward` (9 لكل منهما)، ثم `C2SName.PersonalSpace_PSThumbUp` (5).
+- `handleNetMsg` يظهر في 10 ملفات فقط لأن المسار مركزي في `core.database.Database`:
+
+```lua
+function Database:handleNetMsg(protoName, rspData, reqData, code, extParams)
+    ...
+    self:dispatch(event, rspData, reqData, code, extParams)   -- الإرسال بالمتغيّر لا بالثابت
+end
+```
+
+لذلك أحداث `DATABASE_*` تظهر **بلا مرسِل ثابت**: الإرسال يتم باسم حدث مُشتق من الخريطة، لا بثابت مكتوب. أي تحليل يعتمد على الثوابت الحرفية سيظنها غير مُرسَلة.
+
+### (٣) الأحداث: `EventConstants`
+
+- `study/events.csv`: **1,745** حدثًا، منها **847** لها مرسِل ثابت و**1,550** لها مستمع واحد على الأقل.
+- الالتقاط يعتمد على **وسيط الاستدعاء** لا على نافذة نصية:
+
+```lua
+self:addListener(EventConstants.BUILDING_LEVEL_UP, self.onLevelUp, self)
+self:dispatch(EventConstants.BUILDING_REFRESH)
+```
+
+- أكثر الأحداث استماعًا: `DATABASE_GOODS_ON_ITEM_CHG` (134 ملفًا) · `DATABASE_ACT_ON_GET_TASK_REWARD` (89) · `DATABASE_ACT_ON_ACT_INFO_PUSH` (85 مستمعًا + مرسِل واحد).
+- أكثر المرسِلين: `ACT_ON_ACT_REDPOINT_CHG` (36 ملفًا يرسله).
+
+### (٤) دورة الحياة
+
+- `study/lifecycle.md`: سلاسل فعلية لكل دالة في `core.framework.mvc.*` و`core.framework.loop.*` و`core.framework.frameload.*` (34 ملف إطار).
+
+```text
+BasePanelController:onLoaded(gameObject, data)  → initEventHandle
+BasePanelController:close(tBackParam)           → removeAllListeners → dispatch
+BaseAssetController:load(address, parent, ...)  → _cancelCurrentLoad → _handlePackageNotReady → _doLoad
+_doLoad(...)                                    → _resetLoadState → onLoadCompleted → onLoadFailed
+```
+
+- ملاحظة تصحيح: الطريقة الفعلية للفتح هي **`onLoaded`** لا `onLoadPanel` (هذه تخصّ `WindowsController`)، والتهيئة `ctor → initEventHandle`، والتحميل غير المتزامن يمرّ بـ`BaseAssetController`.
+
+### (٥) IL2CPP
+
+- `mnara_extraction/il2cpp/summary.md`: `global-metadata.dat` بحجم **12,732,880** بايت · sha256 `4218abf7…d0be` · إصدار **0x0000001F**.
+- جدول النصوص عند إزاحة **1,240,448** وحجم **11,468,960** بايت (نسبة معرّفات 0.98، أصفار 5.6%).
+- **1,728,367** معرّفًا: 47,538 اسم نوع · 42,463 دالة/حقل · 1,101 نطاق · 1,637,265 أخرى (نصوص وصيغ ومفاتيح — طبيعي في جدول نصوص عام).
+- `libil2cpp.so` **73.0 MiB** + `libunity.so` 20.1 + `libxlua.so` 5.0 + `libFirebaseCppApp-13_10_0` 5.6 + `libsqlcipher.so` 5.5 + `libfmod`/`libsigner`/`libdu`.
+- وجود **`libxlua.so`** يؤكد المعمارية: C# (Unity) ← جسر xLua ← Lua (`class`, `pg`, `Database`). الجسر هو ما يجب دراسته لاحقًا لربط أصناف C# بـ`MonoScript`.
+
+### حدود هذه المرحلة (بصراحة)
+
+| ما تم | ما لم يتم بعد |
+| --- | --- |
+| جدول نصوص IL2CPP كامل + تصنيف | جداول `Il2CppTypeDefinition`/`MethodDefinition` المرتبطة بالفهارس (=شجرة أصناف C# كاملة) |
+| ربط الإعدادات عبر `pg.loadConfig` + حدود الحزمة | ربط الوحدة بالمدير عبر متغيّر محسوب (`self:getConfigMgr()` يُحلّ وقت التشغيل) |
+| الأحداث الثابتة (حرفية) | الأحداث المُشتقّة بالمتغيّر (`self:dispatch(event, …)`) — تبقى غير مرئية ثابتًا |
+| دورة حياة طبقة الإطار | تسلسل الزمن الحقيقي للشاشات (يحتاج أثر تشغيل) |
+
+## الخطوة التالية بعد الدراسة
+
+1. تحليل جداول تعريفات C# في الميتاداتا (ليس النصوص فقط) لبناء شجرة أصناف C# ومقارنتها بأنواع `MonoScript` في الحزم.
+2. استخدام `config_map.csv` + `net_messages.csv` لتوليد **مخطّط بيانات** (ERD) للطبقة `Database`— وهو مدخل إعادة البناء.
+3. تصميم بديل للمحرّك: `Module + MVC + Database` مع `EventBus` مُسمّى (بدل `self:dispatch(event,…)`) كي تصبح الأحداث قابلة للتحليل الساكن — هذه أول فائدة هندسية مباشرة من الدراسة.

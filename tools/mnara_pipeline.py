@@ -947,7 +947,10 @@ def main() -> int:
             f"- code study: {block['study']['classes']:,} class ·"
             f" {block['study']['methods']:,} method ·"
             f" {block['study']['config_links']:,} config link ·"
-            f" {block['study']['commands']:,} command · {block['study']['events']:,} event",
+            f" {block['study']['commands']:,} command",
+            f"- wiring: {block['study']['wiring']['messages']:,} net message ·"
+            f" {block['study']['wiring']['events']:,} event ·"
+            f" {block['study']['wiring']['lifecycle_assets']:,} framework file",
             f"- il2cpp: {block['il2cpp'].get('strings', 0):,} identifier"
             f" (v{block['il2cpp'].get('version', '?')}, {block['il2cpp'].get('error', 'ok')})",
             "- download archives: "

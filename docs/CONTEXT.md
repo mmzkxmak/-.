@@ -23,7 +23,7 @@
 | `tools/mnara_pipeline.py` | المراحل: فكّ `.apks` → تصنيف → فك ACTR → UnityPy → تحليل → أرشيفات |
 | `tools/mnara_analysis.py` | إعدادات Lua→JSON · L10N→CSV · مخطّط require · FTS5 · ترميز الأرشيفات |
 | `tools/mnara_study.py` | حقائق الشيفرة: أصناف · دوال · أوامر · أحداث · دورة حياة · اصطلاحات |
-| `tools/mnara_il2cpp.py` | تحليل `global-metadata.dat` (قيد الإنشاء — البند ٥) |
+| `tools/mnara_il2cpp.py` | `global-metadata.dat`: ترويسة + تحديد جدول النصوص + تصنيف المعرّفات + جرد `.so` |
 | `tools/assemble_file.py` | تجميع ملفات مقسّمة `*.t0.00N` والتحقق |
 | `.github/workflows/mnara-pipeline.yml` | التنزيل + التثبيت + التشغيل + نشر + تثبيت التقارير |
 
@@ -39,6 +39,8 @@
 - المخطّط: 3,784 عقدة / 7,899 حافة / 8 دورات / 79 وحدة مفقودة
 - الشيفرة: 3,686 صنفًا · 64,762 دالة · 1,150 معرّف أمر
 - الأب الأكثر: `BaseWidgetController` 1,201 · `BasePopupPanelController` 610 · `BaseModuleController` 95 · `Database` 74
+- الربط (run `53034437793`): 25 وصلة إعداد · 6 مديري إعدادات · 1,762 رسالة (716 C2S / 1,046 S2C، منها 1,570 معرَّفة) · 1,745 حدثًا (847 مرسِل ثابت، 1,550 مستمع) · 34 ملف إطار لدورة الحياة
+- IL2CPP: `global-metadata.dat` 12,732,880 بايت · v`0x1F` · جدول نصوص 1,240,448/11,468,960 · 1,728,367 معرّفًا (47,538 نوعًا) · `libil2cpp.so` 73.0 MiB · `libxlua.so` موجود
 
 ## ٥. وصفة التكرار (Recipe)
 
@@ -54,6 +56,14 @@ git fetch origin arena/c6ee5812-repo && git reset --hard FETCH_HEAD
 قيود: `workflow_dispatch` لا يقبل إلا المدخلات المعرّفة (`mode`, `limit`, `workers`).
 الروبوت يثبّت commits باسم `Mnara pipeline reports [skip ci]` → لذلك يجب `reset --hard FETCH_HEAD` قبل أي تعديل.
 
+## ٥-ب. مراقبة تشغيل CI (مهم)
+
+- **لا يمكن قراءة سجلات التشغيل** ولا تنزيل الـartifacts من الصندوق (`*.blob.core.windows.net` محجوب) → أي تشغيل يفشل بلا أثر.
+- الحل المعتمد: `_mark(outdir, stage, checkpoint=True)` داخل `mnara_pipeline.py` يكتب `mnara_extraction/progress.txt` + أحدث 120 KB من `pipeline.log` في `logs/` و**يعمل commit+push من داخل التشغيل** → آخر مرحلة تُعرف دائمًا حتى لو قُتل الـrunner.
+- إذا مات الـrunner موتًا مفاجئًا فإن كل خطوات `if: always()` تُتخطّى — لذلك لا يُعوَّل على خطوة النشر، بل على نقاط الفحص داخل العملية.
+- `ulimit -v 6000000` في خطوة التشغيل يحوّل OOM إلى `MemoryError` مرئي بدل قتل صامت.
+- استهلاك الذاكرة الطبيعي: 57 MiB بعد الاستخراج · ~328 MiB عند il2cpp · 349 MiB عند study. أي رقم أعلى بكثير = تسرّب.
+
 ## ٦. مزالق وقعت فيها (لا تُكرَّر)
 
 1. `tee file \` بعد أمر متعدد الأسطر: يجب أن يكون `... 2>&1 | tee log` آخر شيء، وإلا صار `tee` يأخذ معاملات الأمر.
@@ -65,16 +75,24 @@ git fetch origin arena/c6ee5812-repo && git reset --hard FETCH_HEAD
 7. شكل L10N: `{name=..., localizationCfgs=[{key,value}]}` → يُحوَّل بـ`_l10n_rows` لا `_flatten`.
 8. `core_api.md` كان يبني توقيعًا خاطئًا من `match.group` — صُحّح.
 9. اصطلاحات الكود ليست كما توقّعت: `class("X", Base)` بحرف صغير، لا `Class(...)`.
+10. قراءة الإعداد الحقيقية: `pg.loadConfig("Table")` داخل `*ConfigManager` — لا `require("configs.x")` (وجدتُ 1,844 مقابل 5).
+11. الأحداث: الالتقاط الصحيح من **وسيط الاستدعاء** `self:dispatch(EventConstants.X` / `self:addListener(EventConstants.X` — لا من نافذة نصية حول المرجع.
+12. الأحداث المُشتقّة: `Database:handleNetMsg` يرسل `self:dispatch(event, …)` بمتغيّر → أي حدث `DATABASE_*` سيبدو بلا مرسِل؛ هذه حدود ساكنة معروفة لا خطأ.
+13. جدول نصوص IL2CPP ليس دائمًا أزواجًا بترتيب زوجي: في v31 كان **الكلمة 39** هي الزوج الصحيح (1,240,448/11,468,960) — لذلك يُفحص كل انزياح مع تقييم نسبة المعرّفات.
+14. `git add` سطر مكسور يُسقط مجلدًا كاملًا بصمت → تحقّق من `git show --stat` بعد كل commit.
+15. `__pycache__` دخلت git مرة → `.gitignore` يمنعها الآن، والمستودع نظيف.
 
 ## ٧. حالة المهام (البنود الخمسة المطلوبة بالترتيب)
 
 | # | المهمة | الحالة |
 | --- | --- | --- |
-| 1 | ربط الإعدادات بطبقتين: `configs.* ← ConfigManager ← الوحدات` | قيد التنفيذ |
-| 2 | خريطة الرسائل: `C2SName`/`S2CName` ← المعالجات | قيد التنفيذ |
-| 3 | جرد `EventConstants` + من يرسل/يستمع | قيد التنفيذ |
-| 4 | تسلسل دورة حياة الشاشة (load → show → hide → close) | قيد التنفيذ |
-| 5 | فك IL2CPP (`global-metadata.dat` + `libil2cpp.so`) | قيد التنفيذ |
+| 1 | ربط الإعدادات بطبقتين: `configs.* ← ConfigManager ← الوحدات` | **تم** — `study/config_map.csv` (25 وصلة، 6 مديرين) |
+| 2 | خريطة الرسائل: `C2SName`/`S2CName` ← المعالجات | **تم** — `study/net_messages.csv` (1,762 رسالة) |
+| 3 | جرد `EventConstants` + من يرسل/يستمع | **تم** — `study/events.csv` (1,745 حدثًا) |
+| 4 | تسلسل دورة حياة الشاشة (load → show → hide → close) | **تم** — `study/lifecycle.md` (34 ملف إطار) |
+| 5 | فك IL2CPP (`global-metadata.dat` + `libil2cpp.so`) | **تم جزئيًا** — جدول النصوص (1.73M معرّف)؛ جداول التعريفات لاحقًا |
+
+**الخطوة التالية (لم تُبدأ):** جداول `Il2CppTypeDefinition`/`MethodDefinition` لشجرة أصناف C#، ثم ERD للطبقة `Database`، ثم تصميم بديل المحرّك.
 
 ## ٨. مبادئ ثابتة في هذا المستودع
 
