@@ -59,24 +59,6 @@ jobs:
           python3 -m pip install --quiet --upgrade pip
           python3 -m pip install --quiet UnityPy cryptography
 
-      - name: Start live log publisher
-        run: |
-          mkdir -p logs
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          nohup bash -c '
-            while true; do
-              sleep 90
-              if [ -f pipeline.log ]; then
-                tail -c 120000 pipeline.log > logs/pipeline.log
-                git add -f logs/pipeline.log mnara_extraction/progress.txt 2>/dev/null
-                if ! git diff --cached --quiet; then
-                  git commit -q -m "CI: live log [skip ci]" && git push -q origin "HEAD:${GITHUB_REF_NAME}" || true
-                fi
-              fi
-            done' > /dev/null 2>&1 &
-          echo "publisher pid $!"
-
       - name: Run pipeline
         env:
           MALLOC_ARENA_MAX: '2'
@@ -88,12 +70,26 @@ jobs:
           WORKERS: ${{ github.event.inputs.workers || '4' }}
         run: |
           set -o pipefail
+          ulimit -v 6000000 || true   # fail with MemoryError instead of a silent OOM kill
           if [ -z "$ACTR_MASTER_KEY" ] || [ -z "$ACTR_IV_MASTER_KEY" ]; then
             echo "::warning::ACTR secrets are not set - encrypted bundles will be skipped"
           fi
           python3 tools/mnara_pipeline.py dl/Mnara.apks mnara_extraction \
             --mode "$MODE" --workers "$WORKERS" --limit "$LIMIT" \
             --batch-size 8 --max-output-gb 8 2>&1 | tee pipeline.log
+
+      - name: Publish the pipeline log
+        if: always()
+        run: |
+          mkdir -p logs
+          tail -c 150000 pipeline.log > logs/pipeline.log 2>/dev/null || true
+          cp mnara_extraction/progress.txt logs/progress.txt 2>/dev/null || true
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -f logs/pipeline.log logs/progress.txt 2>/dev/null || true
+          git diff --cached --quiet && exit 0
+          git commit -q -m "CI: pipeline log [skip ci]"
+          git push -q origin "HEAD:${GITHUB_REF_NAME}" || git push -q --force-with-lease origin "HEAD:${GITHUB_REF_NAME}" || true
 
       - name: Report sizes
         if: always()

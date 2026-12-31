@@ -531,8 +531,13 @@ def _mark(outdir: str, stage: str) -> None:
     import resource
     import time
 
+    import shutil
+
     peak = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1024.0
-    line = f"{time.strftime('%H:%M:%S')} {stage} peak_rss={peak:.0f}MiB"
+    free = shutil.disk_usage(outdir).free / (1 << 30) if os.path.isdir(outdir) else 0.0
+    line = (
+        f"{time.strftime('%H:%M:%S')} {stage} peak_rss={peak:.0f}MiB free_disk={free:.1f}GiB"
+    )
     print(f"[stage] {line}", flush=True)
     try:
         os.makedirs(outdir, exist_ok=True)
