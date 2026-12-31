@@ -360,5 +360,13 @@
   "core.pg.math",
   "core.pg.string",
   "core.pg.table"
- ]
+ ],
+ "wiring": {
+  "config_links": 0,
+  "config_managers": 0,
+  "messages": 1762,
+  "messages_defined": 1570,
+  "events": 1745,
+  "lifecycle_assets": 12
+ }
 }
