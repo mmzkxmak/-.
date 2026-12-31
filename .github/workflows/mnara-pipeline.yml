@@ -11,7 +11,7 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: 'inventory | text | full'
+        description: 'inventory | text | raw | full'
         required: false
         default: full
       limit:
