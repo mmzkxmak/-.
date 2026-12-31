@@ -146,6 +146,50 @@
 | `System.Linq.Expressions` | 103 |
 | `System.ComponentModel` | 101 |
 
+## توزيع الأنواع
+
+| النوع | العدد |
+| --- | --- |
+| class | 7,787 |
+| interface | 6,309 |
+
+## أكثر الأصناف أساسًا (base)
+
+| الصف | عدد الأبناء |
+| --- | --- |
+| `UnityEngine.TextCore.LowLevel.GlyphRenderMode` | 303 |
+| `Managed` | 100 |
+| `<Module>` | 55 |
+| `UnityEngine.UIElements.UIR.DrawBufferRange` | 51 |
+| `<PrivateImplementationDetails>` | 27 |
+| `<>c__DisplayClass23_0` | 11 |
+| `UnityEngine.UISystemProfilerApi` | 11 |
+| `<>c` | 9 |
+| `Unity.Collections.FixedList512Bytes`1` | 9 |
+| `Avx2` | 8 |
+| `<>c__DisplayClass1_0` | 8 |
+| `Firebase.Dispatcher` | 7 |
+| `UnityEngine.LocationService` | 7 |
+| `<>c__DisplayClass3_0` | 7 |
+| `Unity.Collections.BurstCompatibleAttribute` | 7 |
+
+## أسس اللعبة الأكثر توريثًا
+
+| الصف | أبناء |
+| --- | --- |
+| `Managed` | 100 |
+| `DrawBufferRange` | 51 |
+| `<Module>` | 36 |
+| `GlyphRenderMode` | 26 |
+| `FixedList512Bytes`1` | 9 |
+| `<>c__DisplayClass1_0` | 8 |
+| `BurstCompatibleAttribute` | 7 |
+| `VcamExtraState` | 6 |
+| `PropertyValueChangedHandler` | 6 |
+| `Row` | 6 |
+| `<>c__DisplayClass3_0` | 6 |
+| `CinemachineFollowZoom` | 6 |
+
 ## دوال شائعة الأسماء
 
 | الاسم | مرات |

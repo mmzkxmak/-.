@@ -52,3 +52,4 @@ images: 112 entries (struct 40 B) sample=Assembly-CSharp.dll, mscorlib.dll, AWSS
 methods: struct 36 B rows=102,945 parsed=102,945 (type counters expect 102,945)
 fields: struct 12 B rows=58,797 (type counters expect 58,797)
 types: 14,096 from typeDefinitions (images declare 14,096)
+parents: resolved 1,179/14,096 type parents
