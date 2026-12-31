@@ -29,23 +29,26 @@ section[26] unresolvedVirtualCallParameterTypes      offset=12,669,496 size=    
 section[27] unresolvedVirtualCallParameterRanges     offset=12,702,536 size=    22,144
 section[30] exportedTypeDefinitions                  offset=12,724,680 size=     8,200
 string table: section 2 (string) offset=1,011,272 size=1,946,340 identifiers=109,025
-typedef size 92/24: count=13483 resolved=0.095 methods=378771974/115813 fields=381238274/58797 score=0.19
-typedef size 92/20: count=13483 resolved=0.095 methods=381238274/115813 fields=379381779/58797 score=0.19
-typedef size 92/28: count=13483 resolved=0.095 methods=379322146/115813 fields=378771974/58797 score=0.19
-typedef size 92/32: count=13483 resolved=0.095 methods=378049400/115813 fields=379322146/58797 score=0.19
-typedef size 88/24: count=14096 resolved=0.873 methods=102945/115813 fields=58797/58797 score=3.75
-typedef size 88/20: count=14096 resolved=0.873 methods=58797/115813 fields=4216/58797 score=1.75
-typedef size 88/28: count=14096 resolved=0.873 methods=601795940/115813 fields=102945/58797 score=1.75
-typedef size 88/32: count=14096 resolved=0.873 methods=401447047/115813 fields=601795940/58797 score=1.75
-typedef size 96/24: count=12921 resolved=0.113 methods=393348548/115813 fields=328409815/58797 score=0.23
-typedef size 96/20: count=12921 resolved=0.113 methods=328409815/115813 fields=394974464/58797 score=0.23
-typedef size 96/28: count=12921 resolved=0.113 methods=331233230/115813 fields=393348548/58797 score=0.23
-typedef size 96/32: count=12921 resolved=0.113 methods=395820427/115813 fields=331233230/58797 score=0.23
-typedef size 84/24: count=14767 resolved=0.098 methods=414375500/115813 fields=413023804/58797 score=0.20
-typedef size 84/20: count=14767 resolved=0.098 methods=413023804/115813 fields=414140517/58797 score=0.20
-typedef size 84/28: count=14767 resolved=0.098 methods=414996099/115813 fields=414375500/58797 score=0.20
-typedef size 84/32: count=14767 resolved=0.098 methods=415413860/115813 fields=414996099/58797 score=0.20
+typedef size 92/24: count=13483 resolved=0.101 methods=378771974/115813 fields=381238274/58797 score=0.20
+typedef size 92/20: count=13483 resolved=0.101 methods=381238274/115813 fields=379381779/58797 score=0.20
+typedef size 92/28: count=13483 resolved=0.101 methods=379322146/115813 fields=378771974/58797 score=0.20
+typedef size 92/32: count=13483 resolved=0.101 methods=378049400/115813 fields=379322146/58797 score=0.20
+typedef size 88/24: count=14096 resolved=0.987 methods=102945/115813 fields=58797/58797 score=3.97
+typedef size 88/20: count=14096 resolved=0.987 methods=58797/115813 fields=4216/58797 score=1.97
+typedef size 88/28: count=14096 resolved=0.987 methods=601795940/115813 fields=102945/58797 score=1.97
+typedef size 88/32: count=14096 resolved=0.987 methods=401447047/115813 fields=601795940/58797 score=1.97
+typedef size 96/24: count=12921 resolved=0.124 methods=393348548/115813 fields=328409815/58797 score=0.25
+typedef size 96/20: count=12921 resolved=0.124 methods=328409815/115813 fields=394974464/58797 score=0.25
+typedef size 96/28: count=12921 resolved=0.124 methods=331233230/115813 fields=393348548/58797 score=0.25
+typedef size 96/32: count=12921 resolved=0.124 methods=395820427/115813 fields=331233230/58797 score=0.25
+typedef size 84/24: count=14767 resolved=0.104 methods=414375500/115813 fields=413023804/58797 score=0.21
+typedef size 84/20: count=14767 resolved=0.104 methods=413023804/115813 fields=414140517/58797 score=0.21
+typedef size 84/28: count=14767 resolved=0.104 methods=414996099/115813 fields=414375500/58797 score=0.21
+typedef size 84/32: count=14767 resolved=0.104 methods=415413860/115813 fields=414996099/58797 score=0.21
 typedef size 100: size % 100 = 48 (not usable)
 typedef size 104: size % 104 = 40 (not usable)
 typedef size 108: size % 108 = 68 (not usable)
 images: 112 entries (struct 40 B) sample=Assembly-CSharp.dll, mscorlib.dll, AWSSDK.Core.dll, System.Xml.dll, UnityEngine.UIElementsModule.dll, System.dll
+methods: struct 36 B rows=102,945 parsed=102,945 (type counters expect 102,945)
+fields: struct 12 B rows=58,797 (type counters expect 58,797)
+types: 14,096 from typeDefinitions (images declare 14,096)

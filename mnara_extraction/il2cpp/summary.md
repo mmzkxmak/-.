@@ -4,7 +4,7 @@
 - SHA-256: `4218abf76f5b4b92a8334bd5678f2ff7af682eeebf5b2e53f163315d0a18d0be`
 - إصدار الميتاداتا: `0x0000001F` · الجداول: 29
 - جدول النصوص: إزاحة 1,011,272 · حجم 1,946,340 (109,025 معرّفًا)
-- الصور/التجميعات: 112 · الأنواع: 14,096 · الدوال: 13,454 (صفوف الجدول 115,813) · الحقول: 58,797
+- الصور/التجميعات: 112 · الأنواع: 14,096 (بنية 88 بايت) · الدوال: 102,945 (بنية 36 بايت) · الحقول: 58,797
 - أنواع اللعبة (خارج `System`/`Unity`/…) : 7,631
 
 ## الجداول (ترتيب الترويسة)
@@ -150,26 +150,26 @@
 
 | الاسم | مرات |
 | --- | --- |
-| `.ctor` | 1,295 |
-| `_g_get__landscapehandle` | 414 |
-| `.cctor` | 195 |
-| `ToString` | 98 |
-| `MoveNext` | 88 |
-| `Equals` | 84 |
-| `__CreateInstance` | 73 |
-| `Invoke` | 57 |
-| `__Register` | 56 |
-| `Dispose` | 54 |
-| `GetHashCode` | 52 |
-| `System.IDisposable.Dispose` | 48 |
-| `System.Collections.IEnumerator.get_Current` | 47 |
-| `System.Collections.IEnumerator.Reset` | 42 |
-| `OnEnable` | 39 |
-| `Run` | 34 |
-| `OnDisable` | 33 |
-| `System.Collections.Generic.IEnumerator<System.Object>.get_Current` | 32 |
-| `UpdateUnityEngineTouchPhase` | 31 |
-| `Update` | 30 |
+| `.ctor` | 10,035 |
+| `.cctor` | 1,605 |
+| `Equals` | 672 |
+| `ToString` | 649 |
+| `MoveNext` | 609 |
+| `__Register` | 585 |
+| `__CreateInstance` | 513 |
+| `Invoke` | 512 |
+| `Dispose` | 491 |
+| `GetHashCode` | 440 |
+| `System.Collections.IEnumerator.get_Current` | 360 |
+| `System.Collections.IEnumerator.Reset` | 345 |
+| `Run` | 335 |
+| `System.IDisposable.Dispose` | 325 |
+| `OnEnable` | 297 |
+| `Update` | 280 |
+| `Reset` | 271 |
+| `System.Collections.Generic.IEnumerator<System.Object>.get_Current` | 246 |
+| `Create` | 245 |
+| `Init` | 233 |
 
 ## المكتبات الأصلية
 
