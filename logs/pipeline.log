@@ -45,3 +45,4 @@
 [stage] 20:31:16 il2cpp done peak_rss=328MiB free_disk=79.1GiB
 [stage] 20:31:17 configs start peak_rss=328MiB free_disk=79.1GiB
 [stage] 20:31:18 configs done peak_rss=328MiB free_disk=79.0GiB
+[stage] 20:31:27 l10n done peak_rss=328MiB free_disk=79.0GiB
