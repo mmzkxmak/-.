@@ -105,6 +105,9 @@ git fetch origin arena/c6ee5812-repo && git reset --hard FETCH_HEAD
 - `tests/test_engine.py` — 20 اختبارًا ناجحًا (`python3 -m unittest discover -s tests -v`).
 - `.github/workflows/engine-tests.yml` — يشغّل الاختبارات والهارنس على كل تغيير في `engine/` أو `tests/`.
 - `docs/engine-design.md` — جدول الأصل ↔ البديل، العقود المُختبرة، وحدود النطاق.
+- `tools/engine_gen.py` — يولّد `engine/generated/{managers,messages,events}.py` من CSVs الدراسة (25 جدولًا · 1,762 رسالة · 1,745 حدثًا).
+- `engine/replay.py` — إعادة تشغيل كل السطح المقيس: 1,762 رسالة · 1,550 تسليمًا · صفر إخفاق · 9.3 مللي ثانية → `engine/replay-report.md`.
+- `tests/test_replay.py` — يتحقق أن التصريحات المولَّدة تطابق CSVs (المجموع 28 اختبارًا).
 
 **حدّ ثابت (رفض):** لا تفعيل لوحة GM في اللعبة الحيّة · لا حزم خارجية تُحمَّل في العميل الأصلي · لا تجاوز/محاكاة `SignatureVerifier`/`VersionProcedure`. السبب: غشّ في خدمة أونلاين وتجاوز حماية تقنية. البديل المسموح: كل الاختبار داخل `engine/` على بياناتنا.
 
