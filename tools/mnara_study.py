@@ -35,6 +35,42 @@ PROTO_ASSIGN_RE = re.compile(r"""(\w+)\s*=\s*(\d{2,6})\b""")
 PROTO_NAME_RE = re.compile(
     r"""["']([A-Z][A-Za-z0-9_]{2,40})["']\s*\]?\s*=\s*(\d{2,6})\b"""
 )
+SETMETATABLE_RE = re.compile(r"""setmetatable\s*\(\s*([A-Za-z_][\w.]*)\s*,\s*([A-Za-z_][\w.]*)\s*\)""")
+LOWER_CLASS_RE = re.compile(r"""(\w+)\s*=\s*(?:class|Class|cls|extend)\s*\(\s*["']?([\w.]+)["']?\s*(?:,\s*["']?([\w.]+)["']?)?""")
+
+CONFIG_REQUIRE_RE = re.compile(r"""require\s*\(?\s*["'](configs\.[A-Za-z0-9_.]+)["']""")
+
+MARKERS = (
+    "Class(",
+    "class(",
+    "setmetatable",
+    "__index",
+    ":New(",
+    "RegisterModule",
+    "ModuleController",
+    "ConfigMgr",
+    "ConfigManager",
+    "GetConfig",
+    "Cfg.",
+    "configs.",
+    'require("configs',
+    "require('configs",
+    "EventMgr",
+    "EventManager",
+    "EventConst",
+    "AddEventListener",
+    "Dispatch",
+    "SendMessage",
+    "NetMgr",
+    "NetManager",
+    "proto.",
+    "Protocol",
+    "Proto",
+    "Cmd",
+    "opcode",
+    "msgId",
+)
+
 LIFECYCLE = (
     "Init",
     "OnInit",
@@ -101,6 +137,23 @@ def study(export_dir: str, outdir: str) -> dict:
                 name,
                 {"name": name, "base": base or "", "variable": variable, "asset": asset},
             )
+        for match in SETMETATABLE_RE.finditer(text):
+            variable, base = match.group(1), match.group(2)
+            if base not in ("self", variable):
+                classes.setdefault(
+                    variable,
+                    {"name": variable, "base": base, "variable": variable, "asset": asset},
+                )
+        for match in LOWER_CLASS_RE.finditer(text):
+            variable = match.group(1)
+            base = match.group(3) or match.group(2)
+            if base != variable:
+                classes.setdefault(
+                    variable,
+                    {"name": variable, "base": base, "variable": variable, "asset": asset},
+                )
+        for match in CONFIG_REQUIRE_RE.finditer(text):
+            config_usage[(match.group(1), bundle)].add(asset)
         for match in CLASS_NONAME_RE.finditer(text):
             variable, base = match.group(1), match.group(2)
             classes.setdefault(
@@ -172,6 +225,46 @@ def study(export_dir: str, outdir: str) -> dict:
 
     base_counter = collections.Counter(info["base"] for info in classes.values() if info["base"])
     owner_counter = collections.Counter(row[0] for row in methods)
+    idiom_lines: dict[str, list[str]] = collections.defaultdict(list)
+    core_api: dict[str, list[str]] = collections.defaultdict(list)
+    for bundle, asset, text in text_assets(export_dir):
+        for marker in MARKERS:
+            if len(idiom_lines[marker]) >= 5:
+                continue
+            position = text.find(marker)
+            if position < 0:
+                continue
+            start = text.rfind("\n", 0, position) + 1
+            end = text.find("\n", position)
+            snippet = text[start : end if end > 0 else position + 160].strip()[:180]
+            idiom_lines[marker].append(f"[{asset}] {snippet}")
+        if asset.startswith("core.") or "core.framework" in asset:
+            for match in METHOD_RE.finditer(text):
+                signature = (
+                    f"{match.group(1)}{match.group(2)}{match.group(3)}"
+                    f"({match.group(4).strip()[:90]})"
+                )
+                core_api[asset].append(signature)
+
+    with open(os.path.join(study_dir, "idioms.txt"), "w", encoding="utf-8") as fh:
+        for marker in MARKERS:
+            fh.write(f"## {marker}\n")
+            for line in idiom_lines.get(marker, ["(not found)"]):
+                fh.write(f"  {line}\n")
+            fh.write("\n")
+
+    with open(os.path.join(study_dir, "core_api.md"), "w", encoding="utf-8") as fh:
+        fh.write("# واجهة نواة المحرّك (core.*)\n\n")
+        for asset in sorted(core_api):
+            fh.write(f"## `{asset}`\n\n")
+            seen = []
+            for signature in core_api[asset][:80]:
+                if signature not in seen:
+                    seen.append(signature)
+            for signature in seen:
+                fh.write(f"- `{signature}`\n")
+            fh.write("\n")
+
     payload = {
         "classes": len(classes),
         "classes_with_base": sum(1 for info in classes.values() if info["base"]),
@@ -184,6 +277,7 @@ def study(export_dir: str, outdir: str) -> dict:
         "events": len(events),
         "commands": len(commands),
         "proto_assets": sorted(set(proto_assets)),
+        "core_assets": sorted(core_api),
     }
     with open(os.path.join(study_dir, "study.json"), "w", encoding="utf-8") as fh:
         json.dump(payload, fh, ensure_ascii=False, indent=1)
