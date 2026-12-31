@@ -216,6 +216,47 @@ def evidence(export_dir: str, outdir: str, sample_files: int = 8, sample_bytes: 
     return {"idioms": {name: counts[name] for name in counts}}
 
 
+def _type_kind(namespace: str) -> str:
+    framework = (
+        "System",
+        "Microsoft",
+        "MS.",
+        "Mono",
+        "UnityEngine",
+        "Unity.",
+        "Unity",
+        "TMPro",
+        "Newtonsoft",
+        "Spine",
+        "DG.",
+        "Firebase",
+        "Google",
+        "Facebook",
+        "Best",
+        "ZenFulcrum",
+        "JetBrains",
+        "nunit",
+        "Internal",
+        "AOT",
+        "ICSharpCode",
+        "SevenZip",
+        "SharpZipLib",
+        "Org.",
+        "WebSocketSharp",
+        "LitJson",
+        "MessagePack",
+        "ProtoBuf",
+        "Sirenix",
+        "Coffee",
+        "UITweener",
+        "Demo",
+        "Test",
+    )
+    if not namespace:
+        return "game"
+    return "framework" if namespace.startswith(framework) else "game"
+
+
 CS_REF_RE = re.compile(r"\bCS\.([A-Za-z_][A-Za-z0-9_]*(?:\.[A-Za-z_][A-Za-z0-9_]*)+)")
 
 
@@ -239,13 +280,17 @@ def csharp_binding(export_dir: str, outdir: str) -> dict:
 
     # longest reference first, so LB.A.B wins over LB.A
     known_full: dict[str, str] = {}
+    known_kind: dict[str, str] = {}
     known_short: dict[str, list[str]] = collections.defaultdict(list)
-    types_csv = os.path.join(outdir, "il2cpp", "game_types.csv")
-    if os.path.isfile(types_csv):
+    for name in ("types.csv", "game_types.csv"):
+        types_csv = os.path.join(outdir, "il2cpp", name)
+        if not os.path.isfile(types_csv):
+            continue
         with open(types_csv, newline="", encoding="utf-8") as fh:
             for row in csv.DictReader(fh):
                 full = f"{row['namespace']}.{row['type']}" if row["namespace"] else row["type"]
                 known_full[full] = full
+                known_kind[full] = _type_kind(row["namespace"])
                 known_short[row["type"]].append(full)
 
     rows = []
@@ -267,11 +312,20 @@ def csharp_binding(export_dir: str, outdir: str) -> dict:
                 target = short[0]
         if target:
             matched += 1
-        rows.append([reference, resolution, target, count, len(files[reference])])
+        rows.append(
+            [
+                reference,
+                resolution,
+                target,
+                known_kind.get(target, ""),
+                count,
+                len(files[reference]),
+            ]
+        )
 
     write_csv(
         os.path.join(study_dir, "csharp_binding.csv"),
-        ["lua_reference", "resolution", "csharp_type", "occurrences", "files"],
+        ["lua_reference", "resolution", "csharp_type", "kind", "occurrences", "files"],
         rows,
     )
     return {"references": len(usage), "resolved": matched}

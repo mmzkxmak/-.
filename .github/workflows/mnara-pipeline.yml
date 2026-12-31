@@ -146,6 +146,7 @@ jobs:
                   mnara_extraction/il2cpp/diagnostics.txt \
                   mnara_extraction/il2cpp/images.csv \
                   mnara_extraction/il2cpp/game_types.csv \
+                  mnara_extraction/il2cpp/types.csv \
                   mnara_extraction/il2cpp/types_sample.csv \
                   mnara_extraction/errors.log pipeline.log 2>/dev/null || true
           if git diff --cached --quiet; then

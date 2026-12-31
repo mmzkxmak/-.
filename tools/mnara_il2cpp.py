@@ -102,7 +102,7 @@ FRAMEWORK_PREFIXES = (
 )
 
 IDENT_RE = re.compile(rb"^[A-Za-z_][A-Za-z0-9_<>.\[\]`,$|@ +:\-]{1,150}$")
-PLAIN_RE = re.compile(r"^[A-Za-z_][A-Za-z0-9_.`<>\[\], ]{0,150}$")
+PLAIN_RE = re.compile(r"^[A-Za-z_<`][A-Za-z0-9_.`<>\[\], ]{0,150}$")
 
 
 def sha256_of(path: str) -> str:
@@ -290,23 +290,38 @@ def parse_types(
 
 
 def parse_methods(
-    data: bytes, section: dict, offsets: dict[int, str], type_count: int, limit: int = 400000
-) -> tuple[list[dict], int]:
-    size = 32
-    count = section["size"] // size
-    if count <= 0 or section["size"] % size > 32:
-        return [], 0
-    methods = []
-    for index in range(min(count, limit)):
-        base = section["offset"] + index * size
-        name_index, declaring = struct.unpack_from("<ii", data, base)
-        name = offsets.get(name_index, "")
-        if not name:
+    data: bytes,
+    section: dict,
+    offsets: dict[int, str],
+    type_count: int,
+    expected_rows: int = 0,
+) -> tuple[list[dict], int, int]:
+    """Method definitions.  Row count must agree with the per-type counters."""
+    best: list[dict] = []
+    best_size = 0
+    best_rows = 0
+    best_score = -1.0
+    for size in (32, 36, 28, 40, 44):
+        rows, remainder = divmod(section["size"], size)
+        if rows <= 0 or remainder > size:
             continue
-        if not (0 <= declaring < type_count):
-            continue
-        methods.append({"name": name, "type": declaring})
-    return methods, count
+        parsed = 0
+        methods = []
+        for index in range(rows):
+            base = section["offset"] + index * size
+            name_index, declaring = struct.unpack_from("<ii", data, base)
+            name = offsets.get(name_index, "")
+            if not name or not (0 <= declaring < type_count):
+                continue
+            parsed += 1
+            methods.append({"name": name, "type": declaring})
+        rate = parsed / rows if rows else 0.0
+        score = rate
+        if expected_rows and rows == expected_rows:
+            score += 3
+        if score > best_score:
+            best, best_size, best_rows, best_score = methods, size, rows, score
+    return best, best_size, best_rows
 
 
 def is_framework(namespace: str) -> bool:
@@ -406,9 +421,29 @@ def analyse(export_dir: str, outdir: str, sample: int = 3000) -> dict:
             + ", ".join(image["name"] for image in images[:6])
         )
 
+    expected_methods = sum(item["methods"] for item in types)
+    expected_fields = sum(item["fields"] for item in types)
     methods: list[dict] = []
+    method_size = 0
+    method_rows = 0
     if methods_section is not None and types:
-        methods, _ = parse_methods(data, methods_section, identifiers, len(types))
+        methods, method_size, method_rows = parse_methods(
+            data, methods_section, identifiers, len(types), expected_methods
+        )
+        diagnostics_lines.append(
+            f"methods: struct {method_size} B rows={method_rows:,}"
+            f" parsed={len(methods):,} (type counters expect {expected_methods:,})"
+        )
+        diagnostics_lines.append(
+            f"fields: struct {fields_section['size'] // expected_fields if expected_fields else 0}"
+            f" B rows={fields_rows:,} (type counters expect {expected_fields:,})"
+            if fields_section and expected_fields
+            else f"fields: rows={fields_rows:,}"
+        )
+    image_type_sum = sum(image["type_count"] for image in images)
+    diagnostics_lines.append(
+        f"types: {len(types):,} from typeDefinitions (images declare {image_type_sum:,})"
+    )
     method_names = collections.Counter(method["name"] for method in methods)
     methods_per_type = collections.Counter(method["type"] for method in methods)
 
@@ -469,9 +504,10 @@ def analyse(export_dir: str, outdir: str, sample: int = 3000) -> dict:
             "sections": len(sections),
             "images": len(images),
             "types": len(types),
-            "methods": len(methods),
-            "method_rows": methods_rows,
-            "field_rows": fields_rows,
+            "methods": method_rows,
+            "methods_parsed": len(methods),
+            "method_struct_bytes": method_size,
+            "fields": expected_fields,
             "game_types": len(game_types),
             "type_struct_bytes": type_size,
         }
@@ -485,8 +521,9 @@ def analyse(export_dir: str, outdir: str, sample: int = 3000) -> dict:
         f"- إصدار الميتاداتا: `{result['version']}` · الجداول: {len(sections)}",
         f"- جدول النصوص: إزاحة {string_section['offset']:,} · حجم {string_section['size']:,}"
         f" ({len(identifiers):,} معرّفًا)",
-        f"- الصور/التجميعات: {len(images):,} · الأنواع: {len(types):,} ·"
-        f" الدوال: {len(methods):,} (صفوف الجدول {methods_rows:,}) · الحقول: {fields_rows:,}",
+        f"- الصور/التجميعات: {len(images):,} · الأنواع: {len(types):,}"
+        f" (بنية {type_size} بايت) · الدوال: {method_rows:,} (بنية {method_size} بايت)"
+        f" · الحقول: {expected_fields:,}",
         f"- أنواع اللعبة (خارج `System`/`Unity`/…) : {len(game_types):,}",
         "",
         "## الجداول (ترتيب الترويسة)",
