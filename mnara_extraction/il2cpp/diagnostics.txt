@@ -1,0 +1,51 @@
+file=global-metadata.dat bytes=12,732,880 version=0x0000001F
+section[ 0] stringLiteral                            offset=       256 size=   216,736
+section[ 1] stringLiteralData                        offset=   216,992 size=   794,280
+section[ 2] string                                   offset= 1,011,272 size= 1,946,340
+section[ 3] events                                   offset= 2,957,612 size=     7,104
+section[ 4] properties                               offset= 2,964,716 size=   353,080
+section[ 5] methods                                  offset= 3,317,796 size= 3,706,020
+section[ 6] parameterDefaultValues                   offset= 7,023,816 size=    26,796
+section[ 7] fieldDefaultValues                       offset= 7,050,612 size=   171,684
+section[ 8] fieldAndParameterDefaultValueData        offset= 7,222,296 size=   148,096
+section[ 9] fieldMarshaledSizes                      offset= 7,370,392 size=    57,036
+section[10] parameters                               offset= 7,427,428 size= 1,292,064
+section[11] fields                                   offset= 8,719,492 size=   705,564
+section[12] genericParameters                        offset= 9,425,056 size=    47,568
+section[13] genericParameterConstraints              offset= 9,472,624 size=     3,340
+section[14] genericContainers                        offset= 9,475,964 size=    29,584
+section[15] nestedTypes                              offset= 9,505,548 size=    16,864
+section[16] interfaces                               offset= 9,522,412 size=    17,172
+section[17] vtableMethods                            offset= 9,539,584 size=   586,008
+section[18] interfaceOffsets                         offset=10,125,592 size=   102,920
+section[19] typeDefinitions                          offset=10,228,512 size= 1,240,448
+section[20] images                                   offset=11,468,960 size=     4,480
+section[21] assemblies                               offset=11,473,440 size=     7,168
+section[22] fieldRefs                                offset=11,480,608 size=     5,216
+section[23] referencedAssemblies                     offset=11,485,824 size=     2,660
+section[24] attributeData                            offset=11,488,484 size=   891,524
+section[25] attributeDataRange                       offset=12,380,008 size=   289,488
+section[26] unresolvedVirtualCallParameterTypes      offset=12,669,496 size=    33,040
+section[27] unresolvedVirtualCallParameterRanges     offset=12,702,536 size=    22,144
+section[30] exportedTypeDefinitions                  offset=12,724,680 size=     8,200
+string table: section 2 (string) offset=1,011,272 size=1,946,340 identifiers=109,025
+typedef size 92/24: count=13483 resolved=0.095 methods=378771974/115813 fields=381238274/58797 score=0.19
+typedef size 92/20: count=13483 resolved=0.095 methods=381238274/115813 fields=379381779/58797 score=0.19
+typedef size 92/28: count=13483 resolved=0.095 methods=379322146/115813 fields=378771974/58797 score=0.19
+typedef size 92/32: count=13483 resolved=0.095 methods=378049400/115813 fields=379322146/58797 score=0.19
+typedef size 88/24: count=14096 resolved=0.873 methods=102945/115813 fields=58797/58797 score=3.75
+typedef size 88/20: count=14096 resolved=0.873 methods=58797/115813 fields=4216/58797 score=1.75
+typedef size 88/28: count=14096 resolved=0.873 methods=601795940/115813 fields=102945/58797 score=1.75
+typedef size 88/32: count=14096 resolved=0.873 methods=401447047/115813 fields=601795940/58797 score=1.75
+typedef size 96/24: count=12921 resolved=0.113 methods=393348548/115813 fields=328409815/58797 score=0.23
+typedef size 96/20: count=12921 resolved=0.113 methods=328409815/115813 fields=394974464/58797 score=0.23
+typedef size 96/28: count=12921 resolved=0.113 methods=331233230/115813 fields=393348548/58797 score=0.23
+typedef size 96/32: count=12921 resolved=0.113 methods=395820427/115813 fields=331233230/58797 score=0.23
+typedef size 84/24: count=14767 resolved=0.098 methods=414375500/115813 fields=413023804/58797 score=0.20
+typedef size 84/20: count=14767 resolved=0.098 methods=413023804/115813 fields=414140517/58797 score=0.20
+typedef size 84/28: count=14767 resolved=0.098 methods=414996099/115813 fields=414375500/58797 score=0.20
+typedef size 84/32: count=14767 resolved=0.098 methods=415413860/115813 fields=414996099/58797 score=0.20
+typedef size 100: size % 100 = 48 (not usable)
+typedef size 104: size % 104 = 40 (not usable)
+typedef size 108: size % 108 = 68 (not usable)
+images: 112 entries (struct 40 B) sample=Assembly-CSharp.dll, mscorlib.dll, AWSSDK.Core.dll, System.Xml.dll, UnityEngine.UIElementsModule.dll, System.dll
