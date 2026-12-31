@@ -40,3 +40,6 @@
 [warn] 11 bundle(s) lost to crashed workers; retrying with batch size 1
 [stage] 20:31:08 extraction done peak_rss=57MiB free_disk=79.1GiB
 [analysis] configs / localization / graph / fts / archives
+[stage] 20:31:10 il2cpp start peak_rss=57MiB free_disk=79.1GiB
+[analysis] il2cpp metadata / strings
+[stage] 20:31:16 il2cpp done peak_rss=328MiB free_disk=79.1GiB
