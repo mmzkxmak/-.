@@ -6,45 +6,45 @@
 [extract] split_pad_sy.apk (441,186,542 B)
 [queue] split_pad_sy.apk: 2036 bundle(s)
 [export] split_pad_sy.apk: 2036 bundle(s), 4 worker(s)
-[export] 87/2036 bundles done, 3 worker(s) running
-[export] 176/2036 bundles done, 3 worker(s) running
-[export] 282/2036 bundles done, 3 worker(s) running
-[export] 363/2036 bundles done, 3 worker(s) running
+[export] 84/2036 bundles done, 3 worker(s) running
+[export] 175/2036 bundles done, 3 worker(s) running
+[export] 281/2036 bundles done, 3 worker(s) running
+[export] 362/2036 bundles done, 3 worker(s) running
 [export] 442/2036 bundles done, 3 worker(s) running
 [export] 538/2036 bundles done, 3 worker(s) running
-[export] 618/2036 bundles done, 3 worker(s) running
-[export] 692/2036 bundles done, 2 worker(s) running
-[export] 774/2036 bundles done, 3 worker(s) running
-[export] 842/2036 bundles done, 3 worker(s) running
-[export] 911/2036 bundles done, 3 worker(s) running
-[export] 987/2036 bundles done, 3 worker(s) running
-[warn] 998 bundle(s) lost to crashed workers; retrying with batch size 4
-[export] 1092/2036 bundles done, 3 worker(s) running
-[export] 1157/2036 bundles done, 3 worker(s) running
-[export] 1221/2036 bundles done, 3 worker(s) running
-[export] 1286/2036 bundles done, 3 worker(s) running
-[export] 1349/2036 bundles done, 3 worker(s) running
-[export] 1423/2036 bundles done, 3 worker(s) running
-[export] 1485/2036 bundles done, 2 worker(s) running
-[export] 1541/2036 bundles done, 3 worker(s) running
-[export] 1601/2036 bundles done, 3 worker(s) running
-[export] 1670/2036 bundles done, 3 worker(s) running
-[export] 1726/2036 bundles done, 3 worker(s) running
-[export] 1784/2036 bundles done, 3 worker(s) running
-[warn] 228 bundle(s) lost to crashed workers; retrying with batch size 2
-[export] 1849/2036 bundles done, 3 worker(s) running
-[export] 1888/2036 bundles done, 3 worker(s) running
-[export] 1926/2036 bundles done, 3 worker(s) running
-[export] 1963/2036 bundles done, 3 worker(s) running
-[export] 2000/2036 bundles done, 3 worker(s) running
-[warn] 11 bundle(s) lost to crashed workers; retrying with batch size 1
+[export] 619/2036 bundles done, 3 worker(s) running
+[export] 692/2036 bundles done, 3 worker(s) running
+[export] 773/2036 bundles done, 3 worker(s) running
+[export] 841/2036 bundles done, 3 worker(s) running
+[export] 909/2036 bundles done, 3 worker(s) running
+[export] 986/2036 bundles done, 3 worker(s) running
+[warn] 999 bundle(s) lost to crashed workers; retrying with batch size 4
+[export] 1097/2036 bundles done, 3 worker(s) running
+[export] 1165/2036 bundles done, 3 worker(s) running
+[export] 1231/2036 bundles done, 3 worker(s) running
+[export] 1296/2036 bundles done, 3 worker(s) running
+[export] 1359/2036 bundles done, 3 worker(s) running
+[export] 1433/2036 bundles done, 3 worker(s) running
+[export] 1496/2036 bundles done, 3 worker(s) running
+[export] 1552/2036 bundles done, 3 worker(s) running
+[export] 1613/2036 bundles done, 3 worker(s) running
+[export] 1679/2036 bundles done, 3 worker(s) running
+[export] 1733/2036 bundles done, 3 worker(s) running
+[export] 1795/2036 bundles done, 3 worker(s) running
+[warn] 220 bundle(s) lost to crashed workers; retrying with batch size 2
+[export] 1856/2036 bundles done, 3 worker(s) running
+[export] 1895/2036 bundles done, 3 worker(s) running
+[export] 1934/2036 bundles done, 3 worker(s) running
+[export] 1971/2036 bundles done, 3 worker(s) running
+[export] 2007/2036 bundles done, 3 worker(s) running
+[warn] 12 bundle(s) lost to crashed workers; retrying with batch size 1
 [analysis] configs / localization / graph / fts / archives
 [analysis] code study: classes / methods / configs / commands
 [analysis] configs=29 l10n_langs=18 graph=3784nodes/7899edges fts_chunks=94066 archives=6
 # Mnara.apks extraction
 
 - source: `Mnara.apks` — 459,739,793 bytes
-- mode: `full`, workers: 4, elapsed: 682s
+- mode: `full`, workers: 4, elapsed: 891s
 - splits: base.apk (1 bundles), split_config.arm64_v8a.apk (0 bundles), split_pad_sy.apk (2036 bundles)
 - bundles processed: 2,038 (ACTR: 98)
 - objects: 399,633
@@ -93,7 +93,7 @@
 - localization languages: 18 · keys: 258,138
 - lua graph: 3,784 nodes · 7,899 edges · cycles: 8
 - search index chunks: 94,066 (228.9 MiB)
-- code study: 0 class · 64,762 method · 5 config link · 1,150 command · 0 event
+- code study: 3,686 class · 64,762 method · 5 config link · 1,150 command · 0 event
 - download archives: `audio.zip`, `mesh.zip`, `raw.zip`, `sprite.zip`, `text.zip`, `texture2d.zip`
 
 ## First errors
