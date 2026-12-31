@@ -51,3 +51,5 @@
 23:52:31 extraction done peak_rss=58MiB free_disk=83.1GiB
 23:52:33 il2cpp start peak_rss=58MiB free_disk=83.1GiB
 23:52:34 il2cpp done peak_rss=117MiB free_disk=83.1GiB
+23:52:36 configs start peak_rss=117MiB free_disk=83.1GiB
+23:52:36 configs done peak_rss=117MiB free_disk=83.1GiB
