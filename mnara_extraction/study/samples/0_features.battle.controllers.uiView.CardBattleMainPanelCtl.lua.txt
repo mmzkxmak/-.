@@ -1,0 +1,158 @@
+-- asset: features.battle.controllers.uiView.CardBattleMainPanelCtl
+--region ui显示
+local BaseFullPanelController = require("core.framework.mvc.BaseFullPanelController")
+--region 界面部分
+---页面控制器
+---@class CardBattleMainPanelCtl: BaseFullPanelController
+local CardBattleMainPanelCtl = class("CardBattleMainPanelCtl", BaseFullPanelController)
+local BattleEnums = require("features.battle.BattleEnums")
+local BattleConstant = require("features.battle.BattleConstant")
+local PlayerAvatarItem = require("features.playerinfo.views.PlayerAvatarItem")
+local Time = CS.UnityEngine.Time
+
+local WinEffectPath = EffectsEnums.battle_ui_victory
+
+local NEED_LINE_UP_BATTLE_TYPE <const> = {
+    [BattleEnums.BattleType.CardBattle] = true,
+    [BattleEnums.BattleType.HeroBattle] = true,
+    [BattleEnums.BattleType.ArenaBattle] = true,
+    [BattleEnums.BattleType.PirateBattle] = true,
+    [BattleEnums.BattleType.CoinBattle] = true,
+}
+
+local NEED_UI_TWEEN_BATTLE_TYPE <const> = {
+    [BattleEnums.BattleType.ArenaBattle] = true,
+    [BattleEnums.BattleType.ArenaReplay] = true,
+}
+
+local NEED_HIDE_HEAD_INFO_BATTLE_TYPE <const> = {
+    [BattleEnums.BattleType.NoviceBoss] = true,
+}
+
+local MAIN_PANEL_ANIMS <const> = {
+    HIDE_UI = "CBMainHideUI",
+    SHOW_UI = "CBMainShowUI"
+}
+
+function CardBattleMainPanelCtl:onOpen(params)
+    if not self.isFirstOpen or not params then
+        return
+    end
+
+    self.params = params
+    self.battleType = params.battleType
+    self.isPVEBattle = ModuleControllerCenter.BattleController:isPVEBattle()
+    self:updateHeadInfoVisible()
+    self:updateView()
+
+    self.subViews = {}
+
+    local function createSubView(panelConst, fieldName)
+        if not self[fieldName] then
+            self[fieldName] = OpenPanel(panelConst, nil, {
+                parent = self.extraView.RectTransform,
+                parentPanelName = self:getParentName(),
+            })
+        end
+        table.insert(self.subViews, self[fieldName])
+    end
+
+    local battleType = self.battleType
+
+    local showTitle = true
+
+    if NEED_LINE_UP_BATTLE_TYPE[battleType] then
+        createSubView(PanelConst.CBLineUpView, "lineUpView")
+    end
+
+    if battleType == BattleEnums.BattleType.NoviceBoss then
+        createSubView(PanelConst.CBBossBattleView, "cbBossBattleView")
+        showTitle = false
+    elseif battleType == BattleEnums.BattleType.ArenaBattle
+        or battleType == BattleEnums.BattleType.ArenaReplay then
+        createSubView(PanelConst.CBArenaBattleView, "cbArenaBattleView")
+    end
+
+    self:setTitleVisible(showTitle)
+
+    if ModuleControllerCenter.NoviceGuideController:isOpen() then
+        self:dispatch(EventConstants.GUIDE_GOTO_PREPARE_BATTLE)
+    end
+end
+
+function CardBattleMainPanelCtl:isLoadComplate()
+    if not self:getPanelGameObject() then
+        return false
+    end
+    if self.subViews then
+        for _, view in ipairs(self.subViews) do
+            if not (view and view.getPanelGameObject and view:getPanelGameObject()) then
+                return false
+            end
+        end
+    end
+    return true
+end
+
+function CardBattleMainPanelCtl:isBattleViewComplete()
+    return self.battleView and self.battleView.getPanelGameObject and self.battleView:getPanelGameObject()
+end
+
+function CardBattleMainPanelCtl:isBattleNeedLineup()
+    return
+end
+
+function CardBattleMainPanelCtl:updateView()
+    local battleDB = DatabaseCenter.battle
+    self.curStageLv = battleDB:getCardBattleStage()
+    self.battleTitle = battleDB:getBattleTitle()
+    self.settlementTitle = battleDB:getSettlementTitleText()
+    -- self:setSprite(self.LeftHead.Image, battleDB:getLeftHead())
+
+    if self.isPVEBattle then
+        self.PVERightHead.GameObject:SetActive(true)
+        self.PlayerAvatarItem_R.GameObject:SetActive(false)
+        self:setSprite(self.RightHead.Image, battleDB:getRightHead())
+    else
+        self.PVERightHead.GameObject:SetActive(false)
+        self.PlayerAvatarItem_R.GameObject:SetActive(true)
+        self.w_PlayerAvatarItem_R:updateWidget(battleDB:getRightHead())
+    end
+
+    self.w_PlayerAvatarItem_L:updateWidget(battleDB:getLeftHead())
+    self.rightPowerValue = battleDB:getRightPower()
+    local rightPowerStr = self.isPVEBattle and numberUnitFormat(self.rightPowerValue, 1, false, true) or numberUnitFormat(self.rightPowerValue)
+    self.rightPower.TextMeshProUGUI.text = rightPowerStr
+    self.stage.TextMeshProUGUI.text = self.battleTitle
+    self:updateMyPower()
+end
+
+function CardBattleMainPanelCtl:setTitleVisible(isVisible)
+    SetRTPositionY(self.Title.RectTransform, -42)
+    if isVisible then
+        self.Title.GameObject:SetActive(true)
+        self.TopMark.GameObject:SetActive(true)
+        self.TopMarkInBattle.GameObject:SetActive(false)
+        SetRTPositionY(self.HeadInfo.RectTransform, -195)
+    else
+        self.Title.GameObject:SetActive(false)
+        self.TopMark.GameObject:SetActive(false)
+        SetRTPositionY(self.HeadInfo.RectTransform, -130)
+    end
+end
+
+function CardBattleMainPanelCtl:updateHeadInfoVisible()
+    self.HeadInfo.GameObject:SetActive(not NEED_HIDE_HEAD_INFO_BATTLE_TYPE[self.battleType])
+end
+
+function CardBattleMainPanelCtl:initListeners()
+    self:addListener(EventConstants.BATTLE_LINEUP_POWER_CHANGE, self.updateMyPower)
+    self:addListener(EventConstants.HERO_ON_HERO_DATA_CHANGED, self.updateMyPower)
+    self:addListener(EventConstants.HERO_ON_HERO_UPGRADE, self.updateMyPower)
+    self:addListener(EventConstants.BATTLE_ON_BATTLE_START, self.onBattleStart)
+    self:addListener(EventConstants.BATTLE_HIDE_TITLE_AND_LINEUP, self.hideTitleAndLineup)
+    self:addListener(BattleEvent.BATTLE_ON_RUNNING_START, self.onBattleRunningStart)
+    self:addListener(EventConstants.BATTLE_ON_BATTLE_RESTART, self.onBattleRestart)
+    self:addListener(EventConstants.BATTLE_GOTO_NEXT_STAGE, self.onGotoNextStage)
+    self:addListener(EventConstants.BATTLE_ON_LEAVE_BATTLE, self.onLeaveBattle)
+    self:addListener(E

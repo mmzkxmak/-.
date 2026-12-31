@@ -368,5 +368,23 @@
   "messages_defined": 1570,
   "events": 1745,
   "lifecycle_assets": 12
+ },
+ "evidence": {
+  "idioms": {
+   "getConfigMgr": 5,
+   "pg.load('configs')": 726,
+   "configs.<Table>": 3,
+   "Cfg.<Table>": 0,
+   "require('configs.x')": 5,
+   "ConfigManager name": 258,
+   "DatabaseCenter.<x>": 6723,
+   "ModuleControllerCenter": 15387,
+   "EventsCenter dispatch": 0,
+   ":dispatch(": 1454,
+   "dispatchEvent": 2,
+   "addEventListener": 0,
+   "handleNetMsg": 16,
+   "C2SName.<X>": 2132
+  }
  }
 }

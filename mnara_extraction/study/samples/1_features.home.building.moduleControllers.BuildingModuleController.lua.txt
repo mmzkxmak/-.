@@ -1,0 +1,130 @@
+-- asset: features.home.building.moduleControllers.BuildingModuleController
+-- ******************************************************************
+---@file BuildingModuleController.lua
+---@author YunZhuang
+---Date 2025/3/19 10:23
+---@Description:
+-- ******************************************************************
+local Base = require("core.framework.mvc.BaseModuleController")
+local FurnitureLoadScheduler = require("features.home.building.FurnitureLoadScheduler")
+
+---@class BuildingModuleController:BaseModuleController
+local BuildingModuleController = class("BuildingModuleController", Base)
+
+local BuildingConstants = require("features.home.building.BuildingConstants")
+local BuildingFactory = require("features.home.building.BuildingFactory")
+local CitizenConstants = require("features.home.citizen.CitizenConstants")
+
+local Screen = CS.UnityEngine.Screen
+local Screen_Center_Area_Params <const> = {left = 0.5, right = 0.5, top = 0.5, bootom = 0.4}
+local Vector3 = CS.UnityEngine.Vector3
+local PathWayNodesManager =  require("features.home.roles.manager.PathWayNodesManager")
+local HomeNavMeshManager = require("features.home.roles.manager.HomeNavMeshManager")
+local NPCFollowLayer = CS.UnityEngine.LayerMask.NameToLayer("NpcFollow")
+
+-- 通用协程等待辅助
+local function yieldSeconds(seconds)
+    coroutine.yield(function()
+        seconds = seconds - LoopManager.deltaTime()
+        return seconds <= 0
+    end)
+end
+
+
+function BuildingModuleController:onInit()
+    ---@type table<number, BuildingUnitBaseController>
+    self.buildingControllers = {}
+    self._loadingBuildingCo = nil
+    self._guideFindBubbleCo = nil
+    self._loadingFinishedQueue = {}
+    self.buildingControllerUids = {}
+    self._buildingBuoyantEnable = true
+    self._buildingBuoyantDirty = false
+    ---@type table<number, boolean> @新手引导需要隐藏的建筑ID
+    self._guideHiddenBuildingIds = {}
+    ---@type table<number, boolean> @新手引导需要隐藏所有家具的建筑ID
+    self._guideHiddenAllFurnitureBuildingIds = {}
+    ---@type table<number, table<number, boolean>> @新手引导需要隐藏的家具ID
+    self._guideHiddenFurnitureIds = {}
+    self._caches = {
+        lastRefreshSlgZoneIndex = nil,  --用于缓存上一次推送区域解锁解锁区块索引，如果推送信息一致，则不需要刷新SLG区域建筑
+    }
+
+    self:initBuildingAudioModelConst()
+
+    -- 延迟建造完成的建筑 { buildId = model }，等浮桥动画播完再创建
+    self._deferredCreateEndBuildings = {}
+    ---@type BuildingModuleController.LvUpFocusInfo|nil @因新手引导运行中而延后的建筑升级镜头定位信息，当前引导结束时执行
+    self._pendingFocusLvUp = nil
+    self:initHomeNavMeshManager()
+end
+
+function BuildingModuleController:getConfigMgr()
+    return DatabaseCenter.home:getBuildConfigMgr()
+end
+
+function BuildingModuleController:initHomeNavMeshManager()
+    local simulateUnitParent = CS.UnityEngine.GameObject.Find("NewHomeUnitRoot")
+    if isNil(simulateUnitParent) then
+        return
+    end
+    
+    HomeNavMeshManager:getInstance():init(simulateUnitParent)
+end
+
+--region 事件相关
+function BuildingModuleController:initListeners()
+    -- 数据解析
+    self:addListener(EventConstants.ON_BUILDING_DATA_LOADED, self.onLoadBuildingInfo)
+    self:addListener(EventConstants.ON_BUILDING_PUSH_DATA_CHANGED, self.onBuildDataChanged)
+    -- unit
+    --self:addListener(EventConstants.ON_SCENE_ENTER_HOME, self.onSceneEnterHome)
+    self:addListener(EventConstants.ON_SCENE_EXIT_HOME, self.onSceneExitHome)
+
+    self:addListener(EventConstants.ON_RESET_GAME, self.onResetGame)
+    self:addListener(EventConstants.ON_LOGIN_ENTER_LOADING_COMPLETED, self.onLoginCompleted)
+    -- 跨天
+    self:addListener(EventConstants.ON_GAME_DAY_CHANGED, self.onGameDayChanged)
+    -- 面板关闭统一处理：BVModelUpgradePanel(建筑升级表现派发) / EraUpgradePopPanel(光核升级队列行为结束)
+    self:addListener(EventConstants.PANEL_CLOSE_SUCCESS, self._onPanelClose)
+    -- 当前新手引导结束：执行因引导运行中而延后的建筑升级镜头定位
+    self:addListener(EventConstants.NOVICE_GUIDE_END_GUIDE, self.onNoviceGuideEnd)
+
+    self:addListener(EventConstants.CITIZEN_ON_DATA_GET, self.updateAppointInfo)
+    self:addListener(EventConstants.CITIZEN_ON_DATA_CHANGE, self.updateAppointInfo)
+    self:addListener(EventConstants.CITIZEN_ON_DATA_CHANGE, self._refreshSpaceBuildCondition)
+    -- 章节任务数据变化时，同步刷新空地建造表现（conditions_build_chapter 条件）
+    self:addListener(EventConstants.DATABASE_CHAPTER_TASK_ON_QUEST_GET_INFO, self._refreshSpaceBuildCondition)
+    self:addListener(EventConstants.DATABASE_CHAPTER_TASK_ON_QUEST_DATA_CHG, self._refreshSpaceBuildCondition)
+    self:addListener(EventConstants.DATABASE_CHAPTER_TASK_ON_QUEST_FINISH, self._refreshSpaceBuildCondition)
+    self:addListener(EventConstants.COLLECT_NOTE_READ_NOTE_SUCCESS, self.updateAppointInfo)
+    self:addListener(EventConstants.COLLECT_NOTE_WORLD_VIEW_INFO_PUSH, self.updateAppointInfo)
+
+    self:addListener(EventConstants.ZONE_GETINFO_UPDATE, self.onGetZoneInfo)
+    self:addListener(EventConstants.ZONE_LEVEL_INFO_PUSH, self.onZoneLevelInfoPush)
+
+    --购买队列的回调
+    self:addListener(EventConstants.DATABASE_HOME_ON_BUILDING_TRAIL_QUEUE, self.onBuildingTrailQueuePurchaseSuccess)
+
+    --引导指引建筑气泡
+    self:addListener(EventConstants.GUIDE_FIND_BUILDING_BUBBLE, self.guideFindBuildingBubble)
+
+    self:addListener(EventConstants.CITIZEN_ON_WAY_NODE_DATA_LOADED, self.onWayNodeDataLoaded)
+    -- Buff发生变化
+    self:addListener(EventConstants.BUFF_INFO_CHANGE, self.onBuffInfoChange)
+
+    --新手引导隐藏添加表现
+    self:addListener(EventConstants.NOVICE_GUIDE_SET_HIDE_ADD_BUILDING_EFF, self.onSetAddBuildingEff)
+    --新手引导设置显示建造建筑表现
+    self:addListener(EventConstants.NOVICE_GUIDE_RESET_HIDE_ADD_BUILDING_EFF, self.onResetAddBuildingEff)
+
+    --帮助气泡
+    self:addListener(EventConstants.DATABASE_LEAGUE_ON_LEAGUE_HELP_ADD_PUSH, self.onLeagueHelpAdd)
+    self:addListener(EventConstants.DATABASE_LEAGUE_ON_GET_LEAGUE_HELP_INFO, self.onGetLeagueHelpInfo)
+    
+    self:addListener(EventConstants.ON_BUILDING_PROGRESS_REMOVE, self.clearBuildingProgress)
+    
+    self:addListener(EventConstants.DATABASE_HOME_ON_BUILDING_UPGRADE, self.onBuildingUpgradeMsgCheck)
+    
+    -- 通知加载收藏品堆放点
+    self:addListener(Eve

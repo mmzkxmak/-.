@@ -1,0 +1,188 @@
+-- asset: features.home.building.models.SimBuildingModel
+local BuildingBaseModel = import(".BuildingBaseModel")
+--@SuperType BuildingBaseModel
+---@class SimBuildingModel:BuildingBaseModel
+local SimBuildingModel = class("SimBuildingModel", BuildingBaseModel)
+
+local BuildingConstants = require("features.home.building.BuildingConstants")
+
+---@param data
+---@param override? boolean @是否强制以服务器数据覆盖
+function SimBuildingModel:subUpdateData(data, override)
+    if data.furniture and self:updateFurnitureData(data.furniture, override) then
+        self._dirtyKeys[BuildingConstants.BuildingChgType.FurnitureChg] = true
+    end
+    self:initBuildingDurability()
+    self:clearFurnitureNormalDisplay()
+end
+
+function SimBuildingModel:subRelease()
+    self:clearFurnitureNormalDisplay()
+    if self.furnitureModelsMap ~= nil then
+        for k, v in pairs(self.furnitureModelsMap) do
+            if v then
+                v:release()
+            end
+        end
+        table.clear(self.furnitureModelsMap)
+    end
+    self.curDurability = nil
+end
+
+function SimBuildingModel:onRelease()
+    self.super.onRelease(self)
+end
+
+--region 重写方法
+function SimBuildingModel:getIsCurCanUpgrade()
+    --条件1：可升级
+    local isCanUpgrade1 = self:canUpgrade()
+    if not isCanUpgrade1 then
+        return isCanUpgrade1
+    end
+    --条件2：家具进度满足
+    local isCanUpgrade2, _, _ = self:getFurnitureProgress()
+    if not isCanUpgrade2 then
+        return isCanUpgrade2
+    end
+    --条件3：不满级
+    local isCanUpgrade3 = not self:isMaxLv()
+    if not isCanUpgrade3 then
+        return isCanUpgrade3
+    end
+    --条件4：不是升级过程中
+    local isCanUpgrade4 = not self:isUpgrading()
+    return isCanUpgrade4
+end
+--endregion
+
+--region 家具
+---@param datas
+---@param override? boolean @是否强制以服务器数据覆盖
+function SimBuildingModel:updateFurnitureData(datas, override)
+    if not self.furnitureModelsMap then
+        self.furnitureModelsMap = {}
+    end
+
+    local updateTb = {}
+    local appointFurCreate = false
+
+    for i,v in ipairs(datas) do
+        if v.fId then
+            updateTb[v.fId] = v
+        end
+    end
+
+    for i, v in pairs(updateTb) do
+        if self.furnitureModelsMap[v.fId]
+                and self.furnitureModelsMap[v.fId]:getIsAppoint()
+                and self.furnitureModelsMap[v.fId]:isPreview() then
+            --预览状态的可委任家具状态变更，意味着被建造
+            appointFurCreate = true
+        end
+        self:updateOrCreateFurnitureModel(v, override)
+    end
+
+    --已解锁但是未建造的家具，设置0级
+    local unLockedFids = self:getAllConfigUnLockFids()
+    for fid in pairs(unLockedFids) do
+        --服务器未下发该家具时按0级处理：
+        --override(重连全量)下会将乐观升级残留的等级校准回0，修复弱网下无法回退
+        --非override时updateData只增不减，对已建造家具无副作用
+        if not updateTb[fid] then
+            local makeDt = self:makePreviewFurnitureData(fid)
+            self:updateOrCreateFurnitureModel(makeDt, override)
+        end
+    end
+
+    --重连全量覆盖(override)时，剔除服务器数据与已解锁家具之外的残留model
+    if override then
+        for fid in pairs(self.furnitureModelsMap) do
+            if not updateTb[fid] and not unLockedFids[fid] then
+                self:removeFurnitureModelByUid(fid)
+            end
+        end
+    end
+
+    self:dispatch(EventConstants.ON_BUILDING_FURNITURE_UPDATE, self:getUid(), override)
+    if appointFurCreate then
+        self:dispatch(EventConstants.ON_BUILDING_APPOINT_FURNITURE_CREATE)
+    end
+end
+
+function SimBuildingModel:makePreviewFurnitureData(fid)
+    return {
+        fId = fid,
+        lv = 0,
+    }
+end
+
+---@param data
+---@param override? boolean @是否强制以服务器数据覆盖
+function SimBuildingModel:updateOrCreateFurnitureModel(data, override)
+    local fid = data.fId
+    local fModel = self.furnitureModelsMap[fid]
+    if fModel then
+        fModel:updateData(data, override)
+    else
+        local cfg = self.dataMgr:getFurnitureCfgByFid(fid)
+        if cfg then
+            local cls = require(BuildingConstants.FurnitureType2Models[BuildingConstants.FurnitureType.FurnitureType_Base])
+            local model = cls:get(self:getUid(), cfg)
+            if model then
+                model:updateData(data, override)
+                self.furnitureModelsMap[fid] = model
+            end
+        end
+    end
+end
+
+function SimBuildingModel:removeFurnitureModelByUid(fid)
+    if self.furnitureModelsMap[fid] then
+        self.furnitureModelsMap[fid]:release()
+        self.furnitureModelsMap[fid] = nil
+    end
+end
+
+--获取可建造/0级的床位或可升级至最大容量的床位信息
+function SimBuildingModel:getCurCanBuildBed()
+    local maxCapBadCfg = DatabaseCenter.home:getHomeFactorCfg("Resident_NoBed")
+    local maxCapBadLv = maxCapBadCfg and maxCapBadCfg.level or 4
+    for k, v in pairs(self.furnitureModelsMap) do
+        if v:getFurnitureType() == BuildingConstants.FurnitureType.FurnitureType_Bed then
+            --可建造
+            if v:isPreview() then
+                return self:getUid(), v:getFid()
+            end
+            --可升级至最大容量的判断
+            if v:getLevel() < maxCapBadLv and self:getLv() >= maxCapBadLv / 2 then
+                return self:getUid(), v:getFid()
+            end
+        end
+    end
+end
+
+--获取建筑对应的床位信息
+function SimBuildingModel:getCurrentUnlockedBeds()
+    local ret = {}
+    local furnitureBedLv = DatabaseCenter.home:getHomeFactorCfgValue("furniture_bed", 5)
+    for k, v in pairs(self.furnitureModelsMap) do
+        local furLevel = v:getLevel()
+        if v:getFurnitureType() == BuildingConstants.FurnitureType.FurnitureType_Bed and furLevel and furLevel > 0 then
+            ret[v:getFid()] = furLevel >= furnitureBedLv and 2 or 1
+        end
+    end
+    return ret
+end
+
+--当前建筑升级后能否获得更多居民容量
+function SimBuildingModel:getNextUpgradeCanGetMoreCitizenCapacity()
+    if self:isMaxLv() then
+        return false
+    end
+    
+    local curLvCfg = self:getCurLvUpgradeConfig()
+    local nextLvCfg = self:getNextLvUpgradeConfig()
+
+    if curLvCfg and curLvCfg.resident_limit and nextLvCfg and nextLvCfg.resident_limit then
+        return nextLvCfg.re

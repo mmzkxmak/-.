@@ -1,0 +1,144 @@
+-- asset: features.home.DatabaseHome
+
+local Database = require("core.database.Database")
+---@class DatabaseHome: Database
+local DatabaseHome = class("DatabaseHome", Database)
+local BuildingFactory = require("features.home.building.BuildingFactory")
+local BuildingConfigManager = require("features.home.building.BuildingConfigManager")
+local BuildingConstants = require("features.home.building.BuildingConstants")
+local LumenRefineHelper = require("features.home.building.LumenRefineHelper")
+local BridgeRoadsConfigManager = require("features.home.bridgeRoads.BridgeRoadsConfigManager")
+local ZoneConfigManager = require("features.home.zone.ZoneConfigManager")
+local CitizenConfigManager = require("features.home.citizen.CitizenConfigManager")
+local CitizenConstants = require("features.home.citizen.CitizenConstants")
+local CitizenModel = require("features.home.citizen.models.CitizenModel")
+local EventNotifyConstants = require("features.home.EventNotifyConstants")
+
+--region db生命周期
+function DatabaseHome:onInit()
+    self._networkHandleDatas = {
+        [S2CName.Building_BuildingInfoPush] = {
+            handler = self.onBuildInfoLoad,
+            event = EventConstants.DATABASE_HOME_ON_GET_BUILDING_INFO
+        },
+        [S2CName.Citizens_CitizenInfoPush] = {
+            handler = self.onCitizenDataLoad,
+            event = EventConstants.CITIZEN_ON_DATA_GET
+        },
+        [S2CName.Citizens_CitizenDeadPush] = {
+            handler = self.onCitizenDeadDataHandle,
+            event = EventConstants.CITIZEN_ON_DEAD_DATA_GET
+        },
+        [S2CName.Citizens_CitizenLimitCntPush] = {
+            handler = self.onCitizenMaxLimitInfoPush,
+            event = EventConstants.CITIZEN_ON_MAX_LIMIT_UPDATE
+        },
+        [S2CName.Citizens_CitizensDie] = {
+            event = EventConstants.CITIZEN_ON_CITIZEN_DEAD
+        },
+        [S2CName.Citizens_CitizensSick] = {
+            event = EventConstants.CITIZEN_ON_CITIZEN_SICK
+        },
+        [S2CName.Citizens_CitizenRecover] = {
+            event = EventConstants.CITIZEN_ON_CITIZEN_RECOVER
+        },
+        [S2CName.Citizens_CitizenCheckDeath] = {
+            event = EventConstants.CITIZEN_ON_CITIZEN_CHECK_CAN_DEAD
+        },
+        [S2CName.Citizens_CitizenRename] = {},
+        [S2CName.Citizens_CitizenSetPlaceHolderNum] = {
+            handler = self.onSetPlaceHolderNum,
+            event = EventConstants.CITIZEN_ON_CITIZEN_SET_PLACE_HOLDER
+        },
+        [S2CName.Citizens_CitizenSetPlaceHolderNum] = {
+            handler = self.onSetPlaceHolderNum,
+            event = EventConstants.CITIZEN_ON_CITIZEN_SET_PLACE_HOLDER
+        },
+        [S2CName.Building_BuildingCreate] = {
+            event = EventConstants.DATABASE_HOME_ON_BUILDING_CREATE,
+        },
+        [S2CName.Building_BuildingUpgradeByProps] = {
+            event = EventConstants.DATABASE_HOME_ON_BUILDING_UPGRADE_BY_PROPS,
+        },
+        [S2CName.Building_BuildingTrailQueue] = {
+            event = EventConstants.DATABASE_HOME_ON_BUILDING_TRAIL_QUEUE,
+        },
+        [S2CName.Building_BuildingUpgrade] = {
+            handler = self.buildingUpgradeReqHandle,
+            event = EventConstants.DATABASE_HOME_ON_BUILDING_UPGRADE,
+        },
+        [S2CName.Building_BuildingFurnitureUpgrade] = {
+            handler = self.furnitureUpgradeReqHandle,
+            event = EventConstants.DATABASE_HOME_ON_BUILDING_FURNITURE_UPGRADE,
+        },
+        [S2CName.Building_BuildingParamPush] = {
+            handler = self.onBuildingExtraParamPush,
+        },
+        [S2CName.Building_BuildingQueuePush] = {
+            handler = self.onBuildingQueuePush,
+            event = EventConstants.ON_BUILDING_WORKER_QUEUE_UPDATE,
+        },
+        [S2CName.SharkTide_SharkTideGetInfo] = {
+            event = EventConstants.DATABASE_HOME_SHARK_TIDE_ON_GET_INFO,
+        },
+        [S2CName.SharkTide_SharkTideStart] = {
+            event = EventConstants.DATABASE_HOME_SHARK_TIDE_ON_START,
+        },
+        [S2CName.SharkTide_ChallengeBossPush] = {
+            handler = self.onChallengeBossPush,
+            event = EventConstants.DATABASE_HOME_CHALLENGEBOSS_PUSH,
+        },
+        [S2CName.Building_BuildingFinishAnimate] = {},
+        [S2CName.SharkTide_SharkTideInfoPush] = {
+            event = EventConstants.DATABASE_HOME_SHARK_TIDE_ON_GET_INFO,
+        },
+        [S2CName.Building_BuildingFuelInfoPush] = {
+            handler = self.onBuildingFuelInfoPush,
+            event = EventConstants.ON_BUILDING_WASTE_INFO_PUSH,
+        },
+        [S2CName.Building_BuildingFlotageInfoPush] = {
+            handler = self.onBuildingFlotageInfoPush,
+            event = EventConstants.ON_BUILDING_FLOTAGE_INFO_PUSH,
+        },
+        [S2CName.Building_BuildingReduceTimePush] = {
+            handler = self.onBuildingReduceTimePush,
+        },
+        [S2CName.Reward_GetReward] = {
+            event = EventConstants.ON_BUILDING_WASTE_RECEIVED,
+        },
+    }
+
+    self._tailHandleData = {
+        buildChg = {
+            handler = self.onBuildChangeHandle,
+            event = EventConstants.DATABASE_HOME_ON_BUILDING_DATA_CHANGE
+        },
+        citizenChg = {
+            handler = self.onCitizenChg,
+            event = EventConstants.CITIZEN_ON_DATA_CHANGE
+        }
+    }
+
+    self:initConfigMgrs()
+    --桥梁本地数据初始化
+    self:initBridgeRoadDatas()
+
+
+    self:initDishData()
+end
+
+---检查建筑数据是否初始化完毕
+function DatabaseHome:isBuildingDataLoaded()
+    local state = self._isBuildingDataLoaded and true or false
+    return state
+end
+
+function DatabaseHome:initConfigMgrs()
+    ---@type BuildingConfigManager
+    self.buildConfigMgr = BuildingConfigManager:getInstance()
+    ---@type BridgeRoadsConfigManager
+    self.roadsConfigMgr = BridgeRoadsConfigManager:getInstance()
+    ---@type ZoneConfigManager
+    self.zoneConfigMgr = ZoneConfigManager:getInstance()
+    ---@type CitizenConfigManager
+    self.citizenConfigMgr = Citiz

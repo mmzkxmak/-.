@@ -1,0 +1,201 @@
+-- asset: features.home.building.BuildingConfigManager
+-- ******************************************************************
+---@file BuildingConfigManager.lua
+---@author YunZhuang
+---Date 2025/3/19 10:24
+---@Description:
+-- ******************************************************************
+---@class BuildingConfigManager
+local BuildingConfigManager = singleton("BuildingConfigManager")
+local BuildingConstants = require("features.home.building.BuildingConstants")
+
+function BuildingConfigManager:ctor(manager)
+    self.manager = manager
+
+    -- 升级前置建筑条件{id, lv}
+    self.upgradePreBuildConditionConfigs = {}
+
+    self.buildType2ConfigMaps = {}
+
+    -- 前置建筑id-影响建筑id
+    self.preBuildIdRecords = {}
+    -- 建筑解锁城堡等级{id, lv}
+    self.unlockLvCaches = {}
+    
+    -- 家具Type -> 家具Id列表
+    self.furnitureType2IdList = {}
+end
+
+--region config表
+---BuildingConfig
+function BuildingConfigManager:getAllBuildingConfigs()
+    return pg.loadConfig("BuildingConfig")
+end
+
+function BuildingConfigManager:getBuildingConfigById(id)
+    --todo:是否会存在反复读表导致的效率低?
+    local allConfigs = self:getAllBuildingConfigs()
+    local config = allConfigs[id]
+    if not config then
+        logInfo("[BuildingConfig]表不存在id = %s的配置", id)
+        return
+    end
+    return config
+end
+
+function BuildingConfigManager:getBuildIdToPositionIndex(posIndex)
+    if self.posIndexToBuildIds == nil then
+        self.posIndexToBuildIds = {}
+        local allConfigs = self:getAllBuildingConfigs()
+        for k, v in pairs(allConfigs) do
+            if v then
+                self.posIndexToBuildIds[v.position] = v.id
+            end
+        end
+    end
+    return self.posIndexToBuildIds[posIndex]
+end
+
+function BuildingConfigManager:getSimulateBuildCount()
+    if self.simulateBuildCount == nil then
+        local tolalCnt = 0
+        local allConfigs = self:getAllBuildingConfigs()
+        for k, v in pairs(allConfigs) do
+            if v and v.simulate == 1 then
+                tolalCnt = tolalCnt + 1
+            end
+        end
+        self.simulateBuildCount = tolalCnt
+    end
+    return self.simulateBuildCount
+end
+
+function BuildingConfigManager:getBuildPerspectiveCount()
+    if self.perspectiveBuildCount == nil then
+        local tolalCnt = 0
+        local allConfigs = self:getAllBuildingConfigs()
+        for k, v in pairs(allConfigs) do
+            if v and v.perspective == 1 then
+                tolalCnt = tolalCnt + 1
+            end
+        end
+        self.perspectiveBuildCount = tolalCnt
+    end
+    return self.perspectiveBuildCount
+end
+
+function BuildingConfigManager:getBuildConfigsByBuildType(buildType)
+    if self.buildType2ConfigMaps[buildType] == nil then
+        local maps = {}
+        local allConfigs = self:getAllBuildingConfigs()
+        for k, v in pairs(allConfigs) do
+            if v and v.building_type == buildType then
+                maps[v.id] = v
+            end
+        end
+        self.buildType2ConfigMaps[buildType] = maps
+    end
+    return self.buildType2ConfigMaps[buildType]
+end
+
+---BuildingBubble
+function BuildingConfigManager:getAllBuildingBubble()
+    return pg.loadConfig("BuildingBubble")
+end
+
+function BuildingConfigManager:getBubbleConfigById(id)
+    local allConfigs = self:getAllBuildingBubble()
+    local config = allConfigs[id]
+    if not config then
+        logInfo("[BuildingBubble]表不存在id = %s的配置", id)
+        return
+    end
+    return config
+end
+
+---BuildingUpgradeConfig
+function BuildingConfigManager:getAllBuildingUpgradeConfigs()
+    return pg.loadConfig("BuildingUpgradeConfig")
+end
+
+function BuildingConfigManager:getBuildingUpgradeConfigById(Uid)
+    local allConfigs = self:getAllBuildingUpgradeConfigs()
+    local config = allConfigs[Uid]
+    if not config then
+        logInfo("[BuildingUpgradeConfig]表不存在id = %s的配置", Uid)
+        return
+    end
+    return config
+end
+
+function BuildingConfigManager:getBuildingAllInfoByBuildingId(buildingId)
+    local cfg = self:getAllBuildingUpgradeConfigs()
+    return cfg[buildingId].items
+end
+
+function BuildingConfigManager:getBuildingUpgradeConfigByIdAndLv(id, lv)
+    local configs = self:getBuildingAllInfoByBuildingId(id)
+    if configs and table.count(configs) >= lv then
+        for _, v in ipairs(configs) do
+            if v.level == lv then
+                return v
+            end
+        end
+    end
+    return nil
+end
+
+
+---SecurityZone
+function BuildingConfigManager:getAllSecurityZoneConfigs()
+    return pg.loadConfig("SecurityZone")
+end
+
+---@field 获取基地光照范围
+---@param lv 基地level
+function BuildingConfigManager:getSecurityZoneConfigByLv(lv)
+    local allConfigs = self:getAllSecurityZoneConfigs()
+    local config = allConfigs[lv]
+    if not config then
+        logInfo("[SecurityZone]表不存在lv = %s的配置", lv)
+        return
+    end
+    return config
+end
+
+--家具
+function BuildingConfigManager:getAllFurnitureConfigs()
+    return pg.loadConfig("Furniture")
+end
+
+function BuildingConfigManager:getFurnitureConfigById(id)
+    local allConfigs = self:getAllFurnitureConfigs()
+    local config = allConfigs[id]
+    if not config then
+        logInfo("[FurnitureConfig]表不存在id = %s的配置", id)
+        return
+    end
+    return config
+end
+
+---获取配表中指定类型的所有家具Id
+---@param furnitureTypeId number 家具TypeId
+---@return number[] 家具Id列表
+function BuildingConfigManager:getFurnitureIdListByTypeId(furnitureTypeId)
+    if not furnitureTypeId then
+        return {}
+    end
+
+    if not self.furnitureType2IdList then
+        self.furnitureType2IdList = {}
+    end
+    
+    if not self.furnitureType2IdList[furnitureTypeId] then
+        local allConfigs = self:getAllFurnitureConfigs()
+        local furnitureIdList = {}
+        for furnitureId, cfgInfo in pairs(allConfigs) do
+            if cfgInfo.type_id == furnitureTypeId then
+                table.insert(furnitureIdList, furnitureId)
+            end
+        end
+        self.furnitureType2IdList[furnitureTypeId] = furnitureIdL

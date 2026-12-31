@@ -3,8 +3,9 @@
 - الملف: `base.apk/assets/bin/Data/Managed/Metadata/global-metadata.dat` (12,732,880 بايت)
 - SHA-256: `4218abf76f5b4b92a8334bd5678f2ff7af682eeebf5b2e53f163315d0a18d0be`
 - إصدار الميتاداتا: `0x0000001F`
-- جدول النصوص: إزاحة 0 · حجم 0 (not found)
-- المعرّفات: 0 — نطاقات: 0 · أنواع: 0 · دوال/حقول: 0 · أخرى: 0
+- جدول النصوص: إزاحة 1,240,448 · حجم 11,468,960 (header word 39 (ident 0.98, nul 0.056))
+- كلمات الترويسة الأولى: 256, 216736, 216992, 794280, 1011272, 1946340, 2957612, 7104, 2964716, 353080, 3317796, 3706020
+- المعرّفات: 1,728,367 — نطاقات: 1,101 · أنواع: 47,538 · دوال/حقول: 42,463 · أخرى: 1,637,265
 
 ## المكتبات الأصلية
 
@@ -25,6 +26,29 @@
 
 | النطاق | مرات |
 | --- | --- |
+| `UnityEngine.Timeline.IMarker.Initialize` | 1 |
+| `UnityEngine.Timeline.IMarker.get_time` | 1 |
+| `UnityEngine.Timeline.IMarker.set_time` | 1 |
+| `UnityEngine.Timeline.IMarker.get_parent` | 1 |
+| `UnityEngine.Timeline.IMarker.time` | 1 |
+| `UnityEngine.Timeline.IMarker.parent` | 1 |
+| `UnityEngine.UI` | 1 |
+| `UnityEngine.Rendering.Universal` | 1 |
+| `SoftMasking.ISoftMask.get_isAlive` | 1 |
+| `SoftMasking.ISoftMask.GetReplacement` | 1 |
+| `SoftMasking.ISoftMask.ReleaseReplacement` | 1 |
+| `SoftMasking.ISoftMask.UpdateTransformChildren` | 1 |
+| `SoftMasking.ISoftMask.isAlive` | 1 |
+| `SoftMasking.Extensions` | 1 |
+| `SoftMasking.Samples` | 1 |
+
+## مرشحو جدول النصوص
+
+| كلمة | إزاحة | حجم | نسبة المعرّفات | نسبة الأصفار | ينتهي بصفر |
+| --- | --- | --- | --- | --- | --- |
+| 39 | 1,240,448 | 11,468,960 | 0.98 | 0.056 | True |
+| 5 | 1,946,340 | 2,957,612 | 0.933 | 0.052 | True |
+| 4 | 1,011,272 | 1,946,340 | 0.93 | 0.067 | True |
 
 ## الحدود
 

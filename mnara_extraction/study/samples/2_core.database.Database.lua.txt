@@ -1,0 +1,211 @@
+-- asset: core.database.Database
+---@class NetWorkHandleData
+---@filed event string
+---@field handler function
+
+local EventListener = pg.load("event")
+
+---@class Database : EventListener
+---@field _networkHandleDatas table<string, NetWorkHandleData> 网络消息处理数据
+---@field _tailHandleData NetWorkHandleData 小尾巴处理数据
+---@field _isGetServerData boolean 是否已获取服务器内容
+---@field _pullProtos string[]? 可选：首次全量拉取请求协议列表(C2S名)；其对应 S2C 全部成功回包才补置 _isGetServerData，任一失败回包则清为 false
+---@field _pullRetryAfterTime number? 失败重拉冷却截止时间（os.time 秒）；首拉回包失败时武装，冷却期内 getData 不重发
+---@field _pullSucceeded table<string, boolean>? 本轮首拉已成功回包的协议集合(S2C名)；多协议须全部成功才置 _isGetServerData，防止部分失败被后续成功覆盖
+---@field _data table table作为实例的数据内容
+local Database = class("Database", EventListener)
+
+--首拉失败重拉冷却秒数：失败回包后该时长内 getData 不再重发，
+--防止"服务器持续回错误码 + 首拉事件监听回查"形成网络节奏的重发风暴（量级对齐 network.SendMsgTimeout）
+local PULL_RETRY_COOLDOWN = 10
+
+function Database:ctor(type)
+    self._type = type
+    self._data = {}
+    self._redPointCountNeedRefersh = true
+    self._redPointCount = 0
+    self:onInit()
+end
+
+function Database:handleNetMsg(protoName, rspData, reqData, code, extParams)
+    if not protoName then
+        logError("Database:handleNetMsg protoName is nil")
+        return
+    end
+    if not self._networkHandleDatas then
+        return
+    end
+
+    local handler = self._networkHandleDatas[protoName] and self._networkHandleDatas[protoName].handler
+    if handler then
+        handler(self, rspData, reqData, code, extParams)
+    end
+
+    local event = self._networkHandleDatas[protoName] and self._networkHandleDatas[protoName].event
+    if event then
+        self:dispatch(event, rspData, reqData, code, extParams)
+    end
+
+    --若收包是声明的"首次全量拉取"协议对应 S2C：按协议记录成功，全部成功才补置已加载；任一失败清为未加载，便于下次 getData 重拉
+    if self:_innerIsPullResp(protoName) then
+        if code == ClientEnum.MSG_CODE_SUCC then
+            --多协议共用加载标记：若只用单一布尔，先到的失败会被后到的成功覆盖成已加载，失败协议的数据将不再重拉
+            self._pullSucceeded = self._pullSucceeded or {}
+            self._pullSucceeded[protoName] = true
+            if self:_innerAllPullSucceeded() then
+            self._isGetServerData = true
+                self._pullRetryAfterTime = nil
+            end
+        else
+            self._isGetServerData = false
+            --武装失败重拉冷却：持续错误回包时压制"失败事件→监听回查→立即重发"的循环
+            self._pullRetryAfterTime = os.time() + PULL_RETRY_COOLDOWN
+        end
+    end
+end
+
+
+function Database:handleTail(fieldName, tailData)
+    if not self._tailHandleData then
+        return
+    end
+    local handlerData = self._tailHandleData[fieldName]
+    if not handlerData then
+        return
+    end
+    local handler = handlerData.handler
+    if handler then
+        handler(self, tailData)
+    end
+
+    local event = handlerData.event
+    if event then
+        self:dispatch(event, tailData)
+    end
+end
+
+--外部获取数据的统一接口
+---@public
+function Database:getData()
+    if not self._isGetServerData then
+        --失败重拉冷却期内不重发（防持续错误码下的重发风暴）；冷却过期后由本次访问自然重试
+        if self._pullRetryAfterTime and os.time() < self._pullRetryAfterTime then
+            return self._data
+        end
+        self._isGetServerData = true
+        --新一轮首拉：清空按协议成功记录，避免上一轮残留参与"全部成功"判定
+        self._pullSucceeded = {}
+        self:getServerData()
+        --声明了首拉协议的数仓：发送窗口不可用（断线中断窗口/连接未建立）时请求已被静默丢弃且无任何回调，
+        --回退懒加载标记待下次访问重发，避免首拉丢失后数仓永久卡空（需重登才恢复）
+        if self._pullProtos and Network:getInstance():isSendBlocked() then
+            self._isGetServerData = false
+    end
+    end
+    return self._data
+end
+
+function Database:destroy()
+    self._isGetServerData = false
+    self._pullSucceeded = nil
+    self:onDestroy()
+    rawset(DatabaseCenter, self._type, nil)
+end
+
+function Database:reset()
+    --table作为实例的数据需要将数据全部初始化
+    self._data = {}
+    self._isGetServerData = false
+    self._pullRetryAfterTime = nil
+    self._pullSucceeded = nil
+end
+
+--仅重置是否需要重新获取模块全量数据
+function Database:resetGetServerData()
+    self._isGetServerData = false
+    self._pullRetryAfterTime = nil
+    self._pullSucceeded = nil
+end
+
+--region 首次全量拉取回包辅助
+
+---根据子类声明的首拉请求协议列表(C2S)，通过 NetDefination 推导对应回包协议(S2C)并缓存为 map
+---@return table<string, boolean> 回包协议名 -> 标记(true)
+function Database:_innerPullRespMap()
+    if self._pullRespMap ~= nil then
+        return self._pullRespMap
+    end
+
+    local result = {}
+    for _, c2sProto in ipairs(self._pullProtos or {}) do
+        local cmdId = NetDefination and NetDefination.C2S[c2sProto]
+        local respProto = cmdId and NetDefination.S2C[cmdId]
+        if respProto then
+            result[respProto] = true
+        else
+            logError("Database:%s 声明的首拉协议 %s 未在 NetDefination 中找到", tostring(self._type), tostring(c2sProto))
+        end
+    end
+    self._pullRespMap = result
+
+    return result
+end
+
+---当前收包是否为声明的首拉协议对应回包
+---@param protoName string
+---@return boolean
+function Database:_innerIsPullResp(protoName)
+    if not protoName or not self._pullProtos then
+        return false
+    end
+
+    local respMap = self:_innerPullRespMap()
+    return respMap[protoName] == true
+end
+
+---声明的首拉协议对应回包是否已全部成功（本轮内）
+---@return boolean
+function Database:_innerAllPullSucceeded()
+    for respProto in pairs(self:_innerPullRespMap()) do
+        if not (self._pullSucceeded and self._pullSucceeded[respProto]) then
+            return false
+        end
+    end
+    return true
+end
+
+--endregion
+
+--region virtuals
+
+---获取服务器数据
+function Database:getServerData()
+end
+
+---子类初始化时调用
+function Database:onInit()
+
+end
+
+---游戏重启时候调用
+function Database:onResetGame()
+
+end
+
+function Database:onReconnect()
+
+end
+
+---子类销毁化时调用
+function Database:onDestroy()
+end
+
+--endregion
+
+--获取该数仓模块的红点数据
+---@return number
+function Database:getRedPointCount()
+    return 0
+end
+
+return Database

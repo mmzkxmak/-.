@@ -1,0 +1,222 @@
+-- asset: features.home.building.models.BuildingBaseModel
+-- ******************************************************************
+---@file BuildingBaseModel.lua
+---@author YunZhuang
+---Date 2025/2/14 14:35
+---@Description:建筑的基础数据model
+-- ******************************************************************
+local _Event = pg.load("event")
+---@class BuildingBaseModel
+local BuildingBaseModel = class("BuildingBaseModel", _Event, ObjectPool)
+local BuildingConstants = require("features.home.building.BuildingConstants")
+
+function BuildingBaseModel:ctor()
+    self._dirtyKeys = {}
+end
+
+function BuildingBaseModel:onSpawn(dataMgr, config)
+    ---@type DatabaseHome
+    self.dataMgr = dataMgr
+    self.config = config
+end
+
+function BuildingBaseModel:onRelease()
+    self:subRelease()
+    self:clearCurBuildingTheme()
+    self.uid = nil
+    self.lv = nil
+    self.config = nil
+    self.upgradeConfig = nil
+    self.buildEndTime = nil
+    self.nameOffset = nil
+    self.bubbleOffset = nil
+    self.lvSignOffset = nil
+    self.visitor = nil
+    self._waitForUpgradeMsg = nil
+    self.coreId = nil
+    self.maxLv = nil
+    self.maxLvWithoutCore = nil
+end
+
+function BuildingBaseModel:subRelease()
+end
+
+---@param data
+---@param override? boolean @是否强制以服务器数据覆盖
+function BuildingBaseModel:updateData(data, override)
+    table.clear(self._dirtyKeys)
+
+    self.uid = data.buildId
+    if override or (self.lv or 0) < data.lv then
+        if self.lv ~= data.lv then
+            local isUpgrade = (self.lv or 0) < data.lv
+            self.lv = data.lv
+            self:updateUpgradeCfg()
+            if isUpgrade then
+                self._dirtyKeys[BuildingConstants.BuildingChgType.LvChg] = true
+            end
+        end
+    end
+
+    self:subUpdateData(data, override)
+    self._waitForUpgradeMsg = nil
+    self:clearCurBuildingTheme()
+
+    return self._dirtyKeys
+end
+
+---@param data
+---@param override? boolean @是否强制以服务器数据覆盖
+function BuildingBaseModel:subUpdateData(data, override)
+end
+
+
+--region upgradeInfo 升级
+function BuildingBaseModel:updateUpgradeCfg()
+    self.upgradeConfig = self.dataMgr:getBuildingUpgradeConfigByIdAndLv(self:getUid(), self:getLv())
+end
+
+--todo:修复家园的UpgradeModel
+function BuildingBaseModel:getUpgradeQueue()
+    return self.upgradeModel
+end
+
+function BuildingBaseModel:getBuildCostCnt()
+    return self.config.build_cost
+end
+function BuildingBaseModel:getInitUpgradeTime()
+    local upgradeConfig = self:getNextLvUpgradeConfig()
+    local baseTime = upgradeConfig and upgradeConfig.build_time or 0
+    return baseTime
+end
+
+function BuildingBaseModel:getOriginalTime()
+    local timeValue = self:getInitUpgradeTime()
+    return time.numberFormatFull(timeValue)
+end
+
+function BuildingBaseModel:isUpgrading()
+    local queueModel = DatabaseCenter.home:getWorkingQueueOfBuilding(self:getUid())
+    return queueModel and queueModel:isBusying()
+end
+
+function BuildingBaseModel:isBuilded()
+    return self.lv > 0
+end
+
+function BuildingBaseModel:isBusying()
+    return self:isUpgrading()
+end
+--@endregion
+
+--region 数据获取
+--远端数据部分
+--获取UID
+function BuildingBaseModel:getUid()
+    return self.uid
+end
+
+function BuildingBaseModel:getId()
+    return self.uid
+end
+
+--获取当前等级
+function BuildingBaseModel:getLv()
+    return self.lv
+end
+
+function BuildingBaseModel:getCoreLv(lv)
+    local lv = lv or self.lv
+    return DatabaseCenter.home:getCoreLvByLv(lv, self:getMaxLvWithoutCore())
+end
+
+--设置当前等级
+function BuildingBaseModel:setLevel(level)
+    self.lv = level
+end
+
+--是否为最大等级
+function BuildingBaseModel:isMaxLv()
+    return self.lv == self:getMaxLv()
+end
+
+function BuildingBaseModel:isCoreLv()
+    return self.lv >= self:getMaxLvWithoutCore()
+end
+
+--本地数据获取
+function BuildingBaseModel:getConfig()
+    return self.config
+end
+
+function BuildingBaseModel:getMaxLv()
+    local upgradeCfgs = self.dataMgr:getBuildingAllLvBuffByUId(self:getUid())
+    local coreId = DatabaseCenter.personal:getCoreId()
+    if not self.coreId or self.coreId ~= coreId then
+        self.coreId = coreId
+        for i = #upgradeCfgs, 1, -1 do
+            if upgradeCfgs[i].lumen_stage <= coreId then
+                self.maxLv = upgradeCfgs[i].level
+                break
+            end
+        end
+    end
+    return self.maxLv
+end
+
+function BuildingBaseModel:getMaxLvWithoutCore()
+    if self.maxLvWithoutCore then
+        return self.maxLvWithoutCore
+    end
+    local upgradeCfgs = self.dataMgr:getBuildingAllLvBuffByUId(self:getUid())
+    for i = #upgradeCfgs, 1, -1 do
+        if upgradeCfgs[i].lumen_stage == 0 then
+            self.maxLvWithoutCore = upgradeCfgs[i].level
+            break
+        end
+    end
+    return self.maxLvWithoutCore
+end
+
+---获取当前展示名称或描述对应的模型档位
+---@param previewLv number|nil 预演建筑等级，不传时使用当前实际等级
+---@return table|nil
+function BuildingBaseModel:_getDisplayModelCfg(previewLv)
+    local selfLv = previewLv
+    if selfLv == nil then
+        selfLv = self:getLv() or 0
+    end
+
+    local mainCastleLv = DatabaseCenter.home:getBaseLv()
+    return self.dataMgr:getBuildConfigMgr():getBuildingModelItemByLevel(self:getUid(), selfLv, mainCastleLv)
+end
+
+---获取建筑展示名称的多语言 key
+---@param previewLv number|nil 预演建筑等级，不传时使用当前实际等级
+---@return number|nil
+function BuildingBaseModel:getNameKey(previewLv)
+    local cfg = self:_getDisplayModelCfg(previewLv)
+    return cfg and cfg.name
+end
+
+---获取建筑展示名称
+---@param previewLv number|nil 预演建筑等级，不传时使用当前实际等级
+---@return string|nil
+function BuildingBaseModel:getName(previewLv)
+    local key = self:getNameKey(previewLv)
+    return pg.getLocalizeString(key)
+end
+
+function BuildingBaseModel:getLvText(lv)
+    return pg.getLocalizeString(L10NEnums.Common_word52, lv)
+end
+
+function BuildingBaseModel:getCurUpgradeConfig()
+    if not self.upgradeConfig then
+        self:updateUpgradeCfg()
+    end
+    return self.upgradeConfig
+end
+
+function BuildingBaseModel:getLvConfigByLv(lv)
+    local cfg = self.dataMgr:getBuildConfi

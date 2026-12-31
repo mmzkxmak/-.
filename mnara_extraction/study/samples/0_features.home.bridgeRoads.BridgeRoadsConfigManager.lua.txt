@@ -1,0 +1,65 @@
+-- asset: features.home.bridgeRoads.BridgeRoadsConfigManager
+---@class BridgeRoadsConfigManager
+local BridgeRoadsConfigManager = singleton("BridgeRoadsConfigManager")
+local BridgeRoadsConstants = require("features.home.bridgeRoads.BridgeRoadsConstants")
+
+function BridgeRoadsConfigManager:ctor()
+
+    self.posIndexToConfigMap = {}
+    self.allUnCreatedBridges = nil
+end
+function BridgeRoadsConfigManager:getAllConfigs()
+    return pg.loadConfig("BridgeRoadsConfigNew")
+end
+
+function BridgeRoadsConfigManager:getRoadsByBuildingModel(posIndex)
+    if self.posIndexToConfigMap[posIndex] == nil then
+        local configList = {}
+        local allConfigs = self:getAllConfigs()
+        for k, v in ipairs(allConfigs) do
+
+            if v.type == BridgeRoadsConstants.BridgeRoadsType.Foundation then
+                if v.foundationValue == posIndex then
+                    table.insert(configList, v)
+                end
+            else
+                if v.buildPosIndexs and table.count(v.buildPosIndexs) > 0 then
+                    if table.indexof(v.buildPosIndexs, posIndex) then
+                        table.insert(configList, v)
+                    end
+                end
+            end
+        end
+        self.posIndexToConfigMap[posIndex] = configList
+    end
+
+    return self.posIndexToConfigMap[posIndex]
+end
+
+function BridgeRoadsConfigManager:getAllUnCreatedBridges()
+    if self.allUnCreatedBridges == nil then 
+        self.allUnCreatedBridges = {}
+        local allConfigs = self:getAllConfigs()
+        for k, v in ipairs(allConfigs) do
+            if v.beforeBridge and not string.isNilOrEmpty(v.beforeBridge) then 
+                table.insert(self.allUnCreatedBridges, v)
+            end
+        end
+    end
+    return self.allUnCreatedBridges
+end
+
+
+function BridgeRoadsConfigManager:getConfigById(id)
+      --todo:是否会存在反复读表导致的效率低?
+    local allConfigs = self:getAllConfigs()
+    local config = allConfigs[id]
+    if not config then
+        logErrorF("[BridgeRoadsConfig]表不存在id = %s的配置", id)
+        return
+    end
+    return config
+end
+
+
+return BridgeRoadsConfigManager

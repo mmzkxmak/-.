@@ -1,0 +1,171 @@
+-- asset: features.home.building.models.BuildingBubbleModel
+-- ******************************************************************
+---@file BuildingBubbleModel.lua
+---@author YunZhuang
+---Date 2025/5/9 17:04
+---@Description:专用于建筑气泡的数据组装器
+-- ******************************************************************
+---@class BuildingBubbleModel
+local BuildingBubbleModel = singleton("BuildingBubbleModel")
+
+--region 数据组装
+---@param buildingUid number
+function BuildingBubbleModel:getBubbleParamsByBuildingUid(buildingUid)
+    if not buildingUid then
+        return
+    end
+
+    --在这里要先尝试去真正的数仓获取数据
+    local bubbleInfos = self:getBubbleInfoFromModules(buildingUid)
+
+    if not bubbleInfos or #bubbleInfos == 0 then
+        return
+    end
+
+    local showBubbleInfo = bubbleInfos[1]
+    return showBubbleInfo
+end
+--endregion
+
+--region 从数仓获取气泡数据
+---根据建筑id获取气泡类型
+function BuildingBubbleModel:getBubbleInfoFromModules(buildingUid)
+    local cfgMgr = ModuleControllerCenter.BuildingModuleController:getConfigMgr()
+
+    local buildingCfg = cfgMgr:getBuildingConfigById(buildingUid)
+    local buildingBubbleIds = buildingCfg.bubble_type
+
+    local infoList = {}
+    for _, v in ipairs(buildingBubbleIds) do
+        local info = self:getBubbleInfoByBuildingIdAndBubbleType(buildingUid, v)
+        if info then
+            if not info.bubbleInfo.text or info.bubbleInfo.text == string.EMPTY then
+                if info.bubbleInfo.textKey and info.bubbleInfo.textKey ~= 0 then
+                    info.bubbleInfo.text = pg.getLocalizeString(info.bubbleInfo.textKey)
+                end
+            end
+            table.insert(infoList, info)
+        end
+    end
+
+    table.sort(infoList,function(a, b)
+        return a.updateInfo.bubbleSortIndex < b.updateInfo.bubbleSortIndex
+    end)
+
+    return infoList
+end
+
+--从气泡类型转到各个数仓获取气泡的数据
+---@return {updateInfo:{bubbleType,bubbleSortIndex,needUpdate}, bubbleInfo:{iconBgPath,iconPath,iconParam,text,textKey}}
+function BuildingBubbleModel:getBubbleInfoByBuildingIdAndBubbleType(buildingUid, bubbleType)
+    --返回的数据分为两部分，1.建筑使用，是否要对气泡进行更新;2.气泡的内容 || 以及目标数仓是否已经初始化
+    ---@field data {updateInfo{bubbleSortIndex,needUpdate}, bubbleInfo}
+
+    --todo:这里由于配置与enum暂不匹配，故使用这种写法
+    local bubbleCfg = ModuleControllerCenter.BuildingModuleController:getConfigMgr():getBubbleConfigById(bubbleType)
+    local data = {
+        updateInfo = {
+            buildingUid = buildingUid,
+            bubbleType = bubbleCfg.id,
+            bubbleSortIndex = bubbleCfg.sort,
+            needUpdate = false,
+        },
+        bubbleInfo = {
+            iconBgPath = bubbleCfg.bubble,
+            iconPath = bubbleCfg.icon,
+            iconParam = {
+                setNative = true,
+            },
+            -- 这里实际会使用的是text
+            text = string.EMPTY,
+            -- 如果text是empty，会进行key->text的转换
+            -- 如果预先设置了text，则key不起效果
+            textKey = bubbleCfg.desc,
+        },
+    }
+    if bubbleType == ClientEnum.BuildingBubbleType.appoint then
+        if DatabaseCenter.home:getBuildingCanAppoint(buildingUid) then
+            data.bubbleInfo.iconParam = {
+                setNative = false,
+                sizeX = 39,
+                sizeY = 53,
+            }
+            return data
+        else
+            return
+        end
+    end
+
+    if bubbleType == ClientEnum.BuildingBubbleType.hook then
+        local homeLevelModelCenter = ModuleControllerCenter.HomeLevelController:getHomeLevelModelCenter()
+        local dataBaseInited = DatabaseCenter.zone:getData()
+        if dataBaseInited then
+            return homeLevelModelCenter:updateHomeLevelBubbleInfo(data)
+        else
+            --等待ZoneInfo初始化
+            DatabaseCenter.zone:getData()
+            return
+        end
+    end
+
+    if bubbleType == ClientEnum.BuildingBubbleType.arena then
+        if ModuleControllerCenter.ArenaController:isHasArenaRemain()  then
+            --data.bubbleInfo.textKey = L10NEnums.Common_dec14
+            return data
+        else
+            return
+        end
+    end
+
+    if bubbleType == ClientEnum.BuildingBubbleType.Drone then
+        if ModuleControllerCenter.DroneController:isCanCostUp() then
+            return data 
+        else
+            return
+        end
+    end
+
+    --黑市：只判断黑市自身（远航商店已拆分为独立气泡类型 WanderStore）
+    --同一建筑同时只会显示 sort 最小的一条气泡，两者优先级由 BuildingBubble.sort 配置决定
+    if bubbleType == ClientEnum.BuildingBubbleType.blackMarket then
+        if ModuleControllerCenter.StoreController:hasFreeStoreItem(ClientEnum.StoreItemTab.BlackMarket) > 0 then
+            return data
+        end
+        return
+    end
+
+    --远航商店（原神秘商店）：有免费刷新次数或有免费商品时显示
+    if bubbleType == ClientEnum.BuildingBubbleType.WanderStore then
+        local storeCtrl = ModuleControllerCenter.StoreController
+        local storeId = ClientEnum.StoreItemTab.Mysterious
+        if storeCtrl:hasStoreFreeRefreshRedPoint(storeId) > 0
+        or storeCtrl:hasFreeStoreItem(storeId) > 0 then
+            --不按图片原生尺寸撑开，保持预制体 Icon 节点的尺寸
+            data.bubbleInfo.iconParam = {
+                setNative = false,
+            }
+            return data
+        end
+        return
+    end
+
+
+    if bubbleType == ClientEnum.BuildingBubbleType.privilegeStore then
+        if ModuleControllerCenter.StoreController:hasFreeStoreItem(ClientEnum.StoreItemTab.VIP) > 0 then
+            return data
+        else
+            return
+        end
+    end
+
+    if bubbleType == ClientEnum.BuildingBubbleType.TechHelp then
+        local queueModel = ModuleControllerCenter.TechController:getTechQueueCanHelpModel(true)
+        if queueModel then
+            data.type = queueModel:getHelpType()
+            data.param1, data.param2 = queueModel:getHelpParam()
+            return data
+        end
+    end
+    if bubbleType == ClientEnum.BuildingBubbleType.TachCanTech then
+        local queueModel = DatabaseCenter.home:getWorkingQueueOfBuilding(buildingUid)
+        if queueModel and queueModel:isBusying() the

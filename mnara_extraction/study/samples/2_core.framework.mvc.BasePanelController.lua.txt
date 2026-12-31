@@ -1,0 +1,167 @@
+-- asset: core.framework.mvc.BasePanelController
+local BaseController = require("core.framework.mvc.BaseController")
+local IGuideSupport = require("core.framework.mvc.IGuideSupport")
+---面板控制器
+---@class BasePanelController : BaseController
+---@field _paneltype PanelType 界面类型
+---@field _address string 资源地址
+---@field isFirstOpen boolean 是否第一次打开
+local BasePanelController = class("BasePanelController", BaseController, IGuideSupport)
+local UIMaskType = CS.LB.UISystem.UIMaskType
+
+function BasePanelController:ctor(...)
+    self:initEventHandle()
+    self.windowState = PanelState.PanelState_LOADING
+    --是否第一次开启，在onload执行完后置为false
+    self.isFirstOpen = true
+end
+
+function BasePanelController:onLoaded(gameObject, data, canvasType, tOpenParam, tWindowParam)
+    if self.windowState == PanelState.PanelState_NEEDCLOSE then
+        --界面处于需要关闭状态，则将界面关闭
+        self.windowState = PanelState.PanelState_CLOSED
+        -- 清理资源加载
+        if self._panelHandle then
+            self._panelHandle:Recycle()
+            self._panelHandle = nil
+        end
+        ---closeView
+        local uiView =  gameObject:GetComponent(typeof(CS.LB.UISystem.UIView))
+        if uiView and not LuaHelper.IsNull(uiView) then
+            uiView:Close()
+        end
+        --发送界面关闭成功事件
+        xpcall(function() self:dispatch(EventConstants.PANEL_CLOSE_SUCCESS, {
+            panelname = self._panelname
+        }) end, __G__TRACKBACK__)
+        if tWindowParam and tWindowParam.onOpenFailed then
+            xpcall(tWindowParam.onOpenFailed, __G__TRACKBACK__)
+        end
+        return
+    end
+    ---@type CS.LB.UISystem.UIView
+    self.uiView =  gameObject:GetComponent(typeof(CS.LB.UISystem.UIView));
+    ---@type CS.LB.UISystem.UIPanel
+    self.uiPanel = gameObject:GetComponent(typeof(CS.LB.UISystem.UIPanel));
+
+    local isBlur = self.uiPanel and self.uiPanel.Transparent and self.uiPanel.MaskType == UIMaskType.Blur
+    if not isBlur and self.uiView and not LuaHelper.IsNull(self.uiView) then
+        self.uiView:Open()
+    elseif isBlur and self.uiView and not LuaHelper.IsNull(self.uiView) then
+        --超时处理
+        self.OpenViewTimeOut = LoopManager.addTimeDelay(function()
+            self:cancelTimeOut(true)
+        end,1.2)
+    end
+
+    ModuleControllerCenter.WindowsController:onLoadPanel(canvasType, data, self, tWindowParam)
+    self.windowState = PanelState.PanelState_OPENED
+    self._gameObject = gameObject
+    self._openParams = tOpenParam
+    self._panelname = data.panelname
+    self._notCloseByESC = data.notCloseByESC
+    self._removeListenerOnHide = not data.dontRemoveListenerOnHide
+    self._canvasType = canvasType
+    xpcall(function() 
+        self:bind(gameObject)
+        if self.Root and self.Root.Canvas then
+            self.Root.Canvas.enabled = true
+        end
+    end, __G__TRACKBACK__) -- 绑定注入节点 （自动生成）
+    self:initListeners()
+
+    IGuideSupport.onLoaded(self, self._panelname)
+    xpcall(function() self:onInit(tOpenParam) end, __G__TRACKBACK__)
+    xpcall(function() self:onOpen(tOpenParam) end, __G__TRACKBACK__)
+    --完成界面开启日志(debug模式下全打印)
+    if self:getPanelType() ~= PanelType.PanelType_Widget and self:getCanvasType() ~= CanvasType.Follow then
+        log("onLoaded %s!", self._panelname)
+    else
+        if self._panelname then
+            log("onLoaded " .. tostring(self._panelname) .. " !")
+        end
+    end
+    if self:getPanelType() ~= PanelType.PanelType_Widget then
+        xpcall(function() self:dispatch(EventConstants.PANEL_OPEN_SUCCESS, {
+            panelname = self._panelname,
+            tOpenParam = tOpenParam,
+        }) end, __G__TRACKBACK__)
+    end
+    self.isFirstOpen = false
+    if tWindowParam and tWindowParam["callback"] then
+        tWindowParam["callback"](self)
+    end
+end
+
+function BasePanelController:setPanelHandle(handle)
+    self._panelHandle = handle
+    if PanelState.PanelState_CLOSED == self.windowState then
+        --如果在设置handle的时候界面已经关闭，旧删除handle
+        if self._panelHandle then
+            self._panelHandle:Recycle()
+            self._panelHandle = nil
+        end
+    end
+end
+
+function BasePanelController:getPanelType()
+    return self._paneltype or PanelType.PanelType_FullPanel
+end
+
+function BasePanelController:getPanelName()
+    return self._panelname
+end
+
+function BasePanelController:getCanvasType()
+    return self._canvasType
+end
+
+function BasePanelController:getPanelGameObject()
+    return self._gameObject
+end
+
+function BasePanelController:getNotCloseByESC()
+    return self._notCloseByESC
+end
+
+---@param onOpenFailed fun()|nil 遮罩无法打开时的回调
+function BasePanelController:createPanelMask(onOpenFailed)
+    --创建一下mask遮罩
+    if  self.uiPanel then
+        --panel关闭掉了就不执行了
+        if self.windowState == PanelState.PanelState_CLOSED then
+            return
+        end
+        local panelType = nil
+
+        --底部透明勾选上才判断mask的创建
+        if self.uiPanel.Transparent then
+            if self.uiPanel.MaskType == UIMaskType.Transparency   then
+                panelType = PanelConst.Mask
+            elseif self.uiPanel.MaskType == UIMaskType.Blur then
+                panelType = PanelConst.BlurMask
+            elseif   self.uiPanel.MaskType == UIMaskType.Default then
+                panelType = PanelConst.DefaultMask
+            end
+        end
+        if panelType then
+            local param = {closeFunc = self.maskclose,panelCtrl = self}
+            local maskCtrl = OpenPanel(panelType,param, {
+                parent =  self._gameObject.transform,
+                parentPanelName = self:getParentName(),
+                onOpenFailed = onOpenFailed,
+            })
+            if self.windowState ~= PanelState.PanelState_CLOSED then
+                self.maskCtrl = maskCtrl
+                if not maskCtrl and onOpenFailed then
+                    onOpenFailed()
+                end
+            end
+        end
+    end
+end
+
+function BasePanelController:maskclose()
+    self:close()
+end
+

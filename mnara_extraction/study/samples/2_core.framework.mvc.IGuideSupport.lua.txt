@@ -1,0 +1,24 @@
+-- asset: core.framework.mvc.IGuideSupport
+local IGuideSupport = class("IGuideSupport")
+
+function IGuideSupport:onLoaded(panelName)
+    Event.dispatch(EventConstants.GUIDE_ON_PANEL_OPENED, panelName)
+end
+
+function IGuideSupport:searchGuideBtn(btnName)
+    if not self.uiExpansion then
+        return
+    end
+
+    return self.uiExpansion:FindTransformByAlias(btnName)
+end
+
+function IGuideSupport:setGuideIndex(index)
+    self.guideIndex = index
+end
+
+function IGuideSupport:getGuideIndex()
+    return self.guideIndex
+end
+
+return IGuideSupport

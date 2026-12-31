@@ -1,0 +1,153 @@
+-- asset: core.net.network
+---@class Network
+---@field getInstance fun():Network
+local Network = singleton("Network")
+pg.exports.Network = Network
+pg.exports.gProtobuf = require("core.Protobuf.Protobuf"):getInstance()
+
+local NetHandler = CS.LB.NetHandler.Instance
+
+local EVENT_NET_CONNECTING = NetEventConstants.NET_CONNECTING
+local EVENT_NET_CONNECTED = NetEventConstants.NET_CONNECTED
+local EVENT_NET_DISCONNECTED = NetEventConstants.NET_DISCONNECTED
+local EVENT_NET_RECONNECT_FAILED = NetEventConstants.NET_RECONNECT_FAILED
+
+local SEND_PBNAME_FMT = "<color=#FCF60A>%s</color>"
+local COMMON_ERROR_KEY = "Errors_dec13"
+
+local CODE_SUCC = 0
+---客户端哨兵错误码：断线导致在途请求被丢弃时统一回此码（服务端不会返回）
+local CODE_NET_INTERRUPTED = -1
+local LoginCmdId = 1102
+--断线flush时跳过派发哨兵码的协议（cmdId为key）：
+--登录(1102 Auth.LoginC2S)/鉴权(1101 Auth.RSCmdAuthC2S)由重连重登流程自行驱动，
+--假回调会与重连后的重新鉴权双驱动，污染鉴权状态机；须与 ReconnectAllowProtos 的放行范围对齐
+local InterruptFlushSkipCmdIds <const> = {
+    [1101] = true,
+    [1102] = true,
+}
+local SendMsgTimeout <const> = 10
+--断线重连窗口内仍放行的协议（key为C2SName的值，即proto全名字符串）:
+--登录/鉴权流程由重连重登逻辑自行驱动，不能拦截
+local ReconnectAllowProtos <const> = {
+    ["Auth.RSCmdAuthC2S"] = true,
+    ["Auth.LoginC2S"] = true,
+}
+
+local needWaiting = true
+
+function Network:ctor()
+    self:init()
+end
+
+function Network:init()
+    self.isReConnect = false
+    self.clientSerial = 0
+    self.requestMap = {}
+    self.m_tMsgThreshold = {}
+    self.m_tSendMsgTimeList = {}
+    ---@type boolean 是否处于断线中断派发/重连窗口（业务回调收到-1后同步重发会形成发送风暴，需拦截）
+    self.m_bNetInterrupting = false
+    ---@type boolean 强制Token验证
+    self.forceReAuth = false;
+
+    --设置每帧最多处理6条服务器发送过来的消息
+    NetHandler:SetFramePacketProcessCount(6)
+    NetHandler:OnConnect_Lua('+', handler(self, self.onConnected))
+    NetHandler:OnDisconnect_Lua('+', handler(self, self.onDisconnect))
+    NetHandler:OnReceiveProto_Lua('+', handler(self, self.onReceiveProto))
+    NetHandler:SetShowWaitingPanel_Lua('+', handler(self, self.SetShowWaitingPanel))
+    NetHandler.SEND_MSG_TIMEOUT = 3         --消息超时时间
+    NetHandler.HEART_BEAT_INTERVAL = 30     --心跳包间隔时间
+    NetHandler.HEART_BEAT_TIMEOUT = 5       --心跳包超时时间
+    NetHandler.RECONNECT_TIMEOUT = 6        --重连超时时间
+end
+
+function Network:reset()
+    self.isReConnect = false
+    self.clientSerial = 0
+    self.requestMap = {}
+    self.m_tMsgThreshold = {}
+    self.m_tSendMsgTimeList = {}
+    self.m_bNetInterrupting = false
+end
+
+function Network:connect(ip, host)
+    --连接游服
+    NetHandler:Connect(ip, host)
+    Event.dispatch(EVENT_NET_CONNECTING)
+    --开始连接TCP打点
+    ModuleControllerCenter.DataTrackController:onConnecting(ip, host)
+end
+
+function Network:onConnected(isReConnect)
+    --隐藏等待界面显示
+    self:SetShowWaitingPanel(false, false)
+    Event.dispatch(EVENT_NET_CONNECTED)
+    --TCP连接成功打点
+    ModuleControllerCenter.DataTrackController:onConnected()
+    self.m_tMsgThreshold = {}
+    self.m_tSendMsgTimeList = {}
+    self.isReConnect = isReConnect
+    --获取本地记录的token
+    local playerGameToken = DatabaseCenter.login:getPlayerGameToken()
+    local loginChannel = playerGameToken.loginChannel
+    local openId = playerGameToken.openId
+    local loginInfo = DatabaseCenter.login:getLoginInfo()
+    --当前的 SDK token（渠道层决定是否因 token 变化强制鉴权）
+    local cur_token = loginInfo:getToken()
+    --token不一致，是否需要鉴权
+    local needAuthBySdk = ModuleControllerCenter.SdkController:needReAuthByTokenChange(cur_token)
+
+    log(isEnableDebugLog and string.format("[Account] cache loginChannel:%s  openId:%s", tostring(loginChannel), tostring(openId)))
+    log(isEnableDebugLog and string.format("[Account] loginChannel:%s  openId:%s", tostring(loginInfo:getChannel()), tostring(loginInfo:getOpenId())))
+    --1、渠道和openId不一致
+    --2、渠道层判定 SDK token 相对上次缓存变化，也需要发起鉴权
+    if not needAuthBySdk and loginChannel == loginInfo:getChannel() and openId == loginInfo:getOpenId() then
+        --当前记录的玩家渠道和openid与本地记录一致，则判断token是否合法
+        local expireTime = playerGameToken.expireTime
+        local serverToken = playerGameToken.serverToken
+        local accountUid = playerGameToken.accountUid
+        local nowtime = os.time() + time.getSvrZoneTimeOffset()
+        logInfo("[Account] accountUid:" .. tostring(accountUid) .. "expireTime:" .. tostring(expireTime) .. "  serverTime:" .. tostring(nowtime) .. "  offset:" .. (expireTime - nowtime) .. " forceReAuth:" .. tostring(self.forceReAuth))
+        if expireTime and serverToken and accountUid and expireTime > nowtime and not self.forceReAuth then
+            --self.forceReAuth:GoogleToken失效的情况，再得到token后，需要二次验证
+            self:setTokenSuccess(true)
+            --合法则直接登录
+            ModuleControllerCenter.LoginController:authLogin(serverToken, accountUid)
+        else
+            self:revertForceReauth()
+            --不合法需要找服务器获取新的token
+            ModuleControllerCenter.LoginController:reqAuthCheck()
+        end
+    else
+        self:revertForceReauth()
+        --渠道/openId 不一致，或渠道要求因 SDK token 变化重新鉴权
+        ModuleControllerCenter.LoginController:reqAuthCheck()
+    end
+end
+
+function Network:setTokenSuccess(flag)
+    NetHandler:SetTokenSuccess(flag)
+end
+
+function Network:disconnect(userDisconnect)
+    NetHandler:DisConnect(userDisconnect)
+end
+
+function Network:onDisconnect(needShowReconnectPopup)
+    -- 断线后socket已放弃在途请求，重连也是新会话，旧clientSerial永远收不到回包。
+    -- 统一以固定错误码把在途请求的回调派发出去，避免等待方一直等不到回调而卡流程。
+    -- 在派发事件/重置之前执行：静默重连分支不清requestMap，彻底失败分支reset()会清空但此时已被flush，天然幂等。
+    -- 标记断线期：期间业务侧任何重发（-1回调同步重发、延时重试）都会被sendMSG拦截，
+    -- 重连成功（onConnected）后解除，数据由 DatabaseCenter.onReconnect 统一重拉。
+    self.m_bNetInterrupting = true
+    self:flushRequestMapWithInterrupt()
+    -- 断线重连 true 表示需要显示重连弹窗，false表示后台静默重连
+    if needShowReconnectPopup then
+        self:SetShowWaitingPanel(false, false)
+        self:reset()
+        Event.dispatch(EVENT_NET_RECONNECT_FAILED)
+        ModuleControllerCenter.DataTrackController:onReConnectFailed()
+    else
+        Event.dispatch(EVENT_NET_DISCONNEC
