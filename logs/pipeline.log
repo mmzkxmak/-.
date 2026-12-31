@@ -38,3 +38,5 @@
 [export] 1970/2036 bundles done, 3 worker(s) running
 [export] 2005/2036 bundles done, 3 worker(s) running
 [warn] 11 bundle(s) lost to crashed workers; retrying with batch size 1
+[stage] 20:31:08 extraction done peak_rss=57MiB free_disk=79.1GiB
+[analysis] configs / localization / graph / fts / archives
