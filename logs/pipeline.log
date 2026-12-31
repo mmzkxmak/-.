@@ -21,3 +21,5 @@
 [stage] 23:08:10 extraction done peak_rss=57MiB free_disk=83.1GiB
 [analysis] configs / localization / graph / fts / archives
 [stage] 23:08:11 il2cpp start peak_rss=57MiB free_disk=83.1GiB
+[analysis] il2cpp metadata / strings
+[stage] 23:08:13 il2cpp done peak_rss=94MiB free_disk=83.1GiB
