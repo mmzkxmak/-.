@@ -122,6 +122,13 @@ EVENT_REF_RE = re.compile(r"\b(EventConstants|NetEventConstants)\.(\w+)")
 DISPATCH_RE = re.compile(r"\b(dispatch|Dispatch|fire|Fire|notify|Notify|emit|Emit|trigger|Trigger)\w*\s*\(")
 LISTEN_RE = re.compile(r"\b(add|on|listen|Listen|register|Register|subscribe|Subscribe)[A-Z]?\w*\s*\(")
 CALL_RE = re.compile(r"\bself[:.](\w+)\s*\(")
+LOADCONFIG_RE = re.compile(r"""pg\.loadConfig\s*\(\s*["']([A-Za-z0-9_.]+)["']\s*\)""")
+DISPATCH_CALL_RE = re.compile(
+    r"[.:]\s*dispatch\s*\(\s*(?:EventConstants|NetEventConstants)\.(\w+)"
+)
+LISTEN_CALL_RE = re.compile(
+    r"[.:]\s*(?:addListener|addEventListener|on)\s*\(\s*(?:EventConstants|NetEventConstants)\.(\w+)"
+)
 MANAGER_RE = re.compile(r"^[\w.]*(ConfigManager|ConfigMgr)$")
 
 
@@ -136,6 +143,7 @@ def _body(text: str, signature: str, limit: int = 4000) -> str:
 
 
 IDIOM_PATTERNS = [
+    ("pg.loadConfig('<Table>')", r"""pg\.loadConfig\s*\(\s*["'][A-Za-z0-9_.]+["']"""),
     ("getConfigMgr", r"getConfigMgr\s*\("),
     ("pg.load('configs')", r"""pg\.load\s*\(\s*["']configs["']\s*\)"""),
     ("configs.<Table>", r"""\bconfigs\.[A-Z][A-Za-z0-9_]*"""),
@@ -147,6 +155,8 @@ IDIOM_PATTERNS = [
     ("EventsCenter dispatch", r"\bEvents?(Center|Mgr|Manager)\s*[.:]\s*\w+"),
     (":dispatch(", r"[.:]\s*dispatch\s*\("),
     ("dispatchEvent", r"[.:]\s*dispatchEvent\s*\("),
+    ("self:addListener(Const)", r"[.:]\s*addListener\s*\(\s*(EventConstants|NetEventConstants)\."),
+    ("DatabaseConst[", r"\bDatabaseConst\s*\["),
     ("addEventListener", r"[.:]\s*addEventListener\s*\("),
     ("handleNetMsg", r"\bhandleNetMsg\b"),
     ("C2SName.<X>", r"\bC2SName\.\w+"),
@@ -215,31 +225,28 @@ def wiring(export_dir: str, outdir: str) -> dict:
     for bundle, asset, text in text_assets(export_dir):
         assets[asset] = text
 
-    # ---- hop 1: manager -> configs -------------------------------------
+    # ---- hop 1: manager -> config table ---------------------------------
+    # Real idiom (from study/samples):  XxxConfigManager:getAllX() -> pg.loadConfig("Table")
     manager_configs: dict[str, set[str]] = {}
     for asset, text in assets.items():
         if not MANAGER_RE.match(asset):
             continue
-        configs = set(CONFIG_REQUIRE_RE.findall(text))
-        for match in CONFIG_ASSET_RE.finditer(text):
-            configs.add(match.group(1))
-        for match in re.finditer(r"""pg\.load\s*\(\s*["']configs["']\s*\)""", text):
-            pass
+        configs = {match.group(1) for match in LOADCONFIG_RE.finditer(text)}
+        configs |= {match.group(1) for match in CONFIG_REQUIRE_RE.finditer(text)}
         if configs:
             manager_configs[asset] = configs
 
-    # ---- hop 2: module -> manager --------------------------------------
+    # ---- hop 2: feature package -> manager -------------------------------
+    # Modules do not name their manager; they call self:getConfigMgr(), which the
+    # module's own package wires up.  So the honest link is the package boundary.
     config_rows = []
-    manager_names = {asset.split(".")[-1]: asset for asset in manager_configs}
-    module_users: dict[str, list[str]] = collections.defaultdict(list)
-    for asset, text in assets.items():
-        if asset in manager_configs:
-            continue
-        for name, manager in manager_names.items():
-            if name and name in text:
-                module_users[manager].append(asset)
     for manager, configs in sorted(manager_configs.items()):
-        users = sorted(set(module_users.get(manager, [])))
+        package = manager.rsplit(".", 1)[0]
+        users = sorted(
+            asset
+            for asset in assets
+            if asset != manager and asset.startswith(package + ".")
+        )
         for config in sorted(configs):
             config_rows.append([config, manager, len(users), ";".join(users[:10])])
     config_rows.sort(key=lambda row: (row[0], -row[2]))
@@ -275,19 +282,21 @@ def wiring(export_dir: str, outdir: str) -> dict:
     )
 
     # ---- events ---------------------------------------------------------
+    # Real idiom: self:dispatch(EventConstants.X, ...) / self:addListener(EventConstants.X, f)
     event_roles: dict[str, dict[str, set[str]]] = collections.defaultdict(
         lambda: {"dispatch": set(), "listen": set(), "read": set()}
     )
     for asset, text in assets.items():
-        for match in EVENT_REF_RE.finditer(text):
-            name = f"{match.group(1)}.{match.group(2)}"
-            window = text[max(0, match.start() - 220) : match.end() + 220]
-            if DISPATCH_RE.search(window):
+        dispatched = set(DISPATCH_CALL_RE.findall(text))
+        listened = set(LISTEN_CALL_RE.findall(text))
+        referenced = {f"{m.group(1)}.{m.group(2)}" for m in EVENT_REF_RE.finditer(text)}
+        for name in referenced:
+            event_roles[name]["read"].add(asset)
+            short = name.split(".", 1)[1]
+            if short in dispatched:
                 event_roles[name]["dispatch"].add(asset)
-            elif LISTEN_RE.search(window):
+            if short in listened:
                 event_roles[name]["listen"].add(asset)
-            else:
-                event_roles[name]["read"].add(asset)
     event_rows = []
     for name, roles in sorted(event_roles.items()):
         event_rows.append(
@@ -308,33 +317,36 @@ def wiring(export_dir: str, outdir: str) -> dict:
     )
 
     # ---- lifecycle chains ----------------------------------------------
-    lifecycle_methods = ("onLoadPanel", "onShow", "show", "onOpen", "onHide", "hide", "onClose", "close", "onDestroy")
+    FUNC_RE = re.compile(r"function\s+([\w.]+)[:.]{1,2}(\w+)\s*\(([^)]*)\)")
     lifecycle_lines = [
         "# تسلسل دورة الحياة (مُستخرج من النواة)",
         "",
-        "الأعمدة: الترتيب الذي تستدعيه النواة داخل كل دالة إطار.",
+        "لكل دالة في طبقة الإطار: المهام التي تناديها `self:...` بالترتيب داخل جسم الدالة.",
         "",
     ]
-    framework_assets = [asset for asset in sorted(assets) if asset.startswith("core.framework.mvc.")]
+    framework_assets = [
+        asset
+        for asset in sorted(assets)
+        if asset.startswith(("core.framework.mvc.", "core.framework.loop.", "core.framework.frameload."))
+    ]
     for asset in framework_assets:
         text = assets[asset]
         blocks = []
-        for method in lifecycle_methods:
-            pattern = re.compile(rf"function\s+[\w.]+[:.]{method}\s*\(([^)]*)\)")
-            match = pattern.search(text)
-            if not match:
-                continue
-            body = _body(text, match.group(0), 3000)
+        for match in FUNC_RE.finditer(text):
             calls = []
+            body = _body(text, match.group(0), 3000)
             for call in CALL_RE.finditer(body):
                 name = call.group(1)
-                if name not in calls and name not in ("destroy", "release"):
+                if name not in calls:
                     calls.append(name)
-            blocks.append(f"**`{method}({match.group(1).strip()[:40]})`** → " + " → ".join(f"`{c}`" for c in calls[:12]))
+            if not calls:
+                continue
+            signature = f"{match.group(2)}({match.group(3).strip()[:40]})"
+            blocks.append(f"**`{signature}`** → " + " → ".join(f"`{c}`" for c in calls[:10]))
         if blocks:
             lifecycle_lines.append(f"## `{asset}`")
             lifecycle_lines.append("")
-            lifecycle_lines.extend(blocks)
+            lifecycle_lines.extend(blocks[:18])
             lifecycle_lines.append("")
     with open(os.path.join(study_dir, "lifecycle.md"), "w", encoding="utf-8") as fh:
         fh.write("\n".join(lifecycle_lines) + "\n")
