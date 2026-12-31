@@ -226,6 +226,43 @@ def parse_images(data: bytes, section: dict, offsets: dict[int, str]) -> tuple[l
     return best, best_size
 
 
+def discover_parent_offset(
+    data: bytes, section: dict, size: int, count: int, names: list[str]
+) -> tuple[int, dict]:
+    """Find which int32 in a type row is the parent index.
+
+    A real .NET/C# hierarchy almost always walks up to `System.Object` in a few
+    hops, so that is the test: take the offset whose chains reach `Object` most
+    often, not the offset that merely points inside the table.
+    """
+    scores = {}
+    best_offset, best_score = -1, -1.0
+    sample = min(2000, count)
+    for offset in (16, 20, 12, 24, 8, 28, 32, 36):
+        if offset + 4 > size:
+            continue
+        parents = [
+            struct.unpack_from("<i", data, section["offset"] + index * size + offset)[0]
+            for index in range(count)
+        ]
+        resolved = sum(1 for parent in parents if 0 <= parent < count)
+        reach = 0
+        for index in range(sample):
+            current, hops = parents[index], 0
+            while 0 <= current < count and hops < 10:
+                short = (names[current] or "").rsplit(".", 1)[-1]
+                if short == "Object":
+                    reach += 1
+                    break
+                current = parents[current]
+                hops += 1
+        score = reach / sample + 0.2 * (resolved / count if count else 0)
+        scores[offset] = f"reach_object={reach}/{sample} resolved={resolved}/{count} score={score:.3f}"
+        if score > best_score:
+            best_offset, best_score = offset, score
+    return best_offset, scores
+
+
 def parse_types(
     data: bytes,
     section: dict,
@@ -254,7 +291,6 @@ def parse_types(
                 name_index, namespace_index = struct.unpack_from("<ii", data, base)
                 name = offsets.get(name_index, "")
                 namespace = offsets.get(namespace_index, "")
-                parent_index, flags = struct.unpack_from("<iI", data, base + size - 72)
                 if name and PLAIN_RE.match(name):
                     resolved += 1
                 counter_base = base + size - tail
@@ -271,8 +307,6 @@ def parse_types(
                         "name": name,
                         "methods": method_count,
                         "fields": field_count,
-                        "parent": parent_index if 0 <= parent_index < count else -1,
-                        "flags": flags,
                     }
                 )
             if len(types) != count:
@@ -455,27 +489,45 @@ def analyse(export_dir: str, outdir: str, sample: int = 3000) -> dict:
         item["full"] = f"{item['namespace']}.{item['name']}" if item["namespace"] else item["name"]
         item["parsed_methods"] = methods_per_type.get(index, 0)
 
+    parent_offset, parent_scores = discover_parent_offset(
+        data, type_section, type_size, len(types), [item["full"] for item in types]
+    ) if type_section is not None and types else (0, {})
+    for offset, note in parent_scores.items():
+        diagnostics_lines.append(f"parent candidate int{offset}: {note}")
+
+    parents = []
+    if types:
+        parents = [
+            struct.unpack_from(
+                "<i", data, type_section["offset"] + index * type_size + max(parent_offset, 0)
+            )[0]
+            for index in range(len(types))
+        ]
+    children = collections.Counter(parents)
     parent_named = 0
-    for item in types:
-        parent = item.get("parent", -1)
-        item["parent_name"] = types[parent]["full"] if 0 <= parent < len(types) else ""
-        if item["parent_name"]:
+    for index, item in enumerate(types):
+        parent = parents[index] if index < len(parents) else -1
+        parent = parent if 0 <= parent < len(types) and parent != index else -1
+        item["parent"] = parent
+        item["parent_name"] = types[parent]["full"] if parent >= 0 else ""
+        if parent >= 0:
             parent_named += 1
-        base_name = item["parent_name"].split(".")[-1]
-        flags = item.get("flags", 0)
-        if flags & 0x20:
-            kind = "interface"
-        elif base_name == "Enum":
+        base_name = (item["parent_name"] or "").rsplit(".", 1)[-1]
+        if base_name == "Enum":
             kind = "enum"
         elif base_name in ("MulticastDelegate", "Delegate"):
             kind = "delegate"
         elif base_name == "ValueType":
             kind = "struct"
+        elif parent < 0:
+            # Object, a static class or an interface: the metadata alone cannot
+            # tell them apart, so we report the honest bucket instead of guessing.
+            kind = "root"
         else:
             kind = "class"
         item["kind"] = kind
     diagnostics_lines.append(
-        f"parents: resolved {parent_named:,}/{len(types):,} type parents"
+        f"parents: offset int{parent_offset}, resolved {parent_named:,}/{len(types):,}"
     )
     kind_counts = collections.Counter(item["kind"] for item in types)
     base_counts = collections.Counter(
