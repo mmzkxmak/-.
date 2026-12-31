@@ -950,9 +950,14 @@ def main() -> int:
             f" {block['study']['commands']:,} command",
             f"- wiring: {block['study']['wiring']['messages']:,} net message ·"
             f" {block['study']['wiring']['events']:,} event ·"
-            f" {block['study']['wiring']['lifecycle_assets']:,} framework file",
-            f"- il2cpp: {block['il2cpp'].get('strings', 0):,} identifier"
-            f" (v{block['il2cpp'].get('version', '?')}, {block['il2cpp'].get('error', 'ok')})",
+            f" {block['study']['wiring']['lifecycle_assets']:,} framework file ·"
+            f" {block['study']['csharp']['resolved']:,}/{block['study']['csharp']['references']:,}"
+            f" Lua→C# reference resolved",
+            f"- il2cpp: {block['il2cpp'].get('types', 0):,} C# type ·"
+            f" {block['il2cpp'].get('methods', 0):,} method ·"
+            f" {block['il2cpp'].get('game_types', 0):,} game type ·"
+            f" {block['il2cpp'].get('strings', 0):,} identifier"
+            f" (v{block['il2cpp'].get('version', '?')})",
             "- download archives: "
             + ", ".join(f"`{name}.zip`" for name in sorted(block["archives"])),
         ]

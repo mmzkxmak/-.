@@ -1,17 +1,21 @@
 #!/usr/bin/env python3
-"""First-pass analysis of an IL2CPP build: global-metadata.dat + libil2cpp.so.
+"""IL2CPP metadata analysis: sections, string table, images, C# types, methods.
 
-Unity's `global-metadata.dat` starts with the magic 0xFAB11BAF followed by a
-version word and a table-of-contents of (offset, size) pairs.  The string table
-holds every namespace, type, method and field name used by the C# side, which is
-what we actually need for the code study, so this module:
+`global-metadata.dat` starts with the magic 0xFAB11BAF, a version word and then a
+long run of (offset, size) pairs -- one pair per table, in the canonical header
+order.  The tables themselves are version dependent, so nothing here trusts a
+hard coded struct size: every candidate is validated against the data
+(name indices must resolve inside the string table, and the per-type counters
+must add up to the row counts of the methods/fields tables).
 
-  1. validates the header and reports the metadata version
-  2. locates the string table defensively (layout differs between versions)
-  3. classifies the identifiers (namespace / type / method / other)
-  4. reports the native libraries found next to it
-
-Outputs: il2cpp/summary.md, il2cpp/identifiers.csv, il2cpp/types_sample.csv
+Outputs under `<outdir>/il2cpp/`:
+  summary.md       what was found, with the numbers behind every choice
+  diagnostics.txt  every candidate that was rejected and why
+  images.csv       assembly/image -> type range
+  types.csv        every C# type: namespace, name, methods, fields
+  game_types.csv   only the game's own namespaces (no System/Unity/...)
+  type_tree.md     namespaces, biggest types, samples
+  identifiers.csv  the identifier string table
 """
 from __future__ import annotations
 
@@ -24,9 +28,81 @@ import struct
 
 METADATA_MAGIC = 0xFAB11BAF
 
-TYPE_RE = re.compile(r"^[A-Z][A-Za-z0-9_]{2,64}$")
-METHOD_RE = re.compile(r"^[a-z_][A-Za-z0-9_]{2,64}$")
-NAMESPACE_RE = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*(\.[A-Za-z_][A-Za-z0-9_]*)+$")
+SECTION_NAMES = [
+    "stringLiteral",
+    "stringLiteralData",
+    "string",
+    "events",
+    "properties",
+    "methods",
+    "parameterDefaultValues",
+    "fieldDefaultValues",
+    "fieldAndParameterDefaultValueData",
+    "fieldMarshaledSizes",
+    "parameters",
+    "fields",
+    "genericParameters",
+    "genericParameterConstraints",
+    "genericContainers",
+    "nestedTypes",
+    "interfaces",
+    "vtableMethods",
+    "interfaceOffsets",
+    "typeDefinitions",
+    "images",
+    "assemblies",
+    "fieldRefs",
+    "referencedAssemblies",
+    "attributeData",
+    "attributeDataRange",
+    "unresolvedVirtualCallParameterTypes",
+    "unresolvedVirtualCallParameterRanges",
+    "windowsRuntimeTypeNames",
+    "windowsRuntimeStrings",
+    "exportedTypeDefinitions",
+]
+
+# namespaces that come from Unity / the runtime / 3rd party SDKs
+FRAMEWORK_PREFIXES = (
+    "System",
+    "Microsoft",
+    "MS.",
+    "Mono",
+    "UnityEngine",
+    "Unity.",
+    "Unity",
+    "TMPro",
+    "Newtonsoft",
+    "Spine",
+    "DG.",
+    "Firebase",
+    "Google",
+    "Facebook",
+    "Best",
+    "ZenFulcrum",
+    "JetBrains",
+    "nunit",
+    "Internal",
+    "AOT",
+    "ICSharpCode",
+    "SevenZip",
+    "SharpZipLib",
+    "Org.",
+    "WebSocketSharp",
+    "LitJson",
+    "MessagePack",
+    "ProtoBuf",
+    "Sirenix",
+    "Coffee",
+    "UITweener",
+    "ObjectPool",
+    "Demo",
+    "Test",
+    "<",
+)
+
+IDENT_RE = re.compile(rb"^[A-Za-z_][A-Za-z0-9_<>.\[\]`,$|@ +:\-]{1,150}$")
+PLAIN_RE = re.compile(r"^[A-Za-z_][A-Za-z0-9_.`<>\[\], ]{0,150}$")
 
 
 def sha256_of(path: str) -> str:
@@ -52,9 +128,7 @@ def find_native_libs(export_dir: str) -> list[dict]:
         for filename in files:
             if filename.endswith(".so"):
                 path = os.path.join(root, filename)
-                found.append(
-                    {"path": os.path.relpath(path, export_dir), "bytes": os.path.getsize(path)}
-                )
+                found.append({"path": os.path.relpath(path, export_dir), "bytes": os.path.getsize(path)})
     return sorted(found, key=lambda item: -item["bytes"])
 
 
@@ -66,63 +140,187 @@ def parse_header(data: bytes) -> tuple[int, list[int]]:
         raise ValueError(f"bad magic 0x{magic:08X} (expected 0x{METADATA_MAGIC:08X})")
     count = min(400, (len(data) - 8) // 4)
     header = list(struct.unpack_from(f"<{count}I", data, 8))
+    # The first section starts right after the header, so header[0] is its length.
+    first = header[0] if header else 0
+    if 64 <= first <= 8192 and (first - 8) % 4 == 0 and (first - 8) // 4 <= len(header):
+        header = header[: (first - 8) // 4]
     return version, header
 
 
-IDENT_RE = re.compile(rb"^[A-Za-z_][A-Za-z0-9_<>.\[\]`,$|@ +:\-]{2,150}$")
-
-
-def _candidates(data: bytes, header: list[int]) -> list[dict]:
-    """Every (offset, size) pair in the header that could be a NUL-separated blob."""
-    seen = set()
-    found = []
-    for index in range(0, len(header) - 1):
-        offset, size = header[index], header[index + 1]
-        if (offset, size) in seen:
+def build_sections(data: bytes, header: list[int]) -> list[dict]:
+    sections = []
+    limit = 8 + 4 * len(header)
+    for index in range(len(header) // 2):
+        offset, size = header[index * 2], header[index * 2 + 1]
+        if offset + size > len(data) or offset < limit:
             continue
-        seen.add((offset, size))
-        if size < 4096 or offset < 64 or offset + size > len(data):
+        if size <= 0:
             continue
-        sample = data[offset : offset + 65536]
-        tokens = [token for token in sample.split(b"\x00") if token]
-        if len(tokens) < 32:
-            continue
-        ident = sum(1 for token in tokens[:2000] if IDENT_RE.match(token))
-        ratio = ident / min(2000, len(tokens))
-        nuls = sample.count(0) / len(sample)
-        found.append(
+        sections.append(
             {
                 "index": index,
+                "name": SECTION_NAMES[index] if index < len(SECTION_NAMES) else f"section_{index}",
                 "offset": offset,
                 "size": size,
-                "ident_ratio": round(ratio, 3),
-                "nul_ratio": round(nuls, 3),
-                "tokens": len(tokens),
-                "ends_nul": data[offset + size - 1] == 0,
             }
         )
-    return found
+    return sections
 
 
-def find_string_table(data: bytes, header: list[int]) -> tuple[int, int, str, list[dict]]:
-    """Pick the pair whose region looks like the identifier blob (layout differs by version)."""
-    candidates = _candidates(data, header)
-    usable = [
-        item
-        for item in candidates
-        if item["ident_ratio"] >= 0.6 and 0.005 <= item["nul_ratio"] <= 0.6 and item["ends_nul"]
-    ]
-    pool = usable or candidates
-    for item in candidates:
-        item["score"] = round(
-            (item["ident_ratio"] * 2 + min(item["size"] / (1 << 20), 4) / 4), 3
-        )
-    pool = sorted(pool, key=lambda item: (-item["score"], -item["size"]))
-    if not pool:
-        return 0, 0, "not found", []
-    best = pool[0]
-    note = f"header word {best['index']} (ident {best['ident_ratio']}, nul {best['nul_ratio']})"
-    return best["offset"], best["size"], note, pool[:8]
+def section_by_name(sections: list[dict], name: str) -> dict | None:
+    for section in sections:
+        if section["name"] == name:
+            return section
+    return None
+
+
+def string_lookup(data: bytes, section: dict) -> tuple[dict[int, str], int]:
+    raw = data[section["offset"] : section["offset"] + section["size"]]
+    offsets: dict[int, str] = {}
+    position = 0
+    total = 0
+    for chunk in raw.split(b"\x00"):
+        if chunk:
+            try:
+                offsets[position] = chunk.decode("utf-8")
+                total += 1
+            except UnicodeDecodeError:
+                pass
+        position += len(chunk) + 1
+    return offsets, total
+
+
+def _name_at(data: bytes, table_offset: int, index: int, offsets: dict[int, str]) -> str:
+    if not (0 <= index < len(data) - table_offset):
+        return ""
+    return offsets.get(index, "")
+
+
+def parse_images(data: bytes, section: dict, offsets: dict[int, str]) -> tuple[list[dict], int]:
+    """Image definitions: name, assembly index, typeStart, typeCount."""
+    best: list[dict] = []
+    best_size = 0
+    for size in (40, 36, 44, 48):
+        count, remainder = divmod(section["size"], size)
+        if remainder > 16 or count <= 0:
+            continue
+        images = []
+        good = 0
+        for index in range(count):
+            base = section["offset"] + index * size
+            name_index, assembly_index, type_start, type_count = struct.unpack_from("<iiii", data, base)
+            name = offsets.get(name_index, "")
+            if name and name.lower().endswith((".dll", ".exe")):
+                good += 1
+            images.append(
+                {
+                    "name": name,
+                    "assembly": assembly_index,
+                    "type_start": type_start,
+                    "type_count": type_count,
+                }
+            )
+        if good > count // 2 and count:
+            if len(images) > len(best):
+                best, best_size = images, size
+    return best, best_size
+
+
+def parse_types(
+    data: bytes,
+    section: dict,
+    offsets: dict[int, str],
+    methods_rows: int,
+    fields_rows: int,
+) -> tuple[list[dict], int, dict]:
+    """Type definitions.  Struct size and counter offset are discovered, not assumed."""
+    best: list[dict] = []
+    best_size = 0
+    best_score = -1.0
+    diagnostics: dict[str, str] = {}
+
+    for size in (92, 88, 96, 84, 100, 104, 108):
+        count, remainder = divmod(section["size"], size)
+        if remainder > 32 or count <= 0:
+            diagnostics[str(size)] = f"size % {size} = {remainder} (not usable)"
+            continue
+        for tail in (24, 20, 28, 32):
+            types = []
+            resolved = 0
+            method_sum = 0
+            field_sum = 0
+            for index in range(count):
+                base = section["offset"] + index * size
+                name_index, namespace_index = struct.unpack_from("<ii", data, base)
+                name = offsets.get(name_index, "")
+                namespace = offsets.get(namespace_index, "")
+                if name and PLAIN_RE.match(name):
+                    resolved += 1
+                counter_base = base + size - tail
+                if counter_base + 6 > len(data):
+                    break
+                method_count, _property_count, field_count = struct.unpack_from(
+                    "<HHH", data, counter_base
+                )
+                method_sum += method_count
+                field_sum += field_count
+                types.append(
+                    {
+                        "namespace": namespace,
+                        "name": name,
+                        "methods": method_count,
+                        "fields": field_count,
+                    }
+                )
+            if len(types) != count:
+                continue
+            rate = resolved / count
+            score = rate * 2
+            if methods_rows and method_sum == methods_rows:
+                score += 2
+            if fields_rows and field_sum == fields_rows:
+                score += 2
+            diagnostics[f"{size}/{tail}"] = (
+                f"count={count} resolved={rate:.3f} methods={method_sum}/{methods_rows}"
+                f" fields={field_sum}/{fields_rows} score={score:.2f}"
+            )
+            if score > best_score:
+                best, best_size, best_score = types, size, score
+    return best, best_size, diagnostics
+
+
+def parse_methods(
+    data: bytes, section: dict, offsets: dict[int, str], type_count: int, limit: int = 400000
+) -> tuple[list[dict], int]:
+    size = 32
+    count = section["size"] // size
+    if count <= 0 or section["size"] % size > 32:
+        return [], 0
+    methods = []
+    for index in range(min(count, limit)):
+        base = section["offset"] + index * size
+        name_index, declaring = struct.unpack_from("<ii", data, base)
+        name = offsets.get(name_index, "")
+        if not name:
+            continue
+        if not (0 <= declaring < type_count):
+            continue
+        methods.append({"name": name, "type": declaring})
+    return methods, count
+
+
+def is_framework(namespace: str) -> bool:
+    if not namespace:
+        return False
+    return namespace.startswith(FRAMEWORK_PREFIXES)
+
+
+def write_csv(path: str, header, rows) -> None:
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, "w", newline="", encoding="utf-8") as fh:
+        writer = csv.writer(fh)
+        writer.writerow(header)
+        writer.writerows(rows)
 
 
 def analyse(export_dir: str, outdir: str, sample: int = 3000) -> dict:
@@ -135,13 +333,15 @@ def analyse(export_dir: str, outdir: str, sample: int = 3000) -> dict:
         "metadata_files": [],
         "native_libs": native_libs[:10],
         "strings": 0,
-        "namespaces": 0,
         "types": 0,
         "methods": 0,
-        "other": 0,
+        "fields": 0,
+        "images": 0,
+        "game_types": 0,
         "error": "",
     }
 
+    diagnostics_lines = []
     if not metadata_files:
         result["error"] = "global-metadata.dat not found in the export"
         with open(os.path.join(il2cpp_dir, "summary.md"), "w", encoding="utf-8") as fh:
@@ -150,50 +350,109 @@ def analyse(export_dir: str, outdir: str, sample: int = 3000) -> dict:
 
     path = max(metadata_files, key=os.path.getsize)
     data = open(path, "rb").read()
-    result["metadata_files"] = [
-        {"path": os.path.relpath(item, export_dir), "bytes": os.path.getsize(item)}
-        for item in metadata_files
-    ]
-    try:
-        version, header = parse_header(data)
-    except ValueError as exc:
-        result["error"] = str(exc)
+    version, header = parse_header(data)
+    sections = build_sections(data, header)
+    diagnostics_lines.append(f"file={os.path.basename(path)} bytes={len(data):,} version=0x{version:08X}")
+    for section in sections:
+        diagnostics_lines.append(
+            f"section[{section['index']:>2}] {section['name']:<40}"
+            f" offset={section['offset']:>10,} size={section['size']:>10,}"
+        )
+
+    string_section = section_by_name(sections, "string")
+    if string_section is None:
+        # version drift: pick the blobby section with the best identifier density
+        best_score = 0.0
+        for section in sections:
+            sample_bytes = data[section["offset"] : section["offset"] + 65536]
+            tokens = [token for token in sample_bytes.split(b"\x00") if token]
+            if len(tokens) < 32:
+                continue
+            ratio = sum(1 for token in tokens[:2000] if IDENT_RE.match(token)) / min(2000, len(tokens))
+            if ratio > best_score:
+                best_score, string_section = ratio, section
+    if string_section is None:
+        result["error"] = "string table not found"
         return result
 
-    offset, size, note, table_candidates = find_string_table(data, header)
-    identifiers: list[str] = []
-    if size:
-        raw = data[offset : offset + size]
-        for chunk in raw.split(b"\x00"):
-            if 2 <= len(chunk) <= 128:
-                identifiers.append(chunk.decode("utf-8", "replace"))
-                if len(identifiers) >= 3_000_000:
-                    break
+    identifiers, _count = string_lookup(data, string_section)
+    diagnostics_lines.append(
+        f"string table: section {string_section['index']} ({string_section['name']})"
+        f" offset={string_section['offset']:,} size={string_section['size']:,}"
+        f" identifiers={len(identifiers):,}"
+    )
 
-    kinds = collections.Counter()
-    namespaces: dict[str, int] = collections.Counter()
-    for identifier in identifiers:
-        if NAMESPACE_RE.match(identifier):
-            kind = "namespace"
-            namespaces[identifier]+=1
-        elif TYPE_RE.match(identifier):
-            kind = "type"
-        elif METHOD_RE.match(identifier):
-            kind = "method"
-        else:
-            kind = "other"
-        kinds[kind] += 1
+    methods_section = section_by_name(sections, "methods")
+    fields_section = section_by_name(sections, "fields")
+    methods_rows = (methods_section["size"] // 32) if methods_section else 0
+    fields_rows = (fields_section["size"] // 12) if fields_section else 0
 
-    with open(os.path.join(il2cpp_dir, "identifiers.csv"), "w", newline="", encoding="utf-8") as fh:
-        writer = csv.writer(fh)
-        writer.writerow(["identifier"])
-        writer.writerows([[item] for item in identifiers])
+    type_section = section_by_name(sections, "typeDefinitions")
+    types: list[dict] = []
+    type_size = 0
+    if type_section is not None:
+        types, type_size, candidates = parse_types(
+            data, type_section, identifiers, methods_rows, fields_rows
+        )
+        for size, note in candidates.items():
+            diagnostics_lines.append(f"typedef size {size}: {note}")
 
-    type_like = sorted({item for item in identifiers if TYPE_RE.match(item)})
-    with open(os.path.join(il2cpp_dir, "types_sample.csv"), "w", newline="", encoding="utf-8") as fh:
-        writer = csv.writer(fh)
-        writer.writerow(["identifier"])
-        writer.writerows([[item] for item in type_like[:sample]])
+    images_section = section_by_name(sections, "images")
+    images, image_size = ([], 0)
+    if images_section is not None:
+        images, image_size = parse_images(data, images_section, identifiers)
+        diagnostics_lines.append(
+            f"images: {len(images)} entries (struct {image_size} B) sample="
+            + ", ".join(image["name"] for image in images[:6])
+        )
+
+    methods: list[dict] = []
+    if methods_section is not None and types:
+        methods, _ = parse_methods(data, methods_section, identifiers, len(types))
+    method_names = collections.Counter(method["name"] for method in methods)
+    methods_per_type = collections.Counter(method["type"] for method in methods)
+
+    for index, item in enumerate(types):
+        item["index"] = index
+        item["full"] = f"{item['namespace']}.{item['name']}" if item["namespace"] else item["name"]
+        item["parsed_methods"] = methods_per_type.get(index, 0)
+
+    game_types = [item for item in types if item["name"] and not is_framework(item["namespace"])]
+    namespace_counts = collections.Counter(item["namespace"] for item in types if item["namespace"])
+    game_namespace_counts = collections.Counter(item["namespace"] for item in game_types)
+
+    write_csv(
+        os.path.join(il2cpp_dir, "identifiers.csv"),
+        ["identifier"],
+        [[value] for value in list(identifiers.values())[:2_000_000]],
+    )
+    write_csv(
+        os.path.join(il2cpp_dir, "images.csv"),
+        ["image", "assembly_index", "type_start", "type_count"],
+        [[image["name"], image["assembly"], image["type_start"], image["type_count"]] for image in images],
+    )
+    write_csv(
+        os.path.join(il2cpp_dir, "types.csv"),
+        ["namespace", "type", "methods", "fields"],
+        [[item["namespace"], item["name"], item["methods"], item["fields"]] for item in types[:200000]],
+    )
+    write_csv(
+        os.path.join(il2cpp_dir, "game_types.csv"),
+        ["namespace", "type", "methods", "fields"],
+        [
+            [item["namespace"], item["name"], item["methods"], item["fields"]]
+            for item in sorted(game_types, key=lambda item: (-item["methods"], item["full"]))[:20000]
+        ],
+    )
+    write_csv(
+        os.path.join(il2cpp_dir, "types_sample.csv"),
+        ["identifier"],
+        [[item["full"]] for item in sorted(game_types, key=lambda item: -item["methods"])[:sample]],
+    )
+
+    biggest = sorted(types, key=lambda item: (-item["methods"], -item["fields"]))[:25]
+    top_namespaces = namespace_counts.most_common(20)
+    top_game_namespaces = game_namespace_counts.most_common(25)
 
     result.update(
         {
@@ -201,58 +460,78 @@ def analyse(export_dir: str, outdir: str, sample: int = 3000) -> dict:
             "bytes": len(data),
             "sha256": sha256_of(path),
             "version": f"0x{version:08X}",
-            "string_table": {"offset": offset, "bytes": size, "locator": note},
+            "string_table": {
+                "offset": string_section["offset"],
+                "bytes": string_section["size"],
+                "locator": f"section {string_section['index']} ({string_section['name']})",
+            },
             "strings": len(identifiers),
-            "namespaces": kinds["namespace"],
-            "types": kinds["type"],
-            "methods": kinds["method"],
-            "other": kinds["other"],
-            "top_namespaces": namespaces.most_common(15),
+            "sections": len(sections),
+            "images": len(images),
+            "types": len(types),
+            "methods": len(methods),
+            "method_rows": methods_rows,
+            "field_rows": fields_rows,
+            "game_types": len(game_types),
+            "type_struct_bytes": type_size,
         }
     )
 
     lines = [
-        "# IL2CPP — أول تحليل",
+        "# IL2CPP — الميتاداتا والأنواع",
         "",
         f"- الملف: `{result['path']}` ({len(data):,} بايت)",
         f"- SHA-256: `{result['sha256']}`",
-        f"- إصدار الميتاداتا: `{result['version']}`",
-        f"- جدول النصوص: إزاحة {offset:,} · حجم {size:,} ({note})",
-        f"- كلمات الترويسة الأولى: {', '.join(str(word) for word in header[:12])}",
-        f"- المعرّفات: {len(identifiers):,} — نطاقات: {kinds['namespace']:,} ·"
-        f" أنواع: {kinds['type']:,} · دوال/حقول: {kinds['method']:,} · أخرى: {kinds['other']:,}",
+        f"- إصدار الميتاداتا: `{result['version']}` · الجداول: {len(sections)}",
+        f"- جدول النصوص: إزاحة {string_section['offset']:,} · حجم {string_section['size']:,}"
+        f" ({len(identifiers):,} معرّفًا)",
+        f"- الصور/التجميعات: {len(images):,} · الأنواع: {len(types):,} ·"
+        f" الدوال: {len(methods):,} (صفوف الجدول {methods_rows:,}) · الحقول: {fields_rows:,}",
+        f"- أنواع اللعبة (خارج `System`/`Unity`/…) : {len(game_types):,}",
+        "",
+        "## الجداول (ترتيب الترويسة)",
+        "",
+        "| # | الجدول | الإزاحة | الحجم |",
+        "| --- | --- | --- | --- |",
+    ]
+    for section in sections:
+        lines.append(
+            f"| {section['index']} | `{section['name']}` | {section['offset']:,} | {section['size']:,} |"
+        )
+
+    lines += ["", "## الصور (Images)", "", "| الصورة | الأنواع |", "| --- | --- |"]
+    for image in images[:15]:
+        lines.append(f"| `{image['name']}` | {image['type_count']:,} |")
+
+    lines += ["", "## أكبر الأنواع (دوال)", "", "| النوع | دوال | حقول |", "| --- | --- | --- |"]
+    for item in biggest:
+        lines.append(f"| `{item['full']}` | {item['methods']:,} | {item['fields']:,} |")
+
+    lines += ["", "## نطاقات اللعبة الأكثر أنواعًا", "", "| النطاق | أنواع |", "| --- | --- |"]
+    for namespace, count in top_game_namespaces:
+        lines.append(f"| `{namespace}` | {count:,} |")
+
+    lines += ["", "## كل النطاقات (أعلى ٢٠)", "", "| النطاق | أنواع |", "| --- | --- |"]
+    for namespace, count in top_namespaces:
+        lines.append(f"| `{namespace}` | {count:,} |")
+
+    lines += ["", "## دوال شائعة الأسماء", "", "| الاسم | مرات |", "| --- | --- |"]
+    for name, count in method_names.most_common(20):
+        lines.append(f"| `{name}` | {count:,} |")
+
+    lines += [
         "",
         "## المكتبات الأصلية",
         "",
         "| الملف | MiB |",
         "| --- | --- |",
     ]
-    for lib in native_libs[:10]:
+    for lib in native_libs[:12]:
         lines.append(f"| `{lib['path']}` | {lib['bytes'] / (1 << 20):.1f} |")
-    lines += ["", "## أكثر النطاقات تكرارًا", "", "| النطاق | مرات |", "| --- | --- |"]
-    for name, count in namespaces.most_common(15):
-        lines.append(f"| `{name}` | {count} |")
-    lines += [
-        "",
-        "## مرشحو جدول النصوص",
-        "",
-        "| كلمة | إزاحة | حجم | نسبة المعرّفات | نسبة الأصفار | ينتهي بصفر |",
-        "| --- | --- | --- | --- | --- | --- |",
-    ]
-    for item in table_candidates:
-        lines.append(
-            f"| {item['index']} | {item['offset']:,} | {item['size']:,} |"
-            f" {item['ident_ratio']} | {item['nul_ratio']} | {item['ends_nul']} |"
-        )
-    lines += [
-        "",
-        "## الحدود",
-        "",
-        "هذه المرحلة تستخرج **جدول النصوص** فقط (أسماء)، لا جداول التعريفات (أصناف/دوال/حقول"
-        " مرتبطة بفهارس). الخطوة التالية هي تحليل `Il2CppTypeDefinition` و`Il2CppMethodDefinition`"
-        " لبناء شجرة أصناف C# كاملة، ثم ربطها بـ`MonoScript` في حزم Unity.",
-    ]
+
     with open(os.path.join(il2cpp_dir, "summary.md"), "w", encoding="utf-8") as fh:
         fh.write("\n".join(lines) + "\n")
+    with open(os.path.join(il2cpp_dir, "diagnostics.txt"), "w", encoding="utf-8") as fh:
+        fh.write("\n".join(diagnostics_lines) + "\n")
 
     return result

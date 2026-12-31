@@ -216,6 +216,67 @@ def evidence(export_dir: str, outdir: str, sample_files: int = 8, sample_bytes: 
     return {"idioms": {name: counts[name] for name in counts}}
 
 
+CS_REF_RE = re.compile(r"\bCS\.([A-Za-z_][A-Za-z0-9_]*(?:\.[A-Za-z_][A-Za-z0-9_]*)+)")
+
+
+def csharp_binding(export_dir: str, outdir: str) -> dict:
+    """Which C# types the Lua side touches (`CS.LB.UISystem.UIView`, `typeof(CS.X)`).
+
+    The Lua code never names a C# type without the `CS.` prefix, so this is a clean
+    bridge: every reference can be resolved against il2cpp/game_types.csv when that
+    stage has already run.
+    """
+    study_dir = os.path.join(outdir, "study")
+    os.makedirs(study_dir, exist_ok=True)
+
+    usage: dict[str, int] = collections.Counter()
+    files: dict[str, set[str]] = collections.defaultdict(set)
+    for _bundle, asset, text in text_assets(export_dir):
+        for match in CS_REF_RE.finditer(text):
+            reference = match.group(1)
+            usage[reference] += 1
+            files[reference].add(asset)
+
+    # longest reference first, so LB.A.B wins over LB.A
+    known_full: dict[str, str] = {}
+    known_short: dict[str, list[str]] = collections.defaultdict(list)
+    types_csv = os.path.join(outdir, "il2cpp", "game_types.csv")
+    if os.path.isfile(types_csv):
+        with open(types_csv, newline="", encoding="utf-8") as fh:
+            for row in csv.DictReader(fh):
+                full = f"{row['namespace']}.{row['type']}" if row["namespace"] else row["type"]
+                known_full[full] = full
+                known_short[row["type"]].append(full)
+
+    rows = []
+    matched = 0
+    for reference, count in usage.most_common():
+        resolution = "unmatched"
+        target = ""
+        parts = reference.split(".")
+        for cut in range(len(parts), 1, -1):
+            candidate = ".".join(parts[:cut])
+            if candidate in known_full:
+                resolution = "full" if cut == len(parts) else "prefix"
+                target = candidate
+                break
+        if not target:
+            short = known_short.get(parts[-1]) or known_short.get(parts[0])
+            if short:
+                resolution = "name"
+                target = short[0]
+        if target:
+            matched += 1
+        rows.append([reference, resolution, target, count, len(files[reference])])
+
+    write_csv(
+        os.path.join(study_dir, "csharp_binding.csv"),
+        ["lua_reference", "resolution", "csharp_type", "occurrences", "files"],
+        rows,
+    )
+    return {"references": len(usage), "resolved": matched}
+
+
 def wiring(export_dir: str, outdir: str) -> dict:
     """Two-hop config linkage, net message map, event inventory, lifecycle chains."""
     study_dir = os.path.join(outdir, "study")
@@ -525,6 +586,7 @@ def study(export_dir: str, outdir: str) -> dict:
         "core_assets": sorted(core_api),
         "wiring": wiring(export_dir, outdir),
         "evidence": evidence(export_dir, outdir),
+        "csharp": csharp_binding(export_dir, outdir),
     }
     with open(os.path.join(study_dir, "study.json"), "w", encoding="utf-8") as fh:
         json.dump(payload, fh, ensure_ascii=False, indent=1)
