@@ -1,0 +1,6 @@
+config,bundle,module_count,modules
+configs.configs,firstpkg_lua_configs.bundle,1,configs.init
+configs.enums.audioEnums,firstpkg_lua_configs.bundle,1,configs.init
+configs.enums.effectEnums,firstpkg_lua_configs.bundle,1,configs.init
+configs.init,firstpkg_lua_scripts.bundle,1,main
+configs.localization.L10NEnums,firstpkg_lua_scripts_core.bundle,1,core.init
