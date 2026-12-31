@@ -230,13 +230,54 @@ _doLoad(...)                                    → _resetLoadState → onLoadCo
 
 - ملاحظة تصحيح: الطريقة الفعلية للفتح هي **`onLoaded`** لا `onLoadPanel` (هذه تخصّ `WindowsController`)، والتهيئة `ctor → initEventHandle`، والتحميل غير المتزامن يمرّ بـ`BaseAssetController`.
 
-### (٥) IL2CPP
+### (٥) IL2CPP: من الأسماء إلى شجرة أصناف C# كاملة
 
-- `mnara_extraction/il2cpp/summary.md`: `global-metadata.dat` بحجم **12,732,880** بايت · sha256 `4218abf7…d0be` · إصدار **0x0000001F**.
-- جدول النصوص عند إزاحة **1,240,448** وحجم **11,468,960** بايت (نسبة معرّفات 0.98، أصفار 5.6%).
-- **1,728,367** معرّفًا: 47,538 اسم نوع · 42,463 دالة/حقل · 1,101 نطاق · 1,637,265 أخرى (نصوص وصيغ ومفاتيح — طبيعي في جدول نصوص عام).
-- `libil2cpp.so` **73.0 MiB** + `libunity.so` 20.1 + `libxlua.so` 5.0 + `libFirebaseCppApp-13_10_0` 5.6 + `libsqlcipher.so` 5.5 + `libfmod`/`libsigner`/`libdu`.
-- وجود **`libxlua.so`** يؤكد المعمارية: C# (Unity) ← جسر xLua ← Lua (`class`, `pg`, `Database`). الجسر هو ما يجب دراسته لاحقًا لربط أصناف C# بـ`MonoScript`.
+`global-metadata.dat` (**12,732,880** بايت · sha256 `4218abf7…d0be` · إصدار `0x1F`) ترويسته ليست حقولًا مسماة بل **أزواج (إزاحة، حجم) متتالية**: إزاحة كل جدول تساوي إزاحة سابقه + حجمه. استخرجنا **29 جدولًا** ثم فُكّت الجداول التعريفية:
+
+| الجدول | الإزاحة | الحجم | الصفوف | بنية الصف |
+| --- | --- | --- | --- | --- |
+| `string` | 1,011,272 | 1,946,340 | 109,025 معرّفًا | نصوص منتهية بـNUL |
+| `methods` | 3,317,796 | 3,706,020 | **102,945** | 36 بايت |
+| `typeDefinitions` | 10,228,512 | 1,240,448 | **14,096** | 88 بايت |
+| `fields` | 8,719,492 | 705,564 | **58,797** | 12 بايت |
+| `images` | 11,468,960 | 4,480 | **112** تجميعًا | 40 بايت |
+
+**لم تُفترض أحجام البنى**: كل حجم مرشّح (84/88/92/96/100/104) جُرّب، وحُكِم عليه بثلاثة شروط — أن تُحلّ أسماء الأنواع داخل جدول النصوص، وأن يساوي مجموع عدّادات الدوال صفوف جدول الدوال، وأن يساوي مجموع عدّادات الحقول صفوف جدول الحقول. النتيجة تطابقت **تمامًا**:
+
+```text
+types: 14,096 from typeDefinitions (images declare 14,096)
+methods: struct 36 B rows=102,945 parsed=102,945 (type counters expect 102,945)
+fields: struct 12 B rows=58,797 (type counters expect 58,797)
+```
+
+كذلك انكشف أن **14,096 نوعًا موزّعة على 112 تجميعًا** (`Assembly-CSharp.dll` 2,680 نوعًا · `mscorlib.dll` 1,734 · `UnityEngine.CoreModule` 807 · `System` 844 · `UnityEngine.UIElementsModule` 785).
+
+#### نطاقات اللعبة (938 نوعًا تحت `LB.*`)
+
+| النطاق | أنواع | الدلالة |
+| --- | --- | --- |
+| `LB` | 398 | النواة: `LuaHelper` (221 دالة) · `IslandInteractableController` (100) · `WayNodePathManager` (98) · `MapSystem` (94) · `RuntimeMemorySystemMono` (84) · `CameraController` (77) |
+| `LB.FileUpload` | 81 | رفع الملفات (Amazon S3 أيضًا 133+106 نوعًا) |
+| `LB.Login` | 48 | تسجيل الدخول |
+| `LB.Lua` | 46 | جسر Lua (`LuaHelper` هنا) |
+| `LB.LandMap` | 43 | خريطة الأرض |
+| `LB.UISystem` | 37 | `UIView` · `UIPanel` · `UIMaskType` · `UIManager` |
+| `LB.Assets` | 36 | إدارة الأصول فوق **YooAsset** (228 نوعًا) |
+
+#### الجسر Lua ↔ C#
+
+- **588 غلافًا مُولَّدًا** في `XLua.CSObjectWrap` (مثل `LBLuaLuaHelperWrap` 178 دالة) — هذه هي الواجهة التي تناديها Lua.
+- من الشيفرة: **406 مرجع `CS.*` مختلف**، منها **390 حُلّت** (96%) مقابل أسماء C# الفعلية:
+
+| المرجع في Lua | مرات | النوع |
+| --- | --- | --- |
+| `CS.LB.UI.UIExpansion` | 2,506 | `LB` (لعبة) |
+| `CS.UnityEngine.UI.LayoutRebuilder.ForceRebuildLayoutImmediate` | 363 | إطار |
+| `CS.UnityEngine.Vector3` | 171 | إطار |
+| `CS.LB.Login.LoginManager.Instance` | 23 | لعبة |
+| `CS.LB.UISystem.UICanvasType.Follow` | 13 | لعبة |
+
+الخلاصة المعمارية: **اللعبة C# + Lua معًا**؛ C# يملك العرض والرندر وإدارة الأصول (YooAsset) والجسر (xLua)، وLua يملك منطق اللعبة (3,686 صنفًا · 64,762 دالة). أي إعادة بناء للطبقتين يجب أن تحترم هذا الحدّ: تغيير Lua وحده لا يكفي، وتغيير C# وحده يعطّل كل `CS.*`.
 
 ### حدود هذه المرحلة (بصراحة)
 

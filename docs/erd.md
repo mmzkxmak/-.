@@ -27,7 +27,10 @@ flowchart TD
 | الإعدادات | جداول مُحوّلة إلى JSON | 29 (3 غير محلّلة) | `analysis/configs_catalog.csv` |
 | الشيفرة | أصناف Lua | 3,686 · 64,762 دالة | `class_hierarchy.csv` |
 | الشيفرة | مراجع `ModuleControllerCenter` | 15,387 في 2,839 ملفًا | `idiom_counts.csv` |
-| المحرّك | أنواع C# (IL2CPP) | يُحدَّث بعد تشغيل الميتاداتا | `il2cpp/summary.md` |
+| المحرّك | أنواع C# (IL2CPP) | **14,096** نوعًا في 112 تجميعًا | `il2cpp/summary.md` |
+| المحرّك | دوال C# / حقولها | **102,945** دالة · 58,797 حقلًا | `il2cpp/diagnostics.txt` |
+| الجسر | أغلفة xLua المُولَّدة | 588 غلافًا (`XLua.CSObjectWrap`) | `il2cpp/types.csv` |
+| الجسر | مراجع `CS.*` في Lua | 406 مرجعًا، 390 مُحلًّا (96%) | `study/csharp_binding.csv` |
 
 ## ٢. مسار الرسالة (من البايت إلى الشاشة)
 
@@ -92,6 +95,19 @@ erDiagram
 | `self:addListener(EventConstants.…)` | 3,762 | الربط بالأحداث |
 | `self:dispatch(EventConstants.…)` | 1,454 | الإرسال المباشر |
 | `BaseWidgetController` / `BasePopupPanelController` / `BaseFullPanelController` | 1,201 / 610 / 168 | تسلسل الواجهات |
+
+## ٥-ب. ما تحت Lua: طبقة C#
+
+| الطبقة | الأرقام | ملاحظة |
+| --- | --- | --- |
+| `Assembly-CSharp.dll` | 2,680 نوعًا | كود اللعبة C# |
+| `LB.*` | 938 نوعًا / 50 نطاقًا | نواة اللعبة: `LuaHelper` 221 دالة · `MapSystem` 94 · `CameraController` 77 |
+| `XLua.CSObjectWrap` | 609 نوعًا (588 غلافًا) | الواجهة التي تناديها Lua |
+| `YooAsset` | 228 نوعًا | إدارة الحزم والأصول (بديل AssetBundle اليدوي) |
+| `Amazon.*` | 317 نوعًا | رفع الملفات عبر S3 |
+| `UniTask`/`Cinemachine`/`FMODUnity` | 78/78/53 | تزامن، كاميرا، صوت |
+
+هذا يفسّر عزل الطبقتين: Lua لا يلمس Unity مباشرة، بل عبر أغلفة xLua (`CS.LB.UISystem.UIView` …) — أي أن **حدّ إعادة البناء هو `LB.*`**: ما دام هذا النطاق يقدّم نفس الواجهة، يمكن استبدال ما فوقه أو ما تحته.
 
 ## ٦. ما يعنيه هذا لإعادة البناء
 
