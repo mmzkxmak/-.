@@ -254,6 +254,7 @@ def parse_types(
                 name_index, namespace_index = struct.unpack_from("<ii", data, base)
                 name = offsets.get(name_index, "")
                 namespace = offsets.get(namespace_index, "")
+                parent_index, flags = struct.unpack_from("<iI", data, base + size - 72)
                 if name and PLAIN_RE.match(name):
                     resolved += 1
                 counter_base = base + size - tail
@@ -270,6 +271,8 @@ def parse_types(
                         "name": name,
                         "methods": method_count,
                         "fields": field_count,
+                        "parent": parent_index if 0 <= parent_index < count else -1,
+                        "flags": flags,
                     }
                 )
             if len(types) != count:
@@ -452,6 +455,33 @@ def analyse(export_dir: str, outdir: str, sample: int = 3000) -> dict:
         item["full"] = f"{item['namespace']}.{item['name']}" if item["namespace"] else item["name"]
         item["parsed_methods"] = methods_per_type.get(index, 0)
 
+    parent_named = 0
+    for item in types:
+        parent = item.get("parent", -1)
+        item["parent_name"] = types[parent]["full"] if 0 <= parent < len(types) else ""
+        if item["parent_name"]:
+            parent_named += 1
+        base_name = item["parent_name"].split(".")[-1]
+        flags = item.get("flags", 0)
+        if flags & 0x20:
+            kind = "interface"
+        elif base_name == "Enum":
+            kind = "enum"
+        elif base_name in ("MulticastDelegate", "Delegate"):
+            kind = "delegate"
+        elif base_name == "ValueType":
+            kind = "struct"
+        else:
+            kind = "class"
+        item["kind"] = kind
+    diagnostics_lines.append(
+        f"parents: resolved {parent_named:,}/{len(types):,} type parents"
+    )
+    kind_counts = collections.Counter(item["kind"] for item in types)
+    base_counts = collections.Counter(
+        item["parent_name"] for item in types if item["parent_name"]
+    )
+
     game_types = [item for item in types if item["name"] and not is_framework(item["namespace"])]
     namespace_counts = collections.Counter(item["namespace"] for item in types if item["namespace"])
     game_namespace_counts = collections.Counter(item["namespace"] for item in game_types)
@@ -468,8 +498,11 @@ def analyse(export_dir: str, outdir: str, sample: int = 3000) -> dict:
     )
     write_csv(
         os.path.join(il2cpp_dir, "types.csv"),
-        ["namespace", "type", "methods", "fields"],
-        [[item["namespace"], item["name"], item["methods"], item["fields"]] for item in types[:200000]],
+        ["namespace", "type", "kind", "parent", "methods", "fields"],
+        [
+            [item["namespace"], item["name"], item["kind"], item["parent_name"], item["methods"], item["fields"]]
+            for item in types[:200000]
+        ],
     )
     write_csv(
         os.path.join(il2cpp_dir, "game_types.csv"),
@@ -509,6 +542,8 @@ def analyse(export_dir: str, outdir: str, sample: int = 3000) -> dict:
             "method_struct_bytes": method_size,
             "fields": expected_fields,
             "game_types": len(game_types),
+            "kinds": dict(kind_counts),
+            "parents_resolved": parent_named,
             "type_struct_bytes": type_size,
         }
     )
@@ -551,6 +586,23 @@ def analyse(export_dir: str, outdir: str, sample: int = 3000) -> dict:
     lines += ["", "## كل النطاقات (أعلى ٢٠)", "", "| النطاق | أنواع |", "| --- | --- |"]
     for namespace, count in top_namespaces:
         lines.append(f"| `{namespace}` | {count:,} |")
+
+    lines += ["", "## توزيع الأنواع", "", "| النوع | العدد |", "| --- | --- |"]
+    for kind, count in kind_counts.most_common():
+        lines.append(f"| {kind} | {count:,} |")
+
+    lines += ["", "## أكثر الأصناف أساسًا (base)", "", "| الصف | عدد الأبناء |", "| --- | --- |"]
+    for name, count in base_counts.most_common(15):
+        lines.append(f"| `{name}` | {count:,} |")
+
+    game_by_parent = collections.Counter(
+        item["parent_name"].split(".")[-1]
+        for item in game_types
+        if item["parent_name"]
+    )
+    lines += ["", "## أسس اللعبة الأكثر توريثًا", "", "| الصف | أبناء |", "| --- | --- |"]
+    for name, count in game_by_parent.most_common(12):
+        lines.append(f"| `{name}` | {count:,} |")
 
     lines += ["", "## دوال شائعة الأسماء", "", "| الاسم | مرات |", "| --- | --- |"]
     for name, count in method_names.most_common(20):
