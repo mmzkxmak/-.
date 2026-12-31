@@ -59,6 +59,24 @@ jobs:
           python3 -m pip install --quiet --upgrade pip
           python3 -m pip install --quiet UnityPy cryptography
 
+      - name: Start live log publisher
+        run: |
+          mkdir -p logs
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          nohup bash -c '
+            while true; do
+              sleep 90
+              if [ -f pipeline.log ]; then
+                tail -c 120000 pipeline.log > logs/pipeline.log
+                git add -f logs/pipeline.log mnara_extraction/progress.txt 2>/dev/null
+                if ! git diff --cached --quiet; then
+                  git commit -q -m "CI: live log [skip ci]" && git push -q origin "HEAD:${GITHUB_REF_NAME}" || true
+                fi
+              fi
+            done' > /dev/null 2>&1 &
+          echo "publisher pid $!"
+
       - name: Run pipeline
         env:
           MALLOC_ARENA_MAX: '2'
