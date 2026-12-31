@@ -8,3 +8,4 @@
 20:31:39 fts done peak_rss=328MiB free_disk=78.8GiB
 20:32:11 archives done peak_rss=328MiB free_disk=78.1GiB
 20:34:59 study done peak_rss=353MiB free_disk=78.1GiB
+20:48:36 extraction done peak_rss=55MiB free_disk=79.0GiB
