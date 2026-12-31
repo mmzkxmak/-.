@@ -526,25 +526,77 @@ def analyse_exports(export_dir: str, outdir: str) -> dict:
 # --------------------------------------------------------------------------- #
 # Main
 # --------------------------------------------------------------------------- #
-def _mark(outdir: str, stage: str) -> None:
+def _git_checkpoint(root: str, paths: list[str], message: str) -> None:
+    """Commit+push the progress files from inside the job so a killed run still reports."""
+    if os.environ.get("GITHUB_ACTIONS") != "true":
+        return
+    branch = os.environ.get("GITHUB_REF_NAME", "")
+    if not branch:
+        return
+    def run(args: list[str]) -> int:
+        return subprocess.run(
+            args, cwd=root, capture_output=True, text=True, check=False
+        ).returncode
+
+    try:
+        run(["git", "add", "-f", *paths])
+        if run(["git", "diff", "--cached", "--quiet"]) == 0:
+            return
+        run(
+            [
+                "git",
+                "-c",
+                "user.name=github-actions[bot]",
+                "-c",
+                "user.email=41898282+github-actions[bot]@users.noreply.github.com",
+                "commit",
+                "-q",
+                "-m",
+                message,
+            ]
+        )
+        if run(["git", "push", "-q", "origin", f"HEAD:{branch}"]) != 0:
+            run(["git", "fetch", "-q", "origin", branch])
+            run(["git", "rebase", "-q", "FETCH_HEAD"])
+            run(["git", "push", "-q", "origin", f"HEAD:{branch}"])
+    except OSError:
+        pass
+
+
+def _mark(outdir: str, stage: str, checkpoint: bool = False) -> None:
     """Append a progress line so a killed run still says where it died."""
     import resource
-    import time
-
     import shutil
+    import time
 
     peak = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1024.0
     free = shutil.disk_usage(outdir).free / (1 << 30) if os.path.isdir(outdir) else 0.0
-    line = (
-        f"{time.strftime('%H:%M:%S')} {stage} peak_rss={peak:.0f}MiB free_disk={free:.1f}GiB"
-    )
+    line = f"{time.strftime('%H:%M:%S')} {stage} peak_rss={peak:.0f}MiB free_disk={free:.1f}GiB"
     print(f"[stage] {line}", flush=True)
     try:
         os.makedirs(outdir, exist_ok=True)
         with open(os.path.join(outdir, "progress.txt"), "a", encoding="utf-8") as fh:
             fh.write(line + "\n")
     except OSError:
-        pass
+        return
+    if checkpoint:
+        root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+        rel = os.path.relpath(os.path.join(outdir, "progress.txt"), root)
+        log_path = os.path.join(root, "logs", "pipeline.log")
+        paths = [rel]
+        try:
+            os.makedirs(os.path.dirname(log_path), exist_ok=True)
+            with open(os.path.join(root, "pipeline.log"), "rb") as src:
+                src.seek(0, os.SEEK_END)
+                size = src.tell()
+                src.seek(max(0, size - 120000))
+                tail = src.read()
+            with open(log_path, "wb") as dst:
+                dst.write(tail)
+            paths.append(os.path.relpath(log_path, root))
+        except OSError:
+            pass
+        _git_checkpoint(root, paths, f"CI: checkpoint {stage} [skip ci]")
 
 
 def main() -> int:
@@ -802,14 +854,14 @@ def main() -> int:
         key: value for key, value in text_analysis.items() if key not in ("modules", "requires")
     }
 
-    _mark(outdir, "extraction done")
+    _mark(outdir, "extraction done", checkpoint=True)
     il2cpp_summary = {}
 
     if args.mode in ("full", "text") and not args.no_analyse:
         analysis_dir = os.path.join(outdir, "analysis")
         os.makedirs(analysis_dir, exist_ok=True)
         print("[analysis] configs / localization / graph / fts / archives", flush=True)
-        _mark(outdir, "il2cpp start")
+        _mark(outdir, "il2cpp start", checkpoint=True)
         print("[analysis] il2cpp metadata / strings", flush=True)
         il2cpp_stats = il2cpp.analyse(os.path.join(export_dir, "raw"), outdir)
         il2cpp_summary = {
@@ -817,21 +869,21 @@ def main() -> int:
             for key, value in il2cpp_stats.items()
             if key not in ("top_namespaces", "native_libs", "metadata_files")
         }
-        _mark(outdir, "il2cpp done")
+        _mark(outdir, "il2cpp done", checkpoint=True)
         _mark(outdir, "configs start")
         configs_stats = analysis.convert_configs(export_dir, analysis_dir)
-        _mark(outdir, "configs done")
+        _mark(outdir, "configs done", checkpoint=True)
         l10n_stats = analysis.export_localization(export_dir, analysis_dir)
-        _mark(outdir, "l10n done")
+        _mark(outdir, "l10n done", checkpoint=True)
         graph_stats = analysis.build_graph(export_dir, analysis_dir)
-        _mark(outdir, "graph done")
+        _mark(outdir, "graph done", checkpoint=True)
         fts_stats = analysis.build_fts(export_dir, analysis_dir)
-        _mark(outdir, "fts done")
+        _mark(outdir, "fts done", checkpoint=True)
         dist_stats = analysis.split_bundles(export_dir, outdir)
-        _mark(outdir, "archives done")
+        _mark(outdir, "archives done", checkpoint=True)
         print("[analysis] code study: classes / methods / configs / commands", flush=True)
         study_facts = code_study.study(export_dir, outdir)
-        _mark(outdir, "study done")
+        _mark(outdir, "study done", checkpoint=True)
         summary["analysis"] = {
             "config_tables": configs_stats["tables"],
             "config_failures": configs_stats["failures"],
