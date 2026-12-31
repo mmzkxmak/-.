@@ -69,37 +69,60 @@ def parse_header(data: bytes) -> tuple[int, list[int]]:
     return version, header
 
 
-def find_string_table(data: bytes, header: list[int]) -> tuple[int, int, str]:
-    """Pick the (offset, size) pair whose region looks like a NUL-separated string blob."""
-    best = (0, 0, "not found")
-    best_score = 0.0
-    header_bound = 8 + 4 * 66  # the v27+ metadata header is ~66 uint32 fields
-    for index in range(0, len(header) - 1, 2):
+IDENT_RE = re.compile(rb"^[A-Za-z_][A-Za-z0-9_<>.\[\]`,$|@ +:\-]{2,150}$")
+
+
+def _candidates(data: bytes, header: list[int]) -> list[dict]:
+    """Every (offset, size) pair in the header that could be a NUL-separated blob."""
+    seen = set()
+    found = []
+    for index in range(0, len(header) - 1):
         offset, size = header[index], header[index + 1]
-        if size < 1024 or offset < header_bound or offset + size > len(data):
+        if (offset, size) in seen:
             continue
-        region = data[offset : offset + size]
-        sample = region[:16384]
-        if not sample:
+        seen.add((offset, size))
+        if size < 4096 or offset < 64 or offset + size > len(data):
             continue
-        allowed = sum(
-            1 for byte in sample if byte == 0 or 32 <= byte < 127 or byte >= 128
-        ) / len(sample)
-        if allowed < 0.99:
+        sample = data[offset : offset + 65536]
+        tokens = [token for token in sample.split(b"\x00") if token]
+        if len(tokens) < 32:
             continue
-        if not region.endswith(b"\x00"):
-            continue
-        nuls = region.count(0)
-        if nuls < 64:
-            continue
-        longest_run = max((len(run) for run in region.split(b"\x01") if False), default=0)
-        if b"\x00\x00\x00\x00\x00\x00\x00\x00" in region:
-            continue
-        score = allowed + (nuls / size)
-        if score > best_score:
-            best_score = score
-            best = (offset, size, f"header pair #{index // 2}")
-    return best
+        ident = sum(1 for token in tokens[:2000] if IDENT_RE.match(token))
+        ratio = ident / min(2000, len(tokens))
+        nuls = sample.count(0) / len(sample)
+        found.append(
+            {
+                "index": index,
+                "offset": offset,
+                "size": size,
+                "ident_ratio": round(ratio, 3),
+                "nul_ratio": round(nuls, 3),
+                "tokens": len(tokens),
+                "ends_nul": data[offset + size - 1] == 0,
+            }
+        )
+    return found
+
+
+def find_string_table(data: bytes, header: list[int]) -> tuple[int, int, str, list[dict]]:
+    """Pick the pair whose region looks like the identifier blob (layout differs by version)."""
+    candidates = _candidates(data, header)
+    usable = [
+        item
+        for item in candidates
+        if item["ident_ratio"] >= 0.6 and 0.005 <= item["nul_ratio"] <= 0.6 and item["ends_nul"]
+    ]
+    pool = usable or candidates
+    for item in candidates:
+        item["score"] = round(
+            (item["ident_ratio"] * 2 + min(item["size"] / (1 << 20), 4) / 4), 3
+        )
+    pool = sorted(pool, key=lambda item: (-item["score"], -item["size"]))
+    if not pool:
+        return 0, 0, "not found", []
+    best = pool[0]
+    note = f"header word {best['index']} (ident {best['ident_ratio']}, nul {best['nul_ratio']})"
+    return best["offset"], best["size"], note, pool[:8]
 
 
 def analyse(export_dir: str, outdir: str, sample: int = 3000) -> dict:
@@ -137,15 +160,15 @@ def analyse(export_dir: str, outdir: str, sample: int = 3000) -> dict:
         result["error"] = str(exc)
         return result
 
-    offset, size, note = find_string_table(data, header)
+    offset, size, note, table_candidates = find_string_table(data, header)
     identifiers: list[str] = []
     if size:
         raw = data[offset : offset + size]
-        identifiers = [
-            chunk.decode("utf-8", "replace")
-            for chunk in raw.split(b"\x00")
-            if 2 <= len(chunk) <= 128
-        ]
+        for chunk in raw.split(b"\x00"):
+            if 2 <= len(chunk) <= 128:
+                identifiers.append(chunk.decode("utf-8", "replace"))
+                if len(identifiers) >= 3_000_000:
+                    break
 
     kinds = collections.Counter()
     namespaces: dict[str, int] = collections.Counter()
@@ -195,6 +218,7 @@ def analyse(export_dir: str, outdir: str, sample: int = 3000) -> dict:
         f"- SHA-256: `{result['sha256']}`",
         f"- إصدار الميتاداتا: `{result['version']}`",
         f"- جدول النصوص: إزاحة {offset:,} · حجم {size:,} ({note})",
+        f"- كلمات الترويسة الأولى: {', '.join(str(word) for word in header[:12])}",
         f"- المعرّفات: {len(identifiers):,} — نطاقات: {kinds['namespace']:,} ·"
         f" أنواع: {kinds['type']:,} · دوال/حقول: {kinds['method']:,} · أخرى: {kinds['other']:,}",
         "",
@@ -208,6 +232,18 @@ def analyse(export_dir: str, outdir: str, sample: int = 3000) -> dict:
     lines += ["", "## أكثر النطاقات تكرارًا", "", "| النطاق | مرات |", "| --- | --- |"]
     for name, count in namespaces.most_common(15):
         lines.append(f"| `{name}` | {count} |")
+    lines += [
+        "",
+        "## مرشحو جدول النصوص",
+        "",
+        "| كلمة | إزاحة | حجم | نسبة المعرّفات | نسبة الأصفار | ينتهي بصفر |",
+        "| --- | --- | --- | --- | --- | --- |",
+    ]
+    for item in table_candidates:
+        lines.append(
+            f"| {item['index']} | {item['offset']:,} | {item['size']:,} |"
+            f" {item['ident_ratio']} | {item['nul_ratio']} | {item['ends_nul']} |"
+        )
     lines += [
         "",
         "## الحدود",

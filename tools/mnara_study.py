@@ -135,6 +135,77 @@ def _body(text: str, signature: str, limit: int = 4000) -> str:
     return text[start:end]
 
 
+IDIOM_PATTERNS = [
+    ("getConfigMgr", r"getConfigMgr\s*\("),
+    ("pg.load('configs')", r"""pg\.load\s*\(\s*["']configs["']\s*\)"""),
+    ("configs.<Table>", r"""\bconfigs\.[A-Z][A-Za-z0-9_]*"""),
+    ("Cfg.<Table>", r"\bCfg\.[A-Z][A-Za-z0-9_]*"),
+    ("require('configs.x')", r"""require\s*\(?\s*["']configs\."""),
+    ("ConfigManager name", r"[A-Za-z]*Config(Manager|Mgr)"),
+    ("DatabaseCenter.<x>", r"\bDatabaseCenter\.[a-zA-Z_]+"),
+    ("ModuleControllerCenter", r"\bModuleControllerCenter\."),
+    ("EventsCenter dispatch", r"\bEvents?(Center|Mgr|Manager)\s*[.:]\s*\w+"),
+    (":dispatch(", r"[.:]\s*dispatch\s*\("),
+    ("dispatchEvent", r"[.:]\s*dispatchEvent\s*\("),
+    ("addEventListener", r"[.:]\s*addEventListener\s*\("),
+    ("handleNetMsg", r"\bhandleNetMsg\b"),
+    ("C2SName.<X>", r"\bC2SName\.\w+"),
+]
+
+
+def evidence(export_dir: str, outdir: str, sample_files: int = 8, sample_bytes: int = 6000) -> dict:
+    """Count the real access idioms and keep a few representative source files.
+
+    The point is to stop guessing: the counters tell us which pattern the codebase
+    actually uses for config access / event dispatch, and the samples are small
+    enough to commit as evidence for the next regex fix.
+    """
+    study_dir = os.path.join(outdir, "study")
+    samples_dir = os.path.join(study_dir, "samples")
+    os.makedirs(samples_dir, exist_ok=True)
+
+    compiled = [(name, re.compile(pattern)) for name, pattern in IDIOM_PATTERNS]
+    counts = {name: 0 for name, _pattern in compiled}
+    files = {name: set() for name, _pattern in compiled}
+
+    sample_targets = [
+        re.compile(r"[A-Za-z]*Config(Manager|Mgr)"),
+        re.compile(r"getConfigMgr\s*\("),
+        re.compile(r"[.:]\s*dispatch\s*\("),
+    ]
+    taken: dict[int, int] = {}
+
+    for _bundle, asset, text in text_assets(export_dir):
+        for name, pattern in compiled:
+            found = len(pattern.findall(text))
+            if found:
+                counts[name] += found
+                files[name].add(asset)
+        for index, pattern in enumerate(sample_targets):
+            if taken.get(index, 0) >= sample_files:
+                continue
+            if not pattern.search(text):
+                continue
+            taken[index] = taken.get(index, 0) + 1
+            safe = re.sub(r"[^A-Za-z0-9_.-]", "_", asset)
+            path = os.path.join(samples_dir, f"{index}_{safe}.lua.txt")
+            with open(path, "w", encoding="utf-8") as fh:
+                fh.write(f"-- asset: {asset}\n")
+                fh.write(text[:sample_bytes])
+
+    rows = [
+        [name, counts[name], len(files[name])]
+        for name in counts
+    ]
+    rows.sort(key=lambda row: -row[1])
+    write_csv(
+        os.path.join(study_dir, "idiom_counts.csv"),
+        ["idiom", "matches", "files"],
+        rows,
+    )
+    return {"idioms": {name: counts[name] for name in counts}}
+
+
 def wiring(export_dir: str, outdir: str) -> dict:
     """Two-hop config linkage, net message map, event inventory, lifecycle chains."""
     study_dir = os.path.join(outdir, "study")
@@ -441,6 +512,7 @@ def study(export_dir: str, outdir: str) -> dict:
         "proto_assets": sorted(set(proto_assets)),
         "core_assets": sorted(core_api),
         "wiring": wiring(export_dir, outdir),
+        "evidence": evidence(export_dir, outdir),
     }
     with open(os.path.join(study_dir, "study.json"), "w", encoding="utf-8") as fh:
         json.dump(payload, fh, ensure_ascii=False, indent=1)
