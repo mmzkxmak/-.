@@ -15,3 +15,4 @@ split_pad_sy.apk	3rd_textmesh_pro_fonts_alibaba_puhuiti_2_0-normal-cj.bundle	Tex
 split_pad_sy.apk	3rd_textmesh_pro_fonts_alibaba_puhuiti_2_0-normal.bundle	Texture2D -9192368091006423124: ValueError('No image data found')
 split_pad_sy.apk	3rd_textmesh_pro_fonts_alibabapuhuiti-3-95-extrabold-cj.bundle	Texture2D 549658125708060389: ValueError('No image data found')
 split_pad_sy.apk	3rd_textmesh_pro_fonts_korean-bold.bundle	Texture2D 5944735822320187760: ValueError('No image data found')
+split_pad_sy.apk	share_firstpkg_sceneres_noviceguide_signal.bundle	UnityPy.load TypeError('startswith first arg must be bytes or a tuple of bytes, not str')
