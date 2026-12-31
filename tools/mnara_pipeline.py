@@ -39,6 +39,7 @@ import zipfile
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 import mnara_analysis as analysis  # noqa: E402  (local module next to this file)
+import mnara_study as code_study  # noqa: E402
 
 MASK64 = (1 << 64) - 1
 ACTR_MAGIC = b"ACTR\x01"
@@ -786,6 +787,8 @@ def main() -> int:
         graph_stats = analysis.build_graph(export_dir, analysis_dir)
         fts_stats = analysis.build_fts(export_dir, analysis_dir)
         dist_stats = analysis.split_bundles(export_dir, outdir)
+        print("[analysis] code study: classes / methods / configs / commands", flush=True)
+        study_facts = code_study.study(export_dir, outdir)
         summary["analysis"] = {
             "config_tables": configs_stats["tables"],
             "config_failures": configs_stats["failures"],
@@ -794,6 +797,11 @@ def main() -> int:
             "graph": graph_stats,
             "fts": fts_stats,
             "archives": dist_stats,
+            "study": {
+                key: value
+                for key, value in study_facts.items()
+                if key not in ("top_bases", "top_method_owners", "proto_assets")
+            },
         }
         print(
             f"[analysis] configs={configs_stats['tables']} l10n_langs={l10n_stats['languages']} "
@@ -840,6 +848,10 @@ def main() -> int:
             f" · cycles: {block['graph']['cycles']:,}",
             f"- search index chunks: {block['fts']['chunks']:,}"
             f" ({block['fts']['db_bytes'] / (1 << 20):.1f} MiB)",
+            f"- code study: {block['study']['classes']:,} class ·"
+            f" {block['study']['methods']:,} method ·"
+            f" {block['study']['config_links']:,} config link ·"
+            f" {block['study']['commands']:,} command · {block['study']['events']:,} event",
             "- download archives: "
             + ", ".join(f"`{name}.zip`" for name in sorted(block["archives"])),
         ]
