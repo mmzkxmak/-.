@@ -136,10 +136,11 @@ def run_config(text: str, budget: int | None = None, seconds: float | None = Non
     state.execute(
         f"debug.sethook(function() __tick() end, '', {max(1000, budget // 8)})"
     )
+    # `pg = pg or {}` must produce a real table, so these roots are injected for real
+    state.execute("pg = pg or {}; pg.exports = pg.exports or {}")
 
-    chunk = text
-    if "return" not in text:
-        chunk = "return (function()\n" + text + "\nend)()"
+    before = set(state.globals().keys())
+    chunk = "return (function()\n" + text + "\nend)()"
     try:
         value = state.execute(chunk)
     except LuaSandboxError:
@@ -152,12 +153,74 @@ def run_config(text: str, budget: int | None = None, seconds: float | None = Non
         except Exception:
             pass
 
+    if value is None:
+        # files that build a table and export it (pg.exports.X = t) return nothing
+        value = _fallback_table(state, before)
+
     converted = to_python(value)
     if converted is None or converted == "":
         raise LuaSandboxError("chunk returned no table")
     if isinstance(converted, list) and not converted:
         raise LuaSandboxError("chunk returned an empty table")
     return converted
+
+
+_WEIGH_LUA = """
+function __weigh(t)
+    local function walk(node, depth)
+        if depth > 3 then return 0 end
+        local n = 0
+        for _, value in pairs(node) do
+            if type(value) == "table" then
+                n = n + 1 + walk(value, depth + 1)
+            else
+                n = n + 1
+            end
+            if n > 500000 then break end
+        end
+        return n
+    end
+    return walk(t, 0)
+end
+"""
+
+SKIP_GLOBALS = {
+    "python", "__stub", "__weigh", "__bounce", "__tick", "_G", "_VERSION",
+    "string", "table", "math", "coroutine", "debug", "io", "os", "package", "utf8", "arg",
+}
+
+
+def _fallback_table(state, before: set):
+    """Pick the biggest table the chunk created, for files that export instead of returning."""
+    try:
+        state.execute(_WEIGH_LUA)
+        weigh = state.globals()["__weigh"]
+    except Exception:
+        return None
+    best, best_weight, best_name = None, 0, ""
+    candidates = []
+    for name, value in list(state.globals().items()):
+        if name in SKIP_GLOBALS or not _is_table(value):
+            continue
+        candidates.append((name, value))
+    try:
+        exports = state.globals()["pg"]["exports"]
+        for name, value in exports.items():
+            if _is_table(value):
+                candidates.append((f"pg.exports.{name}", value))
+    except Exception:
+        pass
+    for name, value in candidates:
+        try:
+            weight = weigh(value)
+        except Exception:
+            continue
+        if isinstance(weight, (int, float)) and weight > best_weight:
+            best, best_weight, best_name = value, weight, name
+    if best is None or best_weight < 2:
+        return None
+    globals()[f"__picked_{id(best)}"] = best_name
+    return best
 
 
 def rows_of(value) -> int:

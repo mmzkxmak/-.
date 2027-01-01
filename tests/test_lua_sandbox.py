@@ -49,6 +49,23 @@ return
         value = sandbox.run_config("local data = { { id = 1 }, { id = 2 }, { id = 3 } }\nreturn data\n")
         self.assertEqual(sandbox.rows_of(value), 3)
 
+    def test_exported_table_is_recovered(self):
+        code = (
+            "pg = pg or {}\nlocal M = {}\n"
+            "M[1] = { id = 1 }\nM[2] = { id = 2 }\nM[3] = { id = 3 }\n"
+            "pg.exports.BuildingUpgradeConfig = M\n"
+        )
+        value = sandbox.run_config(code)
+        self.assertEqual(sandbox.rows_of(value), 3)
+
+    def test_comment_with_the_word_return_still_returns(self):
+        code = "-- return the table at the end\nlocal t = {}\nt[1] = { id = 1 }\nt[2] = { id = 2 }\nreturn t\n"
+        self.assertEqual(sandbox.rows_of(sandbox.run_config(code)), 2)
+
+    def test_a_class_module_is_not_data(self):
+        with self.assertRaises(sandbox.LuaSandboxError):
+            sandbox.run_config("local M = class('M')\nfunction M:a() end\n")
+
     def test_syntax_error_is_reported(self):
         with self.assertRaises(sandbox.LuaSandboxError):
             sandbox.run_config("return { { id = 1 ,, }")
