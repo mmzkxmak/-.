@@ -112,7 +112,27 @@ python3 -m engine.harness --configs mnara_extraction/analysis/configs
 | أحداث لا يرسلها أي ملف (إرسال بمتغيّر) | 898 | في البديل: الاسم مُعلَن، فالإرسال مرئي ساكنًا |
 | جداول بلا مدير | 0 | كل جدول مقيس له مالك صريح |
 
-## ٨. الخطوة التالية
+## ٨. طبقة MVC ومخطّط SQL (منجزتان)
+
+**MVC** (`engine/mvc.py`): حالات صريحة `loading → loaded → shown → hidden → closed`،
+و`WindowCenter` يمنع فتح لوحة مرتين ويحفظ ترتيب المكدّس. الدورة المقيسة من
+`study/lifecycle.md` صارت عقدًا مُختبَرًا:
+
+```text
+ctor → initEventHandle → onLoad → onLoaded → onShow → onHide → onClose → dispatch(PANEL.CLOSE_SUCCESS)
+```
+
+- الانتقال غير المشروع يرفع `TransitionError` (مثال: `show()` قبل `loaded()`، أو `hide()` مرتين).
+- `close()` يحذف كل مستمعي اللوحة ويبثّ `PANEL.CLOSE_SUCCESS` — وهذا ما يفسّر 1,550 حدثًا بمستمعين في اللعبة الأصلية.
+- الفحوص: **18/18** في الهارنس + 9 اختبارات MVC (المجموع **37 اختبارًا**).
+
+**مخطّط SQL** (`tools/engine_schema.py` → `engine/schema.sql` + `docs/data-schema.md`):
+الجداول: `message` 1,762 · `message_handler` 3,463 · `event` 1,745 · `event_file` 3,720 ·
+`config_table` 25 · `config_module` 204 · `lua_class` 3,686 · `csharp_type` 12,564 ·
+`image` 112. مع عرضين جاهزين: `v_message_family` و`v_config_reach`، وستة استعلامات
+نتائجها موثّقة في `docs/data-schema.md`.
+
+## ٩. الخطوة التالية
 
 - تغذية الهارنس بسجل رسائل حقيقي مُسجَّل (replay من ملف) لإعادة إنتاج خطأ بعينه.
 - توسيع `engine/generated` ليشمل `handler_count` كي تُقارن كثافة المعالجات بين الرسائل.

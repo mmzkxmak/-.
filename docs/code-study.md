@@ -279,6 +279,29 @@ fields: struct 12 B rows=58,797 (type counters expect 58,797)
 
 الخلاصة المعمارية: **اللعبة C# + Lua معًا**؛ C# يملك العرض والرندر وإدارة الأصول (YooAsset) والجسر (xLua)، وLua يملك منطق اللعبة (3,686 صنفًا · 64,762 دالة). أي إعادة بناء للطبقتين يجب أن تحترم هذا الحدّ: تغيير Lua وحده لا يكفي، وتغيير C# وحده يعطّل كل `CS.*`.
 
+### شجرة الوراثة: كيف حُلّت (ونتيجة ذلك)
+
+المشكلة كانت أن `parentIndex` فهرس في مصفوفة `Il2CppType` **داخل `libil2cpp.so`**. الحل جاء بثلاث خطوات، كلها مسنودة بدليل:
+
+1. **تشخيص ثنائي** (`il2cpp/binary.txt`): الملف **غير مغلَّف** — الإنتروبيا طبيعية (`.text` 5.82 · `il2cpp` 6.38) والسلاسل موجودة (`mscorlib` 66 · `System.Object` 55 · `global-metadata.dat` 1). إذًا المشكلة في تحديد العنوان لا في التشفير.
+2. **مِرساة `Il2CppMetadataRegistration`**: مسح `.data` عن أزواج (عدد، مؤشر) أنتج مرشّحًا عند الإزاحة 72,598,640؛ ومحيطه كشف الزوج الصحيح عند **+32 بايت**: `count = 38,563` و`ptr = 0x45702f0`.
+3. **الحكم**: لا نقبل مصفوفة إلا إذا وصلت سلاسل آباء الأنواع الحقيقية إلى `System.Object` — والنتيجة **112/115 = 0.974**، وهي أفضل من أي مرشّح آخر (البقية 0/115).
+
+النتيجة المنشورة في `types.csv`:
+
+| البند | العدد |
+| --- | --- |
+| آباء مُحلّة | **13,015 / 14,096** |
+| class | 9,242 |
+| struct | 1,746 |
+| enum | 1,602 |
+| delegate | 425 |
+| بلا أب (root) | 1,081 |
+
+وأكثر الأسس: `System.Object` 5,228 · `System.ValueType` 1,746 · `System.Enum` 1,602 · `UnityEngine.MonoBehaviour` 464 · `System.MulticastDelegate` 424 · `System.Attribute` 303. وأمثلة من `LB.*`: `AnimationController → UnityEngine.MonoBehaviour` · `TPSpriteModify → UnityEngine.UI.BaseMeshEffect` · `AnimationManager → System.Object`.
+
+هذا يثبت أيضًا أن `YooAsset` هو محرّك الأصول (51 نوعًا يرث `AsyncOperationBase`) وأن 464 نوعًا من اللعبة يعيش على `MonoBehaviour`.
+
 ### محاولة شجرة الوراثة: ما أثبتته البيانات وما أوقفني
 
 نشرتُ جدول الصفوف الخام (`il2cpp/rowdump.txt`) وإحصاءات كل عمود، فثبت الآتي:
