@@ -84,27 +84,17 @@ types array: probing with indices 14095, 11746, 9397, 7048, 4699, 2350
   pointer/8 → index 4699: 10 occurrences, 10 bases
   pointer/8 → index 2350: 205 occurrences, 204 bases
 types array: no candidate passed the klassIndex self-test
-anchor pair -2: count=10,404 model=pointer/8 chain_to_Object=0/115 score=0.000
-anchor pair -2: count=10,404 model=flat16/16 chain_to_Object=0/115 score=0.000
-anchor pair -2: count=10,404 model=flat24/24 chain_to_Object=0/115 score=0.000
-anchor pair -2: count=10,404 model=flat32/32 chain_to_Object=0/115 score=0.000
-anchor pair +0: count=7,238 model=pointer/8 chain_to_Object=0/115 score=0.000
-anchor pair +0: count=7,238 model=flat16/16 chain_to_Object=0/115 score=0.000
-anchor pair +0: count=7,238 model=flat24/24 chain_to_Object=0/115 score=0.000
-anchor pair +0: count=7,238 model=flat32/32 chain_to_Object=0/115 score=0.000
-anchor pair +2: count=76,776 model=flat16/16 chain_to_Object=0/115 score=0.000
-anchor pair +2: count=76,776 model=flat24/24 chain_to_Object=0/115 score=0.000
-anchor pair +2: count=76,776 model=flat32/32 chain_to_Object=0/115 score=0.000
-anchor pair +4: count=38,563 model=pointer/8 chain_to_Object=106/115 score=0.922
-anchor pair +4: count=38,563 model=flat16/16 chain_to_Object=0/115 score=0.000
-anchor pair +4: count=38,563 model=flat24/24 chain_to_Object=0/115 score=0.000
-anchor pair +4: count=38,563 model=flat32/32 chain_to_Object=0/115 score=0.000
-anchor pair +6: count=93,967 model=flat16/16 chain_to_Object=0/115 score=0.000
-anchor pair +6: count=93,967 model=flat24/24 chain_to_Object=0/115 score=0.000
-anchor pair +6: count=93,967 model=flat32/32 chain_to_Object=0/115 score=0.000
-anchor pair +8: count=14,096 model=pointer/8 chain_to_Object=0/115 score=0.000
-anchor pair +8: count=14,096 model=flat16/16 chain_to_Object=0/115 score=0.000
-anchor pair +8: count=14,096 model=flat24/24 chain_to_Object=0/115 score=0.000
-anchor pair +8: count=14,096 model=flat32/32 chain_to_Object=0/115 score=0.000
-anchor: accepted pair +4 (pointer/8, 38,563 entries, chain 0.922) → resolved 13,408 parents
+anchor slot   -16 B: count=10,404 ptr=0x446be28
+anchor   -16B pointer/8 rec+0: chain=0/115 score=0.000
+anchor slot    +0 B: count=7,238 ptr=0x449c7a8
+anchor    +0B pointer/8 rec+0: chain=0/115 score=0.000
+anchor slot   +16 B: count=76,776 ptr=0x36d50e0
+anchor slot   +32 B: count=38,563 ptr=0x45702f0
+anchor   +32B pointer/8 rec+0: chain=112/115 score=0.974
+anchor slot   +48 B: count=93,967 ptr=0x35c1c2c
+anchor slot   +64 B: count=14,096 ptr=0x4688640
+anchor   +64B pointer/8 rec+0: chain=0/115 score=0.000
+anchor slot   +80 B: count=14,096 ptr=0x46a3ec0
+anchor   +80B pointer/8 rec+0: chain=0/115 score=0.000
+anchor: accepted pointer/8 count=38,563 rec+0 chain=0.974 → 13,015 parents
 parents: usable names 13,015/14,096
