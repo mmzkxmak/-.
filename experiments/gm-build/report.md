@@ -2,6 +2,6 @@
 
 > التعديل يعمل على نسخة منفصلة فقط، ولم يُكتب أي ملف أصلي.
 
-**السبب:** `features.gm.configs.GMConfig: no `return <table>` line found`
+**السبب:** `features.gm.configs.GMConfig: neither `return <table>` nor a top-level `GMConfig =` found`
 
 هذا يعني أن الكود الفعلي لا يطابق المرساة التي بُني عليها التعديل. الخطوة التالية: قراءة الوحدة الأصلية وتحديث المراسي في `tools/gm_patch.py` — ولن يُكتب أي تعديل جزئي قبل ذلك.
