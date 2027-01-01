@@ -1,5 +1,8 @@
 asset,bundle,rows,max_columns,source_bytes,json_file,method,kind
+configs.localization.L10NEnums,firstpkg_lua_configs_localization.bundle,14272,0,398478,configs.localization.L10NEnums.json,lua,config
+proto.Enums,firstpkg_lua_scripts_proto.bundle,62,25,220697,proto.Enums.json,lua,data
 features.activity.DatabaseActivity,firstpkg_lua_scripts_features_activity.bundle,28,0,206335,features.activity.DatabaseActivity.json,literal,data
+configs.enums.effectEnums,firstpkg_lua_configs_enums.bundle,1134,0,133464,configs.enums.effectEnums.json,lua,config
 features.map.MapUtils,firstpkg_lua_scripts_features_map.bundle,167,6,107352,features.map.MapUtils.json,lua,data
 paths_S1_E1,firstpkg_ui_activity_actpinballmachine.bundle,95,5,87118,paths_S1_E1.json,literal,data
 paths_S5_E7,firstpkg_ui_activity_actpinballmachine.bundle,89,5,83126,paths_S5_E7.json,literal,data
@@ -34,9 +37,11 @@ paths_S2_E5,firstpkg_ui_activity_actpinballmachine.bundle,85,5,63283,paths_S2_E5
 paths_S5_E2,firstpkg_ui_activity_actpinballmachine.bundle,76,5,62409,paths_S5_E2.json,literal,data
 paths_S3_E7,firstpkg_ui_activity_actpinballmachine.bundle,71,5,61994,paths_S3_E7.json,literal,data
 paths_S4_E4,firstpkg_ui_activity_actpinballmachine.bundle,82,5,61526,paths_S4_E4.json,literal,data
+features.ClientEnum,firstpkg_lua_scripts_features.bundle,194,49,61228,features.ClientEnum.json,lua,data
 paths_S5_E1,firstpkg_ui_activity_actpinballmachine.bundle,62,5,57857,paths_S5_E1.json,literal,data
 features.gm.configs.MapDataModifyConfig,firstpkg_lua_scripts_features_gm.bundle,57,3,57770,features.gm.configs.MapDataModifyConfig.json,lua,config
 cpuspec,firstpkg_gamedata_setting.bundle,2430,0,57281,cpuspec.json,literal,data
+configs.enums.audioEnums,firstpkg_lua_configs_enums.bundle,739,0,52766,configs.enums.audioEnums.json,lua,config
 paths_S1_E6,firstpkg_ui_activity_actpinballmachine.bundle,62,5,50492,paths_S1_E6.json,literal,data
 features.main.common.QueueManagerItemState,firstpkg_lua_scripts_features_main.bundle,26,0,47806,features.main.common.QueueManagerItemState.json,lua,data
 features.home.roles.RoleConstants,firstpkg_lua_scripts_features_home.bundle,146,94,45209,features.home.roles.RoleConstants.json,lua,data
@@ -46,8 +51,10 @@ configs.buildingPosList.LayOutDataLv_23,firstpkg_lua_configs_buildingposlist.bun
 configs.buildingPosList.LayOutDataLv_22,firstpkg_lua_configs_buildingposlist.bundle,7,194,42334,configs.buildingPosList.LayOutDataLv_22.json,lua,config
 configs.buildingPosList.LayOutDataLv_21,firstpkg_lua_configs_buildingposlist.bundle,7,184,41604,configs.buildingPosList.LayOutDataLv_21.json,lua,config
 configs.buildingPosList.LayOutDataLv_20,firstpkg_lua_configs_buildingposlist.bundle,7,180,41242,configs.buildingPosList.LayOutDataLv_20.json,lua,config
+features.home.roles.ConditionFactory,firstpkg_lua_scripts_features_home.bundle,47,0,39018,features.home.roles.ConditionFactory.json,lua,data
 features.map.managers.MapTroopsManager,firstpkg_lua_scripts_features_map.bundle,30,0,38552,features.map.managers.MapTroopsManager.json,lua,data
 features.main.rightTopCommon.RightTopEntryHelper,firstpkg_lua_scripts_features_main.bundle,20,0,36533,features.main.rightTopCommon.RightTopEntryHelper.json,lua,data
+proto.code,firstpkg_lua_scripts_proto.bundle,848,0,36258,proto.code.json,lua,data
 configs.buildingPosList.LayOutDataLv_19,firstpkg_lua_configs_buildingposlist.bundle,7,160,36170,configs.buildingPosList.LayOutDataLv_19.json,lua,config
 configs.buildingPosList.LayOutDataLv_18,firstpkg_lua_configs_buildingposlist.bundle,7,156,35830,configs.buildingPosList.LayOutDataLv_18.json,lua,config
 features.dawnIsland.common.DawnIslandUtils,firstpkg_lua_scripts_features_dawnisland.bundle,54,0,34828,features.dawnIsland.common.DawnIslandUtils.json,lua,data
@@ -59,6 +66,7 @@ features.gm.configs.GMShortCutsConfig,firstpkg_lua_scripts_features_gm.bundle,34
 configs.buildingPosList.LayOutDataLv_15,firstpkg_lua_configs_buildingposlist.bundle,7,142,29806,configs.buildingPosList.LayOutDataLv_15.json,lua,config
 configs.buildingPosList.LayOutDataLv_14,firstpkg_lua_configs_buildingposlist.bundle,7,138,28371,configs.buildingPosList.LayOutDataLv_14.json,lua,config
 features.map.landComp.MapLandEntityConfigs,firstpkg_lua_scripts_features_map.bundle,3,1,27717,features.map.landComp.MapLandEntityConfigs.json,lua,config
+core.framework.time.time,firstpkg_lua_scripts_core.bundle,59,0,27052,core.framework.time.time.json,lua,data
 features.map.MapLandEntityManager,firstpkg_lua_scripts_features_map.bundle,30,0,27017,features.map.MapLandEntityManager.json,lua,data
 configs.buildingPosList.LayOutDataLv_13,firstpkg_lua_configs_buildingposlist.bundle,7,134,27015,configs.buildingPosList.LayOutDataLv_13.json,lua,config
 features.battle.logic.sub.coinBattle.CoinBattleDefine,firstpkg_lua_scripts_features_battle.bundle,130,5,25655,features.battle.logic.sub.coinBattle.CoinBattleDefine.json,lua,data
@@ -75,6 +83,7 @@ features.gm.configs.GMHomeDataModifyConfig,firstpkg_lua_scripts_features_gm.bund
 features.gainBeast.BeastUtil,firstpkg_lua_scripts_features_gainbeast.bundle,20,0,19575,features.gainBeast.BeastUtil.json,lua,data
 configs.buildingPosList.LayOutDataLv_8,firstpkg_lua_configs_buildingposlist.bundle,7,98,19477,configs.buildingPosList.LayOutDataLv_8.json,lua,config
 configs.buildingPosList.LayOutDataLv_7,firstpkg_lua_configs_buildingposlist.bundle,7,91,18945,configs.buildingPosList.LayOutDataLv_7.json,lua,config
+features.common.CommonConstants,firstpkg_lua_scripts_features_common.bundle,21,61,17220,features.common.CommonConstants.json,lua,data
 configs.buildingPosList.LayOutDataLv_6,firstpkg_lua_configs_buildingposlist.bundle,7,67,16049,configs.buildingPosList.LayOutDataLv_6.json,lua,config
 features.gm.configs.GMDawnIslandDataModifyConfig,firstpkg_lua_scripts_features_gm.bundle,32,2,15970,features.gm.configs.GMDawnIslandDataModifyConfig.json,lua,config
 features.gm.configs.GMNotificationConfig,firstpkg_lua_scripts_features_gm.bundle,6,2,15115,features.gm.configs.GMNotificationConfig.json,lua,config
@@ -91,8 +100,11 @@ features.activity.models.PinballDefine,firstpkg_lua_scripts_features_activity.bu
 features.battle.BattleConstant,firstpkg_lua_scripts_features_battle.bundle,100,3,9074,features.battle.BattleConstant.json,lua,data
 features.utils.const.pgSavePlayerDataConst,firstpkg_lua_scripts_features_utils.bundle,54,0,8855,features.utils.const.pgSavePlayerDataConst.json,lua,data
 features.home.building.LumenRefineHelper,firstpkg_lua_scripts_features_home.bundle,23,0,8574,features.home.building.LumenRefineHelper.json,lua,data
+features.map.MapConstants,firstpkg_lua_scripts_features_map.bundle,20,69,8349,features.map.MapConstants.json,lua,data
 core.pg.tween,firstpkg_lua_scripts_core.bundle,31,0,8064,core.pg.tween.json,lua,data
 features.gm.configs.GMGardenConfig,firstpkg_lua_scripts_features_gm.bundle,12,2,7478,features.gm.configs.GMGardenConfig.json,lua,config
+features.utils.ColorUtil,firstpkg_lua_scripts_features_utils.bundle,34,0,7450,features.utils.ColorUtil.json,lua,data
+features.utils.PgFModAudioManager,firstpkg_lua_scripts_features_utils.bundle,22,0,6809,features.utils.PgFModAudioManager.json,lua,data
 features.dawnIsland.common.DawnIslandEntityConfigs,firstpkg_lua_scripts_features_dawnisland.bundle,2,1,6022,features.dawnIsland.common.DawnIslandEntityConfigs.json,lua,config
 features.noviceGuide.NoviceGuideTempDataKey,firstpkg_lua_scripts_features_noviceguide.bundle,45,0,5285,features.noviceGuide.NoviceGuideTempDataKey.json,lua,data
 features.map.base.MapTypeConfigs,firstpkg_lua_scripts_features_map.bundle,1,17,4867,features.map.base.MapTypeConfigs.json,lua,config

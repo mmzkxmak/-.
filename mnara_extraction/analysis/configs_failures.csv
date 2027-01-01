@@ -775,6 +775,3 @@ configs.dataHelper.SeriesEventsConfigHelper,lua: chunk returned no table | liter
 configs.dataHelper.SettingLanguageHelper,lua: chunk returned no table | literal: no table constructor found,no table
 configs.dataHelper.StoreItemConfigHelper,lua: chunk returned no table | literal: no table constructor found,no table
 configs.dataHelper.WavebreakerBoxConfigHelper,lua: chunk returned no table | literal: no table constructor found,no table
-configs.enums.audioEnums,lua: chunk returned no table | literal: no table constructor found,no table
-configs.enums.effectEnums,lua: chunk returned no table | literal: no table constructor found,no table
-configs.localization.L10NEnums,lua: chunk returned no table | literal: no table constructor found,no table
