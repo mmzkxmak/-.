@@ -105,6 +105,8 @@ git fetch origin arena/c6ee5812-repo && git reset --hard FETCH_HEAD
 **الهارنس على الجداول الحقيقية:** تشغيل `53069865131` → 18/18 فحصًا، 29 جدولًا/295 صفًا من `analysis/configs`. السبب في 29 لا 602: ملفات الإعدادات **كود Lua** لا جداول (تشخيص التحويل يثبت ذلك) → الحل المقترح: تشغيل Lua في صندوق رملي بدل التحليل النصّي.
 
 **طبقة MVC + SQL (منجزة):** `engine/mvc.py` (حالات صريحة + `WindowCenter`) · `tools/engine_schema.py` → `engine/schema.sql` + `docs/data-schema.md` (1,762 رسالة · 3,463 معالجًا · 1,745 حدثًا · 25 جدولًا).
+**تحديث قيد GM (جلسة لاحقة):** رفع صاحب المشروع القيد صراحةً («نعم أريد رفع القيد») لدراسة/تصميم إظهار واجهة GM. أُعدّت خطة في `docs/gm-entrance-plan.md` (مفتاح `GMConfig.forceEntrance` + حاجز `enableCommands=false`). **ما زال ممنوعًا دائمًا:** تجاوز `SignatureVerifier`/`VersionProcedure`/`AntiFraud`، منح صلاحيات إدارية على الخادم، وأي تعديل على اللعبة دون موافقة صريحة.
+
 **المزالق السابقة (محفوظة للتاريخ):** `parentIndex` فهرس في مصفوفة `Il2CppType` داخل `libil2cpp.so` (قيمه تصل 22,369 > 14,096). محاولة تحديد المصفوفة باختبار `klassIndex` فشلت لكل الأنماط (flat 16/24/32 · pointer 8) → لم يُنشر أي أب مزعوم. التفاصيل في `code-study.md §١١` وعمود الأعمدة في `il2cpp/rowdump.txt`. الخطوة التالية تحتاج فحص تغليف `libil2cpp.so` وتحديد بنية `Il2CppMetadataRegistration`.
 
 **تم أيضًا:** خريطة ERD في `docs/erd.md` + ربط Lua↔C# (`study/csharp_binding.csv`).
