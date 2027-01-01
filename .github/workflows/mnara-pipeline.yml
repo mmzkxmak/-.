@@ -134,6 +134,7 @@ jobs:
         with:
           name: mnara-analysis-${{ github.run_number }}
           path: |
+            experiments/gm-build
             mnara_extraction/analysis
             mnara_extraction/il2cpp
             mnara_extraction/summary.json
