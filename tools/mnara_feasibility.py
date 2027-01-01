@@ -176,15 +176,9 @@ def manifest_blob(split_path: str, entry_name: str, key, iv_key) -> tuple[bytes,
     payload, encrypted = decrypt_if_needed(base, read_entry(split_path, entry_name), key, iv_key)
     note = "ACTR مشفّر" if encrypted else "غير مشفّر"
     if payload.startswith(b"UnityFS"):
-        try:
-            for _name, blob in text_assets(payload):
-                if b"features_gm" in blob or b"PackageManifest" in blob or b"firstpkg" in blob:
-                    return blob, note + " · داخل UnityFS"
-            parts = [blob for _n, blob in text_assets(payload)]
-            if parts:
-                return max(parts, key=len), note + " · داخل UnityFS"
-        except Exception:
-            pass
+        # Loading a multi-megabyte bundle here has crashed the interpreter before,
+        # so the probe only reports the container instead of parsing it.
+        return b"", note + " · داخل UnityFS (لم يُحمَّل)"
     return payload, note
 
 
@@ -377,7 +371,13 @@ def main() -> int:
                     say(f"  - الموضوع: `{subject[:160]}`")
                     say(f"  - المُصدِر: `{issuer[:160]}`")
                     say(f"  - ذاتي التوقيع: {'نعم' if subject == issuer else 'لا'}")
-                    say(f"  - صلاحية: {cert.not_valid_before_utc:%Y-%m-%d} → {cert.not_valid_after_utc:%Y-%m-%d}")
+                    try:
+                        start = cert.not_valid_before_utc
+                        end = cert.not_valid_after_utc
+                    except AttributeError:
+                        start = cert.not_valid_before
+                        end = cert.not_valid_after
+                    say(f"  - صلاحية: {start:%Y-%m-%d} → {end:%Y-%m-%d}")
                     say(f"  - md5: `{cert.fingerprint(hashes.MD5()).hex()}`")
                     say(f"  - sha1: `{cert.fingerprint(hashes.SHA1()).hex()}`")
                 except Exception as exc:  # pragma: no cover
@@ -542,6 +542,14 @@ def main() -> int:
                 except Exception as exc:  # pragma: no cover
                     say(f"  - تعذّر قراءة `{info.filename}`: {exc!r}")
 
+            for info in infos:
+                if info.filename.lower().endswith(".hash"):
+                    try:
+                        say(f"  - محتوى `{os.path.basename(info.filename)}`: "
+                            f"`{read_entry(pad_path, info.filename)[:64]!r}`")
+                    except Exception:  # pragma: no cover
+                        pass
+
             candidates = [e for e in infos
                           if re.search(r"(manifest|\.bytes$)", e.filename, re.I)
                           and not e.filename.lower().endswith((".bundle", ".assets"))]
@@ -557,7 +565,10 @@ def main() -> int:
                 except Exception as exc:  # pragma: no cover
                     say(f"- `{cand.filename}`: تعذّرت القراءة ({exc!r})")
                     continue
-                say(f"- `{cand.filename}` ({note}) · {len(blob):,} بايت")
+                raw_cand = read_entry(pad_path, cand.filename)
+                say(f"- `{cand.filename}` ({note}) · خام {len(raw_cand):,} بايت · أول 24 بايت: "
+                    f"`{raw_cand[:24].hex()}`")
+                say(f"  - محتوى المانيفست بعد المعالجة: {len(blob):,} بايت")
                 say(f"  - يحتوي اسم حزمة GM؟ {'نعم' if b'features_gm' in blob else 'لا'}")
                 if not gm_raw or b"features_gm" not in blob:
                     continue
