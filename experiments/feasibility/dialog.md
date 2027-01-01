@@ -109,6 +109,9 @@ Note: Any unused Snowflake Tokens will be converted into Basic Resource Chests a
     - key `154`: ar=`تأكيد`
       · ch=`确定` · en=`Confirm`
 
+## ١ج) من يطلب الإصلاح؟ (بحث في Lua و C#)
+  - لا إشارة في Lua.
+
 ## ٢ب) هل النص موجود في طبقة C#؟
   - لا يوجد أي من النصوص في global-metadata ⇒ النافذة من طبقة Lua/التعريب.
 
