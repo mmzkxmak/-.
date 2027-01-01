@@ -234,7 +234,42 @@
 - في `base.apk`: 0 حزمة Lua
 - في `split_config.arm64_v8a.apk`: 0 حزمة Lua
 - في `split_pad_sy.apk`: 92 حزمة Lua
-- حزم Lua المقروءة: 0 · وحدات نصية: 0 · حزم متعذّرة: 92
+- حزم Lua المقروءة: 92 · وحدات نصية: 4076 · حزم متعذّرة: 0
+  - `Initialize`: 23 حزمة
+    - firstpkg_lua_scripts.bundle · lua_debug: -- Initialize some things used by decode_scanString
+    - firstpkg_lua_scripts_core.bundle · core.framework.frameload.FrameSliceRuntime: local hasInitialized = false
+    - firstpkg_lua_scripts_features_activity.bundle · features.activity.views.totalTopUp.TotalTopUpView: self.Spine.SkeletonGraphic:Initialize(true);
+  - `Offline`: 8 حزمة
+    - firstpkg_lua_scripts_core.bundle · core.framework.mvc.PanelConst: SharkAttackOfflinePopupPanel = {
+    - firstpkg_lua_scripts_core.bundle · core.database.DatabaseConst: S2CName.Resource_ResourceTryGetOfflineReport,
+    - firstpkg_lua_scripts_features_chat.bundle · features.chat.views.widgets.FriendItem: playerModel:GetIsOnline() and ChatConstants.OnlineStateIcon.Online or ChatConstants.OnlineStateIcon.Offline)
+  - `Host`: 11 حزمة
+    - firstpkg_lua_scripts_features_activity.bundle · features.activity.views.Tetris.ActTetrisLevelPanel: self._bombMoveImgHost = nil
+    - firstpkg_lua_scripts_features_activity.bundle · features.activity.views.ActTreasureGulf.ActTGBoard: ---@field _host TGBoardHost
+    - firstpkg_lua_scripts_features_battle.bundle · features.battle.model.unit.CardEnemyModel: self.targetCampType = baseProperty.targetCampType or BattleEnums.TargetCampType.Hostile
+  - `Sandbox`: 2 حزمة
+    - firstpkg_lua_scripts_features_honorduel.bundle · features.honorDuel.views.HDPlayerInfo: self:updateSandboxModel(player)
+    - firstpkg_lua_scripts_proto.bundle · proto.code: [-360] = "Code_League_LeaderNotInSandbox",
+  - `Cache`: 42 حزمة
+    - firstpkg_lua_scripts.bundle · lua_debug: pathCachePaths = {},
+    - firstpkg_lua_scripts_core.bundle · core.framework.frameload.FrameSliceRuntime: FrameSliceBudget.refreshCachedTime()
+    - firstpkg_lua_scripts_core.bundle · core.framework.mvc.BaseController: ---@type HandlerCache
+  - `Override`: 8 حزمة
+    - firstpkg_lua_scripts.bundle · global: ---Overrided by HeartBeatDataManager
+    - firstpkg_lua_scripts_core.bundle · core.framework.frameload.FrameSliceRuntime: ---@param taskCostOverride number|nil
+    - firstpkg_lua_scripts_core.bundle · core.framework.frameload.FrameSliceVisibility: local _cameraOverride = nil
+  - `override`: 9 حزمة
+    - firstpkg_lua_scripts_core.bundle · core.framework.loop.LoopHandler: error(string.format("please override function %s:createHandle()", self.__cname))
+    - firstpkg_lua_scripts_core.bundle · core.framework.frameload.FrameSliceVisibility: ---解析工作相机：override → CameraController2.mainCamera → Camera.main
+    - firstpkg_lua_scripts_features_activity.bundle · features.activity.views.findShark.ActFindSharkGamePanel: ---@override
+  - `io.open`: 1 حزمة
+    - firstpkg_lua_scripts_features_memory.bundle · features.memory.MemoryInfo: if io and io.open then
+  - `System.IO`: 1 حزمة
+    - firstpkg_lua_scripts_features_memory.bundle · features.memory.MemoryInfo: content = CS.System.IO.File.ReadAllText("/proc/meminfo")
+  - `Application.`: 26 حزمة
+    - firstpkg_lua_scripts.bundle · main: if not Application.isEditor() then return end
+    - firstpkg_lua_scripts_core.bundle · core.pg.table: if Application.isEditor() then
+    - firstpkg_lua_scripts_core.bundle · core.framework.coroutine.coroutine: if not CS.UnityEngine.Application.isEditor then
 
 ## ١١) الخلاصة
 
