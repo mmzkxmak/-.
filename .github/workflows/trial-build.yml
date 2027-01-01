@@ -20,7 +20,7 @@ on:
       - 'tools/mnara_build_trial.py'
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   build:
@@ -68,6 +68,18 @@ jobs:
           head -40 trial-build.log || true
           ls -l trial 2>/dev/null || true
           sha256sum trial/* 2>/dev/null || true
+
+      - name: Commit the build summary
+        if: always()
+        run: |
+          mkdir -p experiments/trial
+          { echo '# ملخص بناء النسخة التجريبية'; echo; echo '```'; cat trial-build.log 2>/dev/null | head -60; echo '```'; echo; echo '## بصمات الملفات'; echo '```'; sha256sum trial/* 2>/dev/null || true; echo '```'; } > experiments/trial/build-summary.md
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -f experiments/trial/build-summary.md
+          git diff --cached --quiet && exit 0
+          git commit -q -m "CI: trial build summary [skip ci]"
+          git push -q origin "HEAD:${GITHUB_REF_NAME}" || true
 
       - name: Upload the trial splits
         if: always()
