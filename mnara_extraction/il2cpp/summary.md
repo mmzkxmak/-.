@@ -146,50 +146,6 @@
 | `System.Linq.Expressions` | 103 |
 | `System.ComponentModel` | 101 |
 
-## توزيع الأنواع
-
-| النوع | العدد |
-| --- | --- |
-| root | 11,141 |
-| class | 2,955 |
-
-## أكثر الأصناف أساسًا (base)
-
-| الصف | عدد الأبناء |
-| --- | --- |
-| `AsyncEventListener` | 953 |
-| `AIHelp.AIHelpDelegate` | 408 |
-| `<LerpHp>d__20` | 391 |
-| `AIHelp.PushPlatform` | 270 |
-| `AIHelp.ApiConfig` | 263 |
-| `PantheonGames.UIUVAnimation` | 165 |
-| `<Module>` | 133 |
-| `BoatRunner` | 115 |
-| `AIHelp.PublishCountryOrRegion` | 85 |
-| `<>f__AnonymousType0`3` | 34 |
-| `Newtonsoft.Json.JsonSerializationException` | 32 |
-| `xl.Art.ThunderPlayer` | 21 |
-| `AIHelp.ConversationMoment` | 19 |
-| `xl.Art.ThunderConfig` | 18 |
-| `PositionConstraintWeightController` | 8 |
-
-## أسس اللعبة الأكثر توريثًا
-
-| الصف | أبناء |
-| --- | --- |
-| `AIHelpDelegate` | 404 |
-| `PushPlatform` | 270 |
-| `AsyncEventListener` | 169 |
-| `UIUVAnimation` | 165 |
-| `<Module>` | 113 |
-| `<LerpHp>d__20` | 94 |
-| `PublishCountryOrRegion` | 85 |
-| `ConversationMoment` | 19 |
-| `<>f__AnonymousType0`3` | 18 |
-| `ApiConfig` | 12 |
-| `ThunderPlayer` | 9 |
-| `BoatRunner` | 8 |
-
 ## دوال شائعة الأسماء
 
 | الاسم | مرات |

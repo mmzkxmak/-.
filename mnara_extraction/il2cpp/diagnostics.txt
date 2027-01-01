@@ -52,12 +52,4 @@ images: 112 entries (struct 40 B) sample=Assembly-CSharp.dll, mscorlib.dll, AWSS
 methods: struct 36 B rows=102,945 parsed=102,945 (type counters expect 102,945)
 fields: struct 12 B rows=58,797 (type counters expect 58,797)
 types: 14,096 from typeDefinitions (images declare 14,096)
-parent candidate int16: reach_object=0/2000 resolved=1179/14096 score=0.017
-parent candidate int20: reach_object=0/2000 resolved=979/14096 score=0.014
-parent candidate int12: reach_object=0/2000 resolved=546/14096 score=0.008
-parent candidate int24: reach_object=0/2000 resolved=717/14096 score=0.010
-parent candidate int8: reach_object=0/2000 resolved=1050/14096 score=0.015
-parent candidate int28: reach_object=0/2000 resolved=2956/14096 score=0.042
-parent candidate int32: reach_object=0/2000 resolved=2277/14096 score=0.032
-parent candidate int36: reach_object=0/2000 resolved=1095/14096 score=0.016
-parents: offset int28, resolved 2,955/14,096
+parents: skipped on purpose — the parent index in this build does not resolve into typeDefinitions (best candidate reached System.Object 0/2000), so the hierarchy needs the Il2CppType table from libil2cpp.so, not a guess.
