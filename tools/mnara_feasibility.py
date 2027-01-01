@@ -29,7 +29,9 @@ import base64
 import hashlib
 import os
 import re
+import json
 import struct
+import subprocess
 import sys
 import tempfile
 import zipfile
@@ -58,6 +60,25 @@ KEYWORDS = [
     "isDebug",
     "signature",
     "getPackageVersion",
+    # YooAsset file systems / play modes / sandbox paths
+    "HostPlayMode",
+    "OfflinePlayMode",
+    "EditorSimulateMode",
+    "DefaultBuildinFileSystem",
+    "CacheFileSystem",
+    "SandboxFileSystem",
+    "WebServerFileSystem",
+    "BuildinQueryServices",
+    "RemoteServices",
+    "DecryptionServices",
+    "persistentDataPath",
+    "StreamingAssets",
+    "YooAssetSettings",
+    "AssetBundleCollectorSetting",
+    "InitializeParameters",
+    "AddPackage",
+    "GetHostSandboxRoot",
+    "EFileSystem",
 ]
 
 report: list[str] = []
@@ -77,6 +98,42 @@ def head(title: str) -> None:
     say(f"## {title}")
     say()
 
+
+
+LUA_TERMS = [
+    "persistentDataPath", "StreamingAssets", "yoo", "PackageName", "AddPackage",
+    "Initialize", "Offline", "Host", "Sandbox", "Cache", "Override", "override",
+    "io.open", "System.IO", "LoadBytes", "LoadFile", "SetRemoteServices",
+    "Path.Combine", "Application.", "BuildinQuery",
+]
+
+
+def scan_entry(apk_path: str, entry_name: str) -> dict:
+    """Read one Lua bundle in an isolated process and report keyword hits."""
+    out = {"entry": entry_name, "assets": 0, "hits": {}, "error": ""}
+    key, _ = pipe.load_b64_key(os.environ.get("ACTR_MASTER_KEY"), "k", (16, 24, 32))
+    iv_key, _ = pipe.load_b64_key(os.environ.get("ACTR_IV_MASTER_KEY"), "iv", (32,))
+    try:
+        with zipfile.ZipFile(apk_path) as split:
+            raw = split.read(entry_name)
+        base = os.path.basename(entry_name)
+        payload, _ = decrypt_if_needed(base, raw, key, iv_key)
+        if not payload.startswith(b"UnityFS"):
+            out["error"] = "not UnityFS"
+            return out
+        assets = text_assets(payload)
+        out["assets"] = len(assets)
+        for asset_name, blob in assets:
+            text = blob.decode("utf-8", "replace")
+            for term in LUA_TERMS:
+                if term in text:
+                    bucket = out["hits"].setdefault(term, [])
+                    if len(bucket) < 2:
+                        line = next((l.strip() for l in text.splitlines() if term in l), "")
+                        bucket.append(f"{base} · {asset_name}: {line[:160]}")
+    except BaseException as exc:  # pragma: no cover
+        out["error"] = repr(exc)
+    return out
 
 # --------------------------------------------------------------------------- #
 # 1. APK signing block (pure Python, read-only)
@@ -300,7 +357,12 @@ def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("apks")
     ap.add_argument("--out", default="experiments/feasibility")
+    ap.add_argument("--scan-entry", nargs=2, metavar=("APK", "ENTRY"))
     args = ap.parse_args()
+
+    if args.scan_entry:
+        print(json.dumps(scan_entry(*args.scan_entry), ensure_ascii=False))
+        return 0
 
     key, key_error = pipe.load_b64_key(os.environ.get("ACTR_MASTER_KEY"), "ACTR_MASTER_KEY", (16, 24, 32))
     iv_key, iv_error = pipe.load_b64_key(os.environ.get("ACTR_IV_MASTER_KEY"), "ACTR_IV_MASTER_KEY", (32,))
@@ -653,8 +715,85 @@ def main() -> int:
                 say(f"- `{os.path.basename(name)}` = `{stored.decode('ascii', 'replace')}` · "
                     f"crc32 للمانيفست = `{crc}` · متطابق: {'نعم' if stored.decode('ascii', 'replace').strip().lower() == crc else 'لا'}")
 
+        # ---------------- data.unity3d + YooAsset settings ----------------
+        head("٩) محتوى `data.unity3d` وإعدادات YooAsset")
+        if base_path:
+            try:
+                with zipfile.ZipFile(base_path) as split:
+                    names = [n for n in split.namelist() if n.endswith((".unity3d", ".bundle", ".assets"))]
+                    entry = next((n for n in names if n.endswith("data.unity3d")), names[0] if names else None)
+                    payload = split.read(entry) if entry else b""
+                payload, enc = decrypt_if_needed(os.path.basename(entry or "data.unity3d"), payload, key, iv_key)
+                say(f"- المُدخل: `{entry}` · {len(payload):,} بايت · مشفّر: {'نعم' if enc else 'لا'}")
+                hit_urls = sorted({m.decode("ascii", "replace") for m in re.findall(rb"https?://[\x21-\x7e]{6,90}", payload)})
+                say(f"- روابط http داخل الحزمة: {len(hit_urls)}")
+                for url in hit_urls[:8]:
+                    say(f"  - `{url[:110]}`")
+                if payload.startswith(b"UnityFS"):
+                    info = unityfs_header(payload)
+                    say(f"- UnityFS {info['format_version']} · ضغط {info['compression']}")
+                    assets = text_assets(payload)
+                    say(f"- نصوص: {len(assets)}")
+                    for asset_name, blob in assets[:20]:
+                        text = blob[:400].decode("utf-8", "replace").replace("\n", " ")
+                        say(f"  - `{asset_name}` ({len(blob)} بايت): `{text[:180]}`")
+                    joined = b"\n".join(blob for _n, blob in assets)
+                    for term in (b"OfflinePlayMode", b"HostPlayMode", b"StreamingAssets",
+                                 b"persistentDataPath", b"yoo", b"DefaultPackage"):
+                        say(f"  - ذكر `{term.decode()}` في نصوص الحزمة: {joined.count(term)}")
+            except BaseException as exc:  # pragma: no cover
+                say(f"- تعذّر تحليل `data.unity3d`: {exc!r}")
+
+        # ---------------- full Lua scan (risky, so it runs last) ----------------
+        head("١٠) مسح نصوص Lua: أي مسار تحميل خارجي؟")
+        counts = {t: 0 for t in LUA_TERMS}
+        samples: dict[str, list[str]] = {t: [] for t in LUA_TERMS}
+        lua_total = 0
+        lua_files = 0
+        crashed = 0
+        for name, path in splits.items():
+            with zipfile.ZipFile(path) as split:
+                entries = [e.filename for e in split.infolist()
+                           if e.filename.lower().endswith(".bundle")
+                           and os.path.basename(e.filename).startswith("firstpkg_lua_scripts")]
+            say(f"- في `{name}`: {len(entries)} حزمة Lua")
+            for entry_name in entries:
+                try:
+                    proc = subprocess.run(
+                        [sys.executable, os.path.abspath(__file__), "--scan-entry", path, entry_name],
+                        capture_output=True, text=True, timeout=180,
+                        env={**os.environ, "PYTHONUNBUFFERED": "1"},
+                    )
+                except BaseException:
+                    crashed += 1
+                    continue
+                payload_line = next((l for l in proc.stdout.splitlines() if l.startswith("{")), "")
+                if proc.returncode != 0 or not payload_line:
+                    crashed += 1
+                    continue
+                try:
+                    data = json.loads(payload_line)
+                except BaseException:
+                    crashed += 1
+                    continue
+                if data.get("error"):
+                    continue
+                lua_total += 1
+                lua_files += int(data.get("assets", 0))
+                for term, lines in (data.get("hits") or {}).items():
+                    counts[term] = counts.get(term, 0) + 1
+                    for line in lines:
+                        if len(samples.setdefault(term, [])) < 3:
+                            samples[term].append(line)
+        say(f"- حزم Lua المقروءة: {lua_total} · وحدات نصية: {lua_files} · حزم متعذّرة: {crashed}")
+        for term in LUA_TERMS:
+            if counts.get(term):
+                say(f"  - `{term}`: {counts[term]} حزمة")
+                for sample in samples.get(term, []):
+                    say(f"    - {sample}")
+
     # ---------------- verdict ----------------
-    head("٩) الخلاصة")
+    head("١١) الخلاصة")
     say("- هذا الفحص لم يعدّل أي ملف من اللعبة، ولم يفكّ تغليفًا، ولم يوقّع شيئًا.")
     say("- النتائج أعلاه هي الحدّ الأقصى لما يمكن قوله من الملفات نفسها.")
 
