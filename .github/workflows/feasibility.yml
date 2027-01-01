@@ -9,6 +9,7 @@ on:
     paths:
       - '.github/workflows/feasibility.yml'
       - 'tools/mnara_feasibility.py'
+      - 'tools/mnara_repack_lab.py'
 
 permissions:
   contents: write
@@ -37,7 +38,8 @@ jobs:
       - name: Install dependencies
         run: |
           python3 -m pip install --quiet --upgrade pip
-          python3 -m pip install --quiet UnityPy cryptography
+          python3 -m pip install --quiet UnityPy cryptography lz4
+          python3 -m pip install --quiet lupa || echo '::warning::lupa missing'
 
       - name: Run the probe
         env:
@@ -51,6 +53,8 @@ jobs:
             echo "::warning::ACTR secrets are not set - encrypted bundles stay sealed"
           fi
           python3 tools/mnara_feasibility.py dl/Mnara.apks --out experiments/feasibility 2>&1 | tee feasibility.log
+          echo '=== repack lab ==='
+          python3 tools/mnara_repack_lab.py dl/Mnara.apks --out experiments/feasibility 2>&1 | tee -a feasibility.log || true
 
       - name: Upload report
         if: always()
@@ -59,6 +63,7 @@ jobs:
           name: feasibility-report
           path: |
             experiments/feasibility/report.md
+            experiments/feasibility/repack-lab.md
             feasibility.log
           if-no-files-found: warn
 
@@ -67,7 +72,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -f experiments/feasibility/report.md 2>/dev/null || exit 0
+          git add -f experiments/feasibility/report.md experiments/feasibility/repack-lab.md 2>/dev/null || exit 0
           git diff --cached --quiet && exit 0
           git commit -q -m "CI: feasibility report [skip ci]"
           git push -q origin "HEAD:${GITHUB_REF_NAME}" || git push -q --force-with-lease origin "HEAD:${GITHUB_REF_NAME}" || true
