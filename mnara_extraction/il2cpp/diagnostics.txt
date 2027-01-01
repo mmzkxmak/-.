@@ -52,4 +52,7 @@ images: 112 entries (struct 40 B) sample=Assembly-CSharp.dll, mscorlib.dll, AWSS
 methods: struct 36 B rows=102,945 parsed=102,945 (type counters expect 102,945)
 fields: struct 12 B rows=58,797 (type counters expect 58,797)
 types: 14,096 from typeDefinitions (images declare 14,096)
-parents: skipped on purpose — the parent index in this build does not resolve into typeDefinitions (best candidate reached System.Object 0/2000), so the hierarchy needs the Il2CppType table from libil2cpp.so, not a guess.
+libil2cpp.so: 76,553,464 bytes, 2 PT_LOAD segments
+types array: best candidate only matched 3/80 — rejected as a coincidence
+types array: no candidate passed the klassIndex self-test (14,096 probes tried, models flat/pointer)
+parents: usable names 0/14,096
