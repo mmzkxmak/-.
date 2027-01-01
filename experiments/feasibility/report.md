@@ -134,27 +134,35 @@
   - محتوى `DefaultPackage.version`: `26.12.23.3`
   - محتوى `DefaultPackage_26.12.23.3.hash`: `b'd3829478'`
 - مرشّحات المانيفست: 3
+- حزمة GM داخل الأرشيف: 61,540 بايت (مشفّرة: نعم)
+- بدء فحص المرشّح `AndroidManifest.xml` (1,604 بايت)
+- `AndroidManifest.xml` (غير مشفّر) · خام 1,604 بايت · أول 24 بايت: `030008004406000001001c007c0300001900000000000000`
+  - محتوى المانيفست بعد المعالجة: 1,604 بايت
+  - يحتوي اسم حزمة GM؟ لا
+- بدء فحص المرشّح `assets/yoo/DefaultPackage/DefaultPackage_26.12.23.3.bytes` (5,104,826 بايت)
+- `assets/yoo/DefaultPackage/DefaultPackage_26.12.23.3.bytes` (غير مشفّر) · خام 5,104,826 بايت · أول 24 بايت: `4f4f59000500322e332e3101000001000000020000001700`
+  - محتوى المانيفست بعد المعالجة: 5,104,826 بايت
+  - يحتوي اسم حزمة GM؟ نعم
+  - md5 (المشفّر): `9a37ad37fb0175a12b211a9589e0a023` · md5 (المفكوك): `07b200e50c363b36f754f364a6ff66cb`
+  - crc32 (المشفّر): `e43276ec` · crc32 (المفكوك): `f0289f29`
+  - هل يظهر md5 المشفّر في المانيفست؟ نعم
+  - هل يظهر md5 المفكوك في المانيفست؟ لا
+  - هل يظهر crc32 المشفّر في المانيفست؟ لا
+  - هل يظهر crc32 المفكوك في المانيفست؟ لا
+  - نافذة حول اسم الحزمة داخل المانيفست: `b"irstpkgI\xca)\xa0 \x00db57d1737df98d0ec10fd17626066615\x08\x002f7f781c\x17\x0f\x00\x00\x00\x00\x00\x00\x01\x01\x00\x03\x00lua\x00\x00'\x00firstpkg_lua_scripts_features_gm.bundle\x08\x00firstpkg\x15*\xb9J \x009a37ad37fb0175a12b211a9589e0a023\x08\x00ec7632e4d\xf0\x00\x00\x00\x00\x00\x00\x01\x01\x00\x03\x00lua\x00\x00*\x00firstpkg_lua_scripts_feature"`
+- بدء فحص المرشّح `META-INF/MANIFEST.MF` (266,967 بايت)
+- `META-INF/MANIFEST.MF` (غير مشفّر) · خام 266,967 بايت · أول 24 بايت: `4d616e69666573742d56657273696f6e3a20312e300d0a0d`
+  - محتوى المانيفست بعد المعالجة: 266,967 بايت
+  - يحتوي اسم حزمة GM؟ نعم
+  - md5 (المشفّر): `9a37ad37fb0175a12b211a9589e0a023` · md5 (المفكوك): `07b200e50c363b36f754f364a6ff66cb`
+  - crc32 (المشفّر): `e43276ec` · crc32 (المفكوك): `f0289f29`
+  - هل يظهر md5 المشفّر في المانيفست؟ لا
+  - هل يظهر md5 المفكوك في المانيفست؟ لا
+  - هل يظهر crc32 المشفّر في المانيفست؟ لا
+  - هل يظهر crc32 المفكوك في المانيفست؟ لا
+  - نافذة حول اسم الحزمة داخل المانيفست: `b'A1-Digest: kjNCrzuDMqxliL7crI1Jn135CoQ=\r\n\r\nName: assets/yoo/DefaultPackage/firstpkg_lua_scripts_features_gm.bundl\r\n e\r\nSHA1-Digest: KsDX6uXDiq516yXwW7K9E5rgSQ8=\r\n\r\nName: assets/yoo/DefaultPackage/firstpkg_lua_scripts_fea'`
 
-### توقف الفحص بسبب خطأ
-```
-Traceback (most recent call last):
-  File "/home/runner/work/-./-./tools/mnara_feasibility.py", line 608, in <module>
-    code = main()
-           ^^^^^^
-  File "/home/runner/work/-./-./tools/mnara_feasibility.py", line 558, in main
-    gm_raw = read_entry(pad_path, GM_BUNDLE) if gm_entry else b""
-             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/home/runner/work/-./-./tools/mnara_feasibility.py", line 170, in read_entry
-    return split.read(name)
-           ^^^^^^^^^^^^^^^^
-  File "/usr/lib/python3.12/zipfile/__init__.py", line 1580, in read
-    with self.open(name, "r", pwd) as fp:
-         ^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/usr/lib/python3.12/zipfile/__init__.py", line 1617, in open
-    zinfo = self.getinfo(name)
-            ^^^^^^^^^^^^^^^^^^
-  File "/usr/lib/python3.12/zipfile/__init__.py", line 1545, in getinfo
-    raise KeyError(
-KeyError: "There is no item named 'firstpkg_lua_scripts_features_gm.bundle' in the archive"
+## ٧) الخلاصة
 
-```
+- هذا الفحص لم يعدّل أي ملف من اللعبة، ولم يفكّ تغليفًا، ولم يوقّع شيئًا.
+- النتائج أعلاه هي الحدّ الأقصى لما يمكن قوله من الملفات نفسها.
