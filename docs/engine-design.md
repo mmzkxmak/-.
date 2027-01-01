@@ -132,7 +132,32 @@ ctor → initEventHandle → onLoad → onLoaded → onShow → onHide → onClo
 `image` 112. مع عرضين جاهزين: `v_message_family` و`v_config_reach`، وستة استعلامات
 نتائجها موثّقة في `docs/data-schema.md`.
 
-## ٩. الخطوة التالية
+## ٩. الهارنس على جداول اللعبة الحقيقية
+
+أُضيف في CI خطوة `python3 -m engine.harness --configs mnara_extraction/analysis/configs`
+تنتج `engine/report-real.md`. النتيجة من التشغيل `53069865131`:
+
+| البند | القيمة |
+| --- | --- |
+| الفحوص | **18/18** ناجحة |
+| الجداول المحمّلة | **29** جدولًا · 295 صفًا |
+| المصدر | `analysis/configs/*.json` (مخرجات التحويل الحقيقية) |
+
+**وهذا يفضح مشكلة أهم من الهارنس:** من 602 جدولًا في `DatabaseConst` لم يتحوّل إلا **29**؛
+و`analysis/diagnostics.txt` يقول السبب صراحةً — ملفات الإعدادات ليست جداول، بل **كود Lua**:
+
+```text
+features.gm.configs.GMDataModifyConfig :: unexpected character '(' at 14996
+    'local zoneDebugTimerId ... return { { height = 40, content = { ... } } }'
+features.map.landComp.MapLandEntityConfigs :: trailing 'MapLandEntityConfigs.CompType '
+    'local MapUtils = require "features.map.MapUtils" ...'
+```
+
+أي أن التحويل بالتحليل النصّي (literal parsing) يصلح لـ29 ملفًا فقط. الخطوة الصحيحة ليست
+تحسين المحلّل النصّي، بل **تشغيل Lua داخل صندوق رملي** واستخراج القيمة المُرجَعة من
+`return { ... }` — بلا تنفيذ أي شيء يلمس الشبكة أو اللعبة. هذا مسجّل كالخطوة التالية.
+
+## ١٠. الخطوة التالية
 
 - تغذية الهارنس بسجل رسائل حقيقي مُسجَّل (replay من ملف) لإعادة إنتاج خطأ بعينه.
 - توسيع `engine/generated` ليشمل `handler_count` كي تُقارن كثافة المعالجات بين الرسائل.

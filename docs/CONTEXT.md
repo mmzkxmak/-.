@@ -99,6 +99,8 @@ git fetch origin arena/c6ee5812-repo && git reset --hard FETCH_HEAD
 **شجرة الوراثة (تمّت):** `il2cpp/binary.txt` يثبت أن `libil2cpp.so` غير مغلَّف (إنتروبيا طبيعية + سلاسل `mscorlib`/`System.Object`). مِرساة `Il2CppMetadataRegistration` عند 72,598,640، والزوج الصحيح عند **+32 بايت** (`count=38,563`, `ptr=0x45702f0`)، والحكم: 112/115 سلسلة تصل `System.Object` (0.974). النتيجة: **13,015 آباء مُحلّة** · class 9,242 · struct 1,746 · enum 1,602 · delegate 425 · root 1,081.
 **الطريقة التي نجحت:** ابحث عن زوج (count، مؤشر) في `.data`، ثم اقبل المصفوفة فقط إذا وصلت سلاسل آباء أنواع حقيقية إلى `System.Object`. أي اختبار أقل من ذلك أنتج هراءً (0/2000 ثم 0/115).
 
+**الهارنس على الجداول الحقيقية:** تشغيل `53069865131` → 18/18 فحصًا، 29 جدولًا/295 صفًا من `analysis/configs`. السبب في 29 لا 602: ملفات الإعدادات **كود Lua** لا جداول (تشخيص التحويل يثبت ذلك) → الحل المقترح: تشغيل Lua في صندوق رملي بدل التحليل النصّي.
+
 **طبقة MVC + SQL (منجزة):** `engine/mvc.py` (حالات صريحة + `WindowCenter`) · `tools/engine_schema.py` → `engine/schema.sql` + `docs/data-schema.md` (1,762 رسالة · 3,463 معالجًا · 1,745 حدثًا · 25 جدولًا).
 **المزالق السابقة (محفوظة للتاريخ):** `parentIndex` فهرس في مصفوفة `Il2CppType` داخل `libil2cpp.so` (قيمه تصل 22,369 > 14,096). محاولة تحديد المصفوفة باختبار `klassIndex` فشلت لكل الأنماط (flat 16/24/32 · pointer 8) → لم يُنشر أي أب مزعوم. التفاصيل في `code-study.md §١١` وعمود الأعمدة في `il2cpp/rowdump.txt`. الخطوة التالية تحتاج فحص تغليف `libil2cpp.so` وتحديد بنية `Il2CppMetadataRegistration`.
 
