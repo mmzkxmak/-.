@@ -51,6 +51,19 @@ GATE_PATTERNS = (
     r"switch",
 )
 
+KEY_PATTERNS = (
+    "openGm",
+    "showGmEntrance",
+    "cs_server.isDebug",
+    "isOpenDebug",
+    "sendGMCommand",
+    "GmService",
+    "SetGm",
+    "gmOpenByTime",
+)
+
+KEY_RE = re.compile("|".join(re.escape(pattern) for pattern in KEY_PATTERNS))
+
 GATE_RE = re.compile("|".join(f"(?:{pattern})" for pattern in GATE_PATTERNS))
 CLASS_RE = re.compile(rb"\b(" + b"|".join(name.encode() for name in GM_CLASSES) + rb")\b")
 
@@ -76,6 +89,7 @@ def scan(export_dir: str) -> dict:
     gm_assets = []
     refs = []
     gate_hits = []
+    context = []
     scanned = 0
     for bundle, asset, path in iter_text_assets(export_dir):
         scanned += 1
@@ -109,9 +123,23 @@ def scan(export_dir: str) -> dict:
                     "excerpt": excerpt.decode("utf-8", "replace").strip(),
                 }
             )
-        if gm_self or CLASS_RE.search(payload):
+        if gm_self or CLASS_RE.search(payload) or KEY_RE.search(payload):
             text = payload.decode("utf-8", "replace")
-            for line_no, line in enumerate(text.splitlines(), start=1):
+            source_lines = text.splitlines()
+            last_key_line = {}
+            for line_no, line in enumerate(source_lines, start=1):
+                if KEY_RE.search(line) and len(context) < 400 and line_no > last_key_line.get(asset, 0) + 8:
+                    low = max(0, line_no - 4)
+                    high = min(len(source_lines), line_no + 4)
+                    last_key_line[asset] = high
+                    context.append(
+                        {
+                            "asset": asset,
+                            "bundle": bundle,
+                            "line": line_no,
+                            "block": "\n".join(source_lines[low:high]),
+                        }
+                    )
                 if GATE_RE.search(line):
                     gate_hits.append(
                         {
@@ -126,6 +154,7 @@ def scan(export_dir: str) -> dict:
         "gm_assets": gm_assets,
         "refs": refs,
         "gates": gate_hits,
+        "context": context,
     }
 
 
@@ -218,9 +247,25 @@ def report(analysis_dir: str, data: dict) -> dict:
     else:
         lines.append("_لا شيء._")
 
+    lines += ["", "## ٥. مواضع القرار مع سياقها (كود حقيقي)", ""]
+    seen = set()
+    for block in data["context"]:
+        key = (block["asset"], block["line"])
+        if key in seen:
+            continue
+        seen.add(key)
+        lines.append(f"**`{block['asset']}` — السطر {block['line']}**")
+        lines.append("")
+        lines.append("```lua")
+        lines.append(block["block"])
+        lines.append("```")
+        lines.append("")
+    if not data["context"]:
+        lines.append("_لا مواضع._")
+
     lines += [
         "",
-        "## ٥. كيف تُقرأ هذه الأدلة",
+        "## ٦. كيف تُقرأ هذه الأدلة",
         "",
         "1. إن ظهرت إشارات إلى `GMEntrance` من وحدات أخرى ⇒ هناك نقطة دخول معروفة في اللعبة.",
         "2. إن كانت كل الإشارات داخل `features.gm` ⇒ اللوحة لا تُفتح من مسار عادي، "
