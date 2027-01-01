@@ -23,3 +23,5 @@
 [stage] 00:28:02 il2cpp start peak_rss=58MiB free_disk=83.1GiB
 [analysis] il2cpp metadata / strings
 [stage] 00:28:04 il2cpp done peak_rss=191MiB free_disk=83.1GiB
+[stage] 00:28:05 configs start peak_rss=191MiB free_disk=83.1GiB
+[stage] 00:28:06 configs done peak_rss=191MiB free_disk=83.1GiB
