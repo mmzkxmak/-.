@@ -77,6 +77,7 @@ configs.buildingPosList.LayOutDataLv_8,firstpkg_lua_configs_buildingposlist.bund
 configs.buildingPosList.LayOutDataLv_7,firstpkg_lua_configs_buildingposlist.bundle,7,91,18945,configs.buildingPosList.LayOutDataLv_7.json,lua,config
 configs.buildingPosList.LayOutDataLv_6,firstpkg_lua_configs_buildingposlist.bundle,7,67,16049,configs.buildingPosList.LayOutDataLv_6.json,lua,config
 features.gm.configs.GMDawnIslandDataModifyConfig,firstpkg_lua_scripts_features_gm.bundle,32,2,15970,features.gm.configs.GMDawnIslandDataModifyConfig.json,lua,config
+features.gm.configs.GMNotificationConfig,firstpkg_lua_scripts_features_gm.bundle,6,2,15115,features.gm.configs.GMNotificationConfig.json,lua,config
 configs.buildingPosList.LayOutDataLv_5,firstpkg_lua_configs_buildingposlist.bundle,7,50,12840,configs.buildingPosList.LayOutDataLv_5.json,lua,config
 features.gm.configs.DressupGMConfig,firstpkg_lua_scripts_features_gm.bundle,13,2,12795,features.gm.configs.DressupGMConfig.json,lua,config
 features.map.troop.MapTroopEntityConfigs,firstpkg_lua_scripts_features_map.bundle,6,16,12251,features.map.troop.MapTroopEntityConfigs.json,lua,config
