@@ -6,7 +6,7 @@
 - الأحداث: 6 بثًّا · 1 اشتراكًا · 0 فشل تسليم
 - الرسائل: 1 معالجًا · 2 تبادلًا
 - الموارد: 3 أصلًا في 3 إطارًا (الميزانية 2، الذروة 2)
-- الإعدادات: **30** جدولًا · 298 صفًا · المصدر: جداول اللعبة المحوّلة
+- الإعدادات: **74** جدولًا · 6,368 صفًا · المصدر: جداول اللعبة المحوّلة
 
 ## الفحوص
 
@@ -29,7 +29,7 @@
 | 15 | hide after show is allowed, hide twice is not | ✅ | raised TransitionError |
 | 16 | close removes the panel listeners | ✅ | 'closed' |
 | 17 | widget cannot be shown before it is created | ✅ | raised TransitionError |
-| 18 | dispatch completed quickly (no blocking load) | ✅ | 0.02 ms |
+| 18 | dispatch completed quickly (no blocking load) | ✅ | 0.03 ms |
 
 ## أثر الأحداث
 

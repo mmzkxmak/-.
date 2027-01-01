@@ -1,5 +1,23 @@
-features.gm.configs.GMDataModifyConfig :: unexpected character '(' at 14996 :: 'local zoneDebugTimerId\r\n\r\nreturn {\r\n    {\r\n        height = 40, -- 行高\r\n        content = {\r\n            -- 纯文本组件\r\n            {\r\n                label = ">>背包<<'
+main :: lua: LuaError: [string "<python>"]:100: bad argument #2 to 'xpcal | literal: no table constructor found :: 'local luaDebugHandle\r\npg = pg or {}\r\nlocal __g = _G\r\npg.exports = {}\r\nsetmetatable(pg.exports, {\r\n    __newindex = function(_, name, value)\r\n        rawset(__g,'
 
-features.gm.configs.GMGardenConfig :: unexpected character '(' at 1465 :: 'local plantDebugTimerId\r\nlocal plantpos\r\n\r\nreturn\r\n{\r\n    -- 一个大括号对应一行配置\r\n    {\r\n        height = 60, -- 行高\r\n        content = {\r\n            -- 一个label对应一个组件\r\n'
+core.framework.mvc.BaseAssetController :: lua: chunk returned no table | literal: no table constructor found :: 'local BaseController = require("core.framework.mvc.BaseController")\r\n--- 资源控制器基类\r\n---@class BaseAssetController: BaseController\r\nlocal BaseAssetController = cla'
 
-features.map.landComp.MapLandEntityConfigs :: trailing 'MapLandEntityConfigs.CompType ' :: 'local MapUtils = require "features.map.MapUtils"\r\nlocal MapLandType = Enums.Map.MapLandType\r\n\r\n---@class MapLandEntityConfigs\r\nlocal MapLandEntityConfigs = {}\r\n'
+core.framework.mvc.BaseFullPanelController :: lua: chunk returned no table | literal: no table constructor found :: 'local BasePanelController = require("core.framework.mvc.BasePanelController")\r\n\r\n---ui组件控制器\r\n---@class BaseFullPanelController : BasePanelController\r\nlocal Base'
+
+core.framework.mvc.BaseModuleController :: lua: chunk returned no table | literal: no table constructor found :: 'local BaseController = require("core.framework.mvc.BaseController")\r\n---模块控制器\r\n---@class BaseModuleController : BaseController\r\nlocal BaseModuleController = cla'
+
+core.framework.mvc.BasePanelController :: lua: chunk returned no table | literal: no table constructor found :: 'local BaseController = require("core.framework.mvc.BaseController")\r\nlocal IGuideSupport = require("core.framework.mvc.IGuideSupport")\r\n---面板控制器\r\n---@class Base'
+
+core.framework.mvc.BasePopupPanelController :: lua: chunk returned no table | literal: no table constructor found :: 'local BasePanelController = require("core.framework.mvc.BasePanelController")\r\n\r\n---ui组件控制器\r\n---@class BasePopupPanelController : BasePanelController\r\nlocal Bas'
+
+core.framework.mvc.BaseWidgetController :: lua: chunk returned no table | literal: no table constructor found :: 'local BasePanelController = require("core.framework.mvc.BasePanelController")\r\n\r\n---ui组件控制器\r\n---@class BaseWidgetController : BasePanelController\r\nlocal BaseWid'
+
+core.framework.mvc.IGuideSupport :: lua: chunk returned no table | literal: no table constructor found :: 'local IGuideSupport = class("IGuideSupport")\r\n\r\nfunction IGuideSupport:onLoaded(panelName)\r\n    Event.dispatch(EventConstants.GUIDE_ON_PANEL_OPENED, panelName)\r'
+
+core.net.Packet.PacketCli :: lua: chunk returned no table | literal: no table constructor found :: 'local PACKET_HEAD_CLI_FMT = ">bbhi4" -- flags(8) + cSeq(8) + cmdId(16) + packetLen(32)\r\nlocal PACKET_HEAD_CLI_SIZE = string.packsize(PACKET_HEAD_CLI_FMT)\r\nlocal'
+
+core.net.Packet.PacketPool :: lua: chunk returned no table | literal: no table constructor found :: 'local PacketPool = singleton("PacketPool")\r\n\r\nlocal PACKET_CLI_INFO = require("core.net.Packet.PacketCli").meta\r\nlocal PACKET_SVR_INFO = require("core.net.Packe'
+
+core.net.Packet.PacketSvr :: lua: chunk returned no table | literal: no table constructor found :: 'local PACKET_HEAD_SVR_FMT = ">hbbhi4" -- Code(16) + flags(8) + cSeq(8) + cmdId(16)  + packetLen(32) \r\nlocal PACKET_HEAD_SVR_SIZE = string.packsize(PACKET_HEAD_S'
+
+core.net.Packet.utility :: lua: chunk returned no table | literal: no table constructor found :: 'local function bytes2HexString( bytes, compact )\r\n\tlocal hex = {}\r\n\tfor i = 1, #bytes do\r\n\t\tlocal char = string.sub(bytes, i, i)\r\n\t\tlocal byte = string.byte(cha'
