@@ -26,3 +26,5 @@
 [stage] 14:56:47 configs start peak_rss=200MiB free_disk=83.0GiB
 [analysis] gm: {'gm_assets': 31, 'refs': 344, 'external_refs': 27, 'gm_gates': 14, 'caller_gates': 16, 'report': '/home/runner/work/-./-./mnara_extraction/analysis/gm_study.md'}
 [gm-toggle] skipped: features.gm.configs.GMConfig: no `return <table>` line found
+[stage] 14:57:16 configs done peak_rss=200MiB free_disk=83.0GiB
+[stage] 14:57:20 l10n done peak_rss=200MiB free_disk=83.0GiB
