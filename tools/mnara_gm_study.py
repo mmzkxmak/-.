@@ -85,6 +85,9 @@ def is_gm_asset(asset: str, bundle: str) -> bool:
     return asset.startswith("features.gm.") or "features_gm" in bundle or asset.startswith("gm.")
 
 
+CLASS_STR_RE = re.compile(r"\b(" + "|".join(GM_CLASSES) + r")\b")
+
+
 def scan(export_dir: str) -> dict:
     gm_assets = []
     refs = []
@@ -97,58 +100,55 @@ def scan(export_dir: str) -> dict:
         with open(path, "rb") as fh:
             payload = fh.read()
         gm_self = is_gm_asset(asset, bundle)
+        text = payload.decode("utf-8", "replace")
+        lines = text.splitlines()
         if gm_self:
-            text = payload.decode("utf-8", "replace")
             gm_assets.append(
                 {
                     "asset": asset,
                     "bundle": bundle,
                     "bytes": len(payload),
-                    "lines": text.count("\n") + 1,
+                    "lines": len(lines) or 1,
                     "functions": len(re.findall(r"\bfunction\b", text)),
                     "requires": len(re.findall(r"\brequire\s*\(?\s*[\"']", text)),
                 }
             )
-        for match in CLASS_RE.finditer(payload):
-            target = match.group(1).decode()
-            start = payload.rfind(b"\n", 0, match.start()) + 1
-            stop = payload.find(b"\n", match.end())
-            line_no = payload.count(b"\n", 0, match.start()) + 1
-            excerpt = payload[start : stop if stop > 0 else match.end() + 120][:200]
-            refs.append(
-                {
-                    "mentioner": asset,
-                    "bundle": bundle,
-                    "target": target,
-                    "line": line_no,
-                    "excerpt": excerpt.decode("utf-8", "replace").strip(),
-                }
-            )
-        if gm_self or CLASS_RE.search(payload) or KEY_RE.search(payload):
-            text = payload.decode("utf-8", "replace")
-            source_lines = text.splitlines()
-            for line_no, line in enumerate(source_lines, start=1):
-                if KEY_RE.search(line) and len(context) < 400 and line_no > last_high.get(asset, 0):
+        interesting = gm_self
+        for line_no, line in enumerate(lines, start=1):
+            for match in CLASS_STR_RE.finditer(line):
+                refs.append(
+                    {
+                        "mentioner": asset,
+                        "bundle": bundle,
+                        "target": match.group(1),
+                        "line": line_no,
+                        "excerpt": line.strip()[:200],
+                    }
+                )
+                interesting = True
+            if KEY_RE.search(line):
+                interesting = True
+                if len(context) < 400 and line_no > last_high.get(asset, 0):
                     low = max(0, line_no - 4)
-                    high = min(len(source_lines), line_no + 4)
+                    high = min(len(lines), line_no + 4)
                     last_high[asset] = high
                     context.append(
                         {
                             "asset": asset,
                             "bundle": bundle,
                             "line": line_no,
-                            "block": "\n".join(source_lines[low:high]),
+                            "block": "\n".join(lines[low:high]),
                         }
                     )
-                if GATE_RE.search(line):
-                    gate_hits.append(
-                        {
-                            "asset": asset,
-                            "line": line_no,
-                            "excerpt": line.strip()[:200],
-                            "in_gm": gm_self,
-                        }
-                    )
+            if interesting and GATE_RE.search(line):
+                gate_hits.append(
+                    {
+                        "asset": asset,
+                        "line": line_no,
+                        "excerpt": line.strip()[:200],
+                        "in_gm": gm_self,
+                    }
+                )
     return {
         "scanned": scanned,
         "gm_assets": gm_assets,
