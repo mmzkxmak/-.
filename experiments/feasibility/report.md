@@ -134,3 +134,27 @@
   - محتوى `DefaultPackage.version`: `26.12.23.3`
   - محتوى `DefaultPackage_26.12.23.3.hash`: `b'd3829478'`
 - مرشّحات المانيفست: 3
+
+### توقف الفحص بسبب خطأ
+```
+Traceback (most recent call last):
+  File "/home/runner/work/-./-./tools/mnara_feasibility.py", line 608, in <module>
+    code = main()
+           ^^^^^^
+  File "/home/runner/work/-./-./tools/mnara_feasibility.py", line 558, in main
+    gm_raw = read_entry(pad_path, GM_BUNDLE) if gm_entry else b""
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/runner/work/-./-./tools/mnara_feasibility.py", line 170, in read_entry
+    return split.read(name)
+           ^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.12/zipfile/__init__.py", line 1580, in read
+    with self.open(name, "r", pwd) as fp:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.12/zipfile/__init__.py", line 1617, in open
+    zinfo = self.getinfo(name)
+            ^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.12/zipfile/__init__.py", line 1545, in getinfo
+    raise KeyError(
+KeyError: "There is no item named 'firstpkg_lua_scripts_features_gm.bundle' in the archive"
+
+```
