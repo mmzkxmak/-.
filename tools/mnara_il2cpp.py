@@ -560,6 +560,10 @@ def analyse(export_dir: str, outdir: str, sample: int = 3000) -> dict:
             )
         array = runtime_types.locate_types_array(binary, segments, types, notes)
         parents, kinds = runtime_types.resolve_parents(binary, array, types, notes)
+        if not parents and binary_info["registration"]:
+            parents = binary_forensics.resolve_via_anchor(
+                binary, segments, types, binary_info["registration"][0]["struct_offset"], notes
+            )
         diagnostics_lines.extend(notes)
         id_to_name = {item["index"]: item["full"] for item in types}
         for index, parent in parents.items():
