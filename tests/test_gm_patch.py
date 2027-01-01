@@ -83,3 +83,37 @@ class PatchTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
+
+
+class ApplyToProjectTests(unittest.TestCase):
+    """The one-command path a non-technical owner will actually run."""
+
+    def test_find_apply_check_cycle(self):
+        import gm_apply_to_project as apply_tool
+
+        with tempfile.TemporaryDirectory() as project:
+            folder = os.path.join(project, "Assets", "Lua", "features", "gm")
+            os.makedirs(folder)
+            source = os.path.join(FIXTURE, "features_gm", "text",
+                                  "features.gm.controllers.moduleControllers.GMController__12.txt")
+            target = os.path.join(folder, "GMController.lua")
+            with open(source, encoding="utf-8") as fh:
+                body = fh.read()
+            with open(target, "w", encoding="utf-8") as fh:
+                fh.write(body)
+
+            self.assertEqual(len(apply_tool.find_modules(project)), 1)
+            apply_tool.apply(target, "always", False)
+            self.assertTrue(os.path.isfile(target + ".bak"))
+            state = apply_tool.check(target)
+            self.assertIn('forceEntrance = "always"', state)
+            self.assertIn("enableCommands = false", state)
+
+            # running it again must not duplicate the block
+            with open(target, encoding="utf-8") as fh:
+                after_first = fh.read()
+            apply_tool.apply(target, "always", False)
+            with open(target, encoding="utf-8") as fh:
+                after_second = fh.read()
+            self.assertEqual(after_first.count("GMController:showGmEntrance"), 1)
+            self.assertEqual(after_first, after_second)
