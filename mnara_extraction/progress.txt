@@ -74,3 +74,4 @@
 00:07:09 configs start peak_rss=114MiB free_disk=83.1GiB
 00:07:09 configs done peak_rss=114MiB free_disk=83.1GiB
 00:07:14 l10n done peak_rss=114MiB free_disk=83.1GiB
+00:07:15 graph done peak_rss=114MiB free_disk=83.1GiB
