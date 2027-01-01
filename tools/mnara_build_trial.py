@@ -99,6 +99,41 @@ def rewrite_zip(src: str, dst: str, replacements: dict[str, bytes]) -> None:
                 shutil.copyfileobj(src_f, dst_f, 1 << 20)
 
 
+def _sign_only(args, say) -> int:
+    """Sign the copied splits when the keystore is available; nothing else."""
+    if not args.sign:
+        say("- بلا توقيع (لم يُطلب).")
+        return 0
+    import base64
+
+    ks = os.environ.get("KEYSTORE_B64")
+    if not ks:
+        say("- **لا يوجد مفتاح في البيئة** — تخطّي التوقيع.")
+        return 0
+    ks_path = os.path.join(tempfile.mkdtemp(), "trial.keystore")
+    with open(ks_path, "wb") as fh:
+        fh.write(base64.b64decode(ks))
+    os.chmod(ks_path, 0o600)
+    alias = os.environ.get("KEY_ALIAS", "trial")
+    for name in sorted(os.listdir(args.out)):
+        if not name.endswith(".apk"):
+            continue
+        target = os.path.join(args.out, name)
+        cmd = ["apksigner", "sign", "--ks", ks_path, "--ks-key-alias", alias,
+               "--ks-pass", "env:KS_PASS", "--key-pass", "env:KEY_PASS",
+               "--v4-signing-enabled", "false", "--out", target + ".signed", target]
+        env = {**os.environ, "KS_PASS": os.environ.get("KEYSTORE_PASS", ""),
+               "KEY_PASS": os.environ.get("KEY_PASS", "")}
+        res = subprocess.run(cmd, capture_output=True, text=True, env=env)
+        if res.returncode == 0:
+            os.replace(target + ".signed", target)
+            say(f"- وُقّع `{name}`")
+        else:
+            say(f"- فشل توقيع `{name}`: {res.stderr.strip()[:200]}")
+    shutil.rmtree(os.path.dirname(ks_path), ignore_errors=True)
+    return 0
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("apks")
@@ -106,6 +141,8 @@ def main() -> int:
     ap.add_argument("--force", default="always", choices=["off", "dev", "always"])
     ap.add_argument("--allow-commands", action="store_true")
     ap.add_argument("--sign", action="store_true")
+    ap.add_argument("--no-patch", action="store_true",
+                    help="copy the splits unchanged (control run: new signature only)")
     args = ap.parse_args()
 
     key, _ = pipe.load_b64_key(os.environ.get("ACTR_MASTER_KEY"), "k", (16, 24, 32))
@@ -132,6 +169,12 @@ def main() -> int:
                 say(f"- نُسخ كما هو: `{name}` ({info.file_size:,} بايت)")
 
         src_split = os.path.join(tmp, NAMED_SPLIT)
+        if args.no_patch:
+            shutil.copy2(src_split, os.path.join(args.out, NAMED_SPLIT))
+            say(f"- **وضع المقارنة**: نُسخ `{NAMED_SPLIT}` كما هو بدون أي تعديل")
+            say(f"- المحتوى مطابق للأصل: {os.path.getsize(os.path.join(args.out, NAMED_SPLIT)):,} بايت")
+            return _sign_only(args, say)
+
         with zipfile.ZipFile(src_split) as split:
             entry = next(e for e in split.infolist() if os.path.basename(e.filename) == GM_BUNDLE)
             manifest_name = next(e.filename for e in split.infolist()
