@@ -1,13 +1,13 @@
 # تعديل إظهار مدخل GM — نسخة تجريبية منفصلة
 
 > هذا التقرير يصف تعديلًا جرى على **نسخة** من الوحدات، لا على الأصل.
-> التعديل إضافي فقط (`+61` / `-0`)، والافتراضي في الإعداد هو `off`.
+> التعديل إضافي فقط (`+62` / `-0`)، والافتراضي في الإعداد هو `off`.
 > لا مساس بأي حماية أو توقيع أو صلاحية خادم، ولا إعادة حزم تلقائية.
 
 | الوحدة | الحالة | أسطر مضافة | أسطر محذوفة |
 | --- | --- | --- | --- |
 
-| `features.gm.configs.GMConfig` | مُعدَّلة | 3 | 0 |
+| `features.gm.configs.GMConfig` | مُعدَّلة | 4 | 0 |
 | `features.gm.controllers.moduleControllers.GMController` | مُعدَّلة | 58 | 0 |
 
 ## الإعداد المضاف
@@ -21,13 +21,13 @@ GMConfig.enableCommands = false    -- false = اللوحة للعرض فقط
 
 | # | الفحص | النتيجة | التفصيل |
 | --- | --- | --- | --- |
-| 1 | forceEntrance=off keeps the original path | ❌ | RuntimeError: features.gm.configs.GMConfig: does not compile — [string "module"]:3: <eof> expected near '=' |
-| 2 | forceEntrance=always shows the entrance | ❌ | RuntimeError: features.gm.configs.GMConfig: does not compile — [string "module"]:3: <eof> expected near '=' |
-| 3 | forceEntrance=dev follows the build flag | ❌ | RuntimeError: features.gm.configs.GMConfig: does not compile — [string "module"]:3: <eof> expected near '=' |
-| 4 | enableCommands=false blocks the sender | ❌ | RuntimeError: features.gm.configs.GMConfig: does not compile — [string "module"]:3: <eof> expected near '=' |
-| 5 | enableCommands=true reaches the sender | ❌ | RuntimeError: features.gm.configs.GMConfig: does not compile — [string "module"]:3: <eof> expected near '=' |
+| 1 | forceEntrance=off keeps the original path | ✅ | no forced marker |
+| 2 | forceEntrance=always shows the entrance | ✅ | marker: [GM] entrance forced by GMConfig.forceEntrance=always |
+| 3 | forceEntrance=dev follows the build flag | ✅ | off in release, on in debug |
+| 4 | enableCommands=false blocks the sender | ✅ | blocked, nothing sent |
+| 5 | enableCommands=true reaches the sender | ✅ | sent: additem 1001 5 |
 
-**0/5**
+**5/5**
 
 ## ما بقي قبل التجربة على الجهاز
 

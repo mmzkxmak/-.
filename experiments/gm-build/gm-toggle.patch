@@ -1,13 +1,15 @@
 --- a/features.gm.configs.GMConfig.lua
 +++ b/features.gm.configs.GMConfig.lua
-@@ -1,4 +1,7 @@
+@@ -1,5 +1,9 @@
  return
+ {
 +    -- [gm-toggle] independent switch, added by tools/gm_patch.py
 +    forceEntrance = "off",   -- "off" | "dev" | "always"
 +    enableCommands = false,  -- false keeps the panel read-only
- {
++
      {
          menu = "GM命令",
+         panelType = PanelConst.GMCommandView
 --- a/features.gm.controllers.moduleControllers.GMController.lua
 +++ b/features.gm.controllers.moduleControllers.GMController.lua
 @@ -189,5 +189,63 @@

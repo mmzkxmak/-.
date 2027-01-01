@@ -1,8 +1,9 @@
 return
+{
     -- [gm-toggle] independent switch, added by tools/gm_patch.py
     forceEntrance = "off",   -- "off" | "dev" | "always"
     enableCommands = false,  -- false keeps the panel read-only
-{
+
     {
         menu = "GM命令",
         panelType = PanelConst.GMCommandView
