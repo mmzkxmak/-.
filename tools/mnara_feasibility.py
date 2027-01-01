@@ -355,7 +355,7 @@ def metadata_strings(apk_path: str) -> list[str]:
 
 def main() -> int:
     ap = argparse.ArgumentParser()
-    ap.add_argument("apks")
+    ap.add_argument("apks", nargs="?")
     ap.add_argument("--out", default="experiments/feasibility")
     ap.add_argument("--scan-entry", nargs=2, metavar=("APK", "ENTRY"))
     args = ap.parse_args()
