@@ -94,6 +94,21 @@ Note: Any unused Snowflake Tokens will be converted into Basic Resource Chests a
     - الإنجليزية: `1. Use Glory Tokens to redeem rare items in the Exchange Shop.
 2. Items in the shop do not refresh during the event. The shop resets when each event begins.`
 
+## ١ب) Simple_Localize — نصوص الواجهات المبكرة
+  - `Simple_Localize`: 6 مفتاحًا
+    - key `155`: ar=`إلغاء`
+      · ch=`取消` · en=`Cancel`
+    - key `33652`: ar=`إصلاح اللعبة`
+      · ch=`修复游戏` · en=`Repair Game`
+    - key `33653`: ar=`سيتم إصلاح اللعبة. يرجى إعادة تشغيل اللعبة لكي تكون التغييرات سارية المفعول.`
+      · ch=`执行此操作将对游戏进行修复，修复完毕后重新进入游戏即可生效` · en=`This will repair the game. Please restart the game for the changes to take effect.`
+    - key `33620`: ar=`نصائح بخصوص تسجيل الدخول`
+      · ch=`登录提示` · en=`Login Tips`
+    - key `1`: ar=`فشلت تهيئة الموارد. بعد اكتمال الإصلاح، أعد تشغيل اللعبة لتطبيق التغييرات.`
+      · ch=`资源初始化失败，修复完毕后重新进入游戏即可生效` · en=`Resource initialization failed. After the repair is complete, restart the game for the changes to take effect.`
+    - key `154`: ar=`تأكيد`
+      · ch=`确定` · en=`Confirm`
+
 ## ٢ب) هل النص موجود في طبقة C#؟
   - لا يوجد أي من النصوص في global-metadata ⇒ النافذة من طبقة Lua/التعريب.
 
