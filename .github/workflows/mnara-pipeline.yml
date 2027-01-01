@@ -144,6 +144,7 @@ jobs:
                   mnara_extraction/study/lifecycle.md \
                   mnara_extraction/il2cpp/summary.md \
                   mnara_extraction/il2cpp/diagnostics.txt \
+                  mnara_extraction/il2cpp/rowdump.txt \
                   mnara_extraction/il2cpp/images.csv \
                   mnara_extraction/il2cpp/game_types.csv \
                   mnara_extraction/il2cpp/types.csv \

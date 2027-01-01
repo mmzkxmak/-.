@@ -338,6 +338,64 @@ def write_csv(path: str, header, rows) -> None:
         writer.writerows(rows)
 
 
+def dump_type_rows(
+    data: bytes, section: dict, size: int, types: list[dict], path: str, limit: int = 40
+) -> None:
+    """Write raw ints of selected type-definition rows so the layout can be deduced
+    from evidence instead of being guessed (the parentIndex offset in particular)."""
+    count = len(types)
+    interesting = {"Object", "String", "MonoBehaviour", "UIView", "LuaHelper", "Database", "GameObject"}
+    picked = list(range(min(limit, count)))
+    for index, item in enumerate(types):
+        if item["name"] in interesting and index not in picked:
+            picked.append(index)
+    ints_per_row = size // 4
+    lines = [
+        f"# type definition rows: size={size} count={count} ints_per_row={ints_per_row}",
+        "# columns: row name namespace | int0 int1 ... (hex)",
+    ]
+    for index in picked:
+        base = section["offset"] + index * size
+        words = struct.unpack_from(f"<{ints_per_row}i", data, base)
+        item = types[index]
+        lines.append(
+            f"{index}\t{item['name']}\t{item['namespace']}\t"
+            + " ".join(f"{word & 0xFFFFFFFF:08x}" for word in words)
+        )
+
+    lines += ["", "# per-int statistics over the whole table"]
+    lines.append("# pos  in_range  is_-1  looks_like_row  reach_object")
+    names_by_index = [item["name"] for item in types]
+    for position in range(ints_per_row):
+        in_range = neg1 = named = 0
+        values = []
+        for index in range(count):
+            base = section["offset"] + index * size + position * 4
+            value = struct.unpack_from("<i", data, base)[0]
+            values.append(value)
+            if value == -1:
+                neg1 += 1
+            elif 0 <= value < count:
+                in_range += 1
+                if names_by_index[value]:
+                    named += 1
+        reach = 0
+        sample = min(2000, count)
+        for index in range(sample):
+            current, hops = values[index], 0
+            while 0 <= current < count and hops < 8:
+                if names_by_index[current] == "Object":
+                    reach += 1
+                    break
+                current = values[current]
+                hops += 1
+        lines.append(
+            f"{position:>3}  {in_range:>8}  {neg1:>6}  {named:>13}  {reach:>12}/{sample}"
+        )
+    with open(path, "w", encoding="utf-8") as fh:
+        fh.write("\n".join(lines) + "\n")
+
+
 def analyse(export_dir: str, outdir: str, sample: int = 3000) -> dict:
     il2cpp_dir = os.path.join(outdir, "il2cpp")
     os.makedirs(il2cpp_dir, exist_ok=True)
@@ -452,6 +510,14 @@ def analyse(export_dir: str, outdir: str, sample: int = 3000) -> dict:
         item["full"] = f"{item['namespace']}.{item['name']}" if item["namespace"] else item["name"]
         item["parsed_methods"] = methods_per_type.get(index, 0)
 
+    if type_section is not None and types:
+        dump_type_rows(
+            data,
+            type_section,
+            type_size,
+            types,
+            os.path.join(il2cpp_dir, "rowdump.txt"),
+        )
     diagnostics_lines.append(
         "parents: skipped on purpose — the parent index in this build does not resolve"
         " into typeDefinitions (best candidate reached System.Object 0/2000), so the"
