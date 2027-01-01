@@ -1,0 +1,68 @@
+name: Mnara feasibility probe
+
+# Read-only: downloads Mnara.apks, inspects the GM bundle / signature /
+# YooAsset verification, and publishes a Markdown report as an artifact.
+# It never rebuilds, re-encrypts, re-signs or commits anything.
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/feasibility.yml'
+      - 'tools/mnara_feasibility.py'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mnara-feasibility
+  cancel-in-progress: true
+
+jobs:
+  probe:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
+
+      - name: Download Mnara.apks
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p dl
+          gh release download Mnara -R "$GITHUB_REPOSITORY" -p 'Mnara.apks' -D dl
+          ls -l dl
+
+      - name: Install dependencies
+        run: |
+          python3 -m pip install --quiet --upgrade pip
+          python3 -m pip install --quiet UnityPy cryptography
+
+      - name: Run the probe
+        env:
+          PYTHONUNBUFFERED: '1'
+          ACTR_MASTER_KEY: ${{ secrets.ACTR_MASTER_KEY }}
+          ACTR_IV_MASTER_KEY: ${{ secrets.ACTR_IV_MASTER_KEY }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [ -z "$ACTR_MASTER_KEY" ] || [ -z "$ACTR_IV_MASTER_KEY" ]; then
+            echo "::warning::ACTR secrets are not set - encrypted bundles stay sealed"
+          fi
+          python3 tools/mnara_feasibility.py dl/Mnara.apks --out experiments/feasibility 2>&1 | tee feasibility.log
+
+      - name: Upload report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: feasibility-report
+          path: |
+            experiments/feasibility/report.md
+            feasibility.log
+          if-no-files-found: warn
+
+      - name: Show report in the log
+        if: always()
+        run: |
+          echo '----- report.md -----'
+          cat experiments/feasibility/report.md 2>/dev/null || tail -100 feasibility.log
