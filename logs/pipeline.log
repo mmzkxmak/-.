@@ -28,3 +28,4 @@
 [gm-toggle] patched +58/-0, verify 5/5 -> /home/runner/work/-./-./experiments/gm-build/report.md
 [stage] 15:48:01 configs done peak_rss=200MiB free_disk=83.0GiB
 [stage] 15:48:07 l10n done peak_rss=200MiB free_disk=83.0GiB
+[stage] 15:48:09 graph done peak_rss=200MiB free_disk=83.0GiB
