@@ -7,12 +7,16 @@
 
 ## ١. ما الذي تغيّر فعليًا؟ (بالعربية البسيطة)
 
-أضفنا **مفتاحين** في جدول إعدادات GM:
+أضفنا **مفتاحين** في أعلى الكتلة المضافة داخل `GMController`:
 
 ```lua
-forceEntrance  = "off"    -- "off" | "dev" | "always"
-enableCommands = false    -- اللوحة للعرض فقط
+GMController.__gmToggle = { forceEntrance = "off", enableCommands = false }
+-- forceEntrance: "off" | "dev" | "always"   ·   enableCommands: false = عرض فقط
 ```
+
+**ولماذا ليس في `GMConfig`؟** لأن `GMConfig` في هذه اللعبة ليس جدول إعدادات، بل **قائمة عناصر
+قائمة** (`{ menu = "GM命令", panelType = PanelConst.GMCommandView }`). إضافة مفاتيح نصّية داخلها
+كان يمكن أن تُربك بناء التبويبات. فوضعنا المفتاحين في الوحدة نفسها: **وحدة واحدة تُعدَّل** بدل وحدتين.
 
 وأضفنا في `GMController` غلافًا صغيرًا حول دالتين:
 
@@ -44,7 +48,7 @@ enableCommands = false    -- اللوحة للعرض فقط
 والطريق النظيف — وهو الأنسب لك لأن المشروع ملكك — هو:
 
 1. **أدخل التعديل في مشروعك الأصلي** بالضبط كما في `experiments/gm-build/gm-toggle.patch`.
-2. **اضبط** في `GMConfig`: `forceEntrance = "always"` و`enableCommands = false`.
+2. **اضبط** في أعلى الكتلة: `forceEntrance = "always"` و`enableCommands = false`.
 3. **ابنِ اللعبة بناءً عاديًا** (نفس مسار البناء عندك) وثبّتها على جهازك.
 4. ادخل المدينة → يجب أن يظهر مدخل GM، وفي السجل سطر `[GM] entrance forced by GMConfig.forceEntrance=always`.
 
@@ -70,7 +74,7 @@ enableCommands = false    -- اللوحة للعرض فقط
 | --- | --- |
 | `experiments/gm-build/gm-toggle.patch` | الفرق الكامل (قابل للتطبيق بـ`git apply`) |
 | `experiments/gm-build/report.md` | تقرير التطبيق والتحقّق |
-| `experiments/gm-build/patched/*.lua` | الوحدتان كاملتين بعد التعديل (جاهزتان للحزم) |
+| `experiments/gm-build/patched/*.lua` | الوحدة كاملة بعد التعديل (جاهزة للحزم) |
 
 ---
 

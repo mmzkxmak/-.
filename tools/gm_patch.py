@@ -50,11 +50,11 @@ if GMConfig.enableCommands == nil then GMConfig.enableCommands = false end
 
 CONTROLLER_ADDITION = """
 -- [gm-toggle] appended by tools/gm_patch.py — additive only, nothing removed
-local __gm_cfg_module = GMConfig
-if __gm_cfg_module == nil and require ~= nil then
-    local ok, module = pcall(require, "features.gm.configs.GMConfig")
-    if ok then __gm_cfg_module = module end
-end
+-- [gm-toggle] edit these two lines only:
+--   forceEntrance  : "off" | "dev" | "always"
+--   enableCommands : false keeps the panel read-only (nothing is sent)
+GMController.__gmToggle = GMController.__gmToggle or { forceEntrance = "off", enableCommands = false }
+local __gm_cfg_module = GMController.__gmToggle
 
 local __gm_original_showEntrance = GMController.showGmEntrance
 local function __gm_isDebugBuild()
@@ -68,7 +68,7 @@ function GMController:showGmEntrance(...)
     local force = (__gm_cfg_module and __gm_cfg_module.forceEntrance) or "off"
     local forced = (force == "always") or (force == "dev" and __gm_isDebugBuild())
     if forced then
-        logInfo("[GM] entrance forced by GMConfig.forceEntrance=" .. tostring(force))
+        logInfo("[GM] entrance forced by GMController.__gmToggle.forceEntrance=" .. tostring(force))
         -- the original gate reads this global; set it for this call only
         local previousOpen = GM_OPEN
         GM_OPEN = true
@@ -116,18 +116,15 @@ local function __gm_isDebugBuild()
     local server = CS and CS.LB and CS.LB.VersionProcedure and CS.LB.VersionProcedure.Server
     return server ~= nil and server.isDebug == true
 end
-local __gm_cfg_module = GMConfig
-if __gm_cfg_module == nil then
-    local ok, module = pcall(require, "features.gm.configs.GMConfig")
-    if ok then __gm_cfg_module = module end
-end
+GMController.__gmToggle = GMController.__gmToggle or { forceEntrance = "off", enableCommands = false }
+local __gm_cfg_module = GMController.__gmToggle
 
 local __gm_original_showEntrance = GMController.showGmEntrance
 function GMController:showGmEntrance(...)
     local force = (__gm_cfg_module and __gm_cfg_module.forceEntrance) or "off"
     local forced = (force == "always") or (force == "dev" and __gm_isDebugBuild())
     if forced then
-        logInfo("[GM] entrance forced by GMConfig.forceEntrance=" .. tostring(force))
+        logInfo("[GM] entrance forced by GMController.__gmToggle.forceEntrance=" .. tostring(force))
         return __gm_original_showEntrance(self, ...)
     end
     return __gm_original_showEntrance(self, ...)
@@ -260,10 +257,7 @@ def find_module(export_dir: str, module: str) -> str:
 
 def patch_file(source: str, target: str, module: str) -> dict:
     text = read_module(source)
-    if module == GM_CONFIG:
-        patched, changed = patch_config(text, module)
-    else:
-        patched, changed = patch_controller(text, module)
+    patched, changed = patch_controller(text, module)
     write_module(target, patched)
     diff = "".join(
         difflib.unified_diff(
@@ -291,7 +285,7 @@ def apply(export_dir: str, out_dir: str) -> dict:
         raise PatchError("out_dir must differ from export_dir — originals stay untouched")
     patched_dir = os.path.join(out_dir, "patched")
     results = []
-    for module in (GM_CONFIG, GM_CONTROLLER):
+    for module in (GM_CONTROLLER,):
         source = find_module(export_dir, module)
         target = os.path.join(patched_dir, f"{module}.lua")
         results.append(patch_file(source, target, module))
@@ -335,12 +329,16 @@ def write_report(out_dir: str, result: dict, verify: dict | None) -> str:
         lines.append(f"| `{row['module']}` | {state} | {row['added_lines']} | {row['removed_lines']} |")
     lines += [
         "",
-        "## الإعداد المضاف",
+        "## الإعداد المضاف (داخل `GMController`، لا في `GMConfig`)",
+        "",
+        "`GMConfig` في هذه اللعبة **قائمة عناصر قائمة** (`menu`, `panelType`)، وإضافة مفاتيح",
+        "داخلها قد تُربك بناء التبويبات. لذلك وُضع المفتاحان في وحدة التحكم نفسها:",
         "",
         "```lua",
-        "GMConfig.forceEntrance  = \"off\"     -- \"off\" | \"dev\" | \"always\"",
-        "GMConfig.enableCommands = false    -- false = اللوحة للعرض فقط",
+        "GMController.__gmToggle = { forceEntrance = \"off\", enableCommands = false }",
         "```",
+        "",
+        "أي أن الوحدة الوحيدة المعدَّلة هي `GMController` — أسهل في الحزم وأقل خطرًا.",
         "",
         "## نتيجة التحقّق (صدفة اختبار، لا اللعبة)",
         "",

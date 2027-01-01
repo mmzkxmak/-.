@@ -84,7 +84,7 @@ ModuleControllerCenter = setmetatable({}, { __index = function() return universa
 class Shell:
     """A throwaway Lua state that knows just enough about the framework."""
 
-    def __init__(self, config_path: str, controller_path: str):
+    def __init__(self, controller_path: str, config_path: str | None = None):
         import lupa
 
         self.lua = lupa.LuaRuntime(unpack_returned_tuples=True, register_eval=False)
@@ -99,13 +99,10 @@ class Shell:
             end
             """
         )
-        self.config_name = os.path.splitext(os.path.basename(config_path))[0]
         self.controller_name = os.path.splitext(os.path.basename(controller_path))[0]
-        self._load(self.config_name, config_path)
         self._load(self.controller_name, controller_path)
         self.lua.execute(
             f"""
-            __cfg = __modules[{self.config_name!r}]
             local controller = __modules[{self.controller_name!r}]
             __inst = setmetatable({{}}, {{ __index = controller }})
             controller.rawSendGMCommond = function(self, cmd)
@@ -113,7 +110,7 @@ class Shell:
             end
             """
         )
-        self.config = self.lua.globals()["__cfg"]
+        self.config = self.lua.globals()["__inst"].__gmToggle
 
     def _load(self, name: str, path: str) -> None:
         with open(path, "r", encoding="utf-8") as fh:
@@ -156,7 +153,6 @@ class Shell:
 
 
 def run(patched_dir: str) -> dict:
-    config = os.path.join(patched_dir, "features.gm.configs.GMConfig.lua")
     controller = os.path.join(patched_dir, "features.gm.controllers.moduleControllers.GMController.lua")
     results = []
 
@@ -170,7 +166,7 @@ def run(patched_dir: str) -> dict:
             results.append({"check": name, "ok": False, "detail": f"{type(exc).__name__}: {exc}", "expectation": expectation})
 
     def scenario(force: str, commands: bool, debug: bool, server_debug: bool = False):
-        shell = Shell(config, controller)
+        shell = Shell(controller)
         shell.set_debug(debug)
         shell.set_server_debug(server_debug)
         shell.set_config(force, commands)
