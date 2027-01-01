@@ -150,45 +150,45 @@
 
 | النوع | العدد |
 | --- | --- |
-| class | 7,787 |
-| interface | 6,309 |
+| root | 11,141 |
+| class | 2,955 |
 
 ## أكثر الأصناف أساسًا (base)
 
 | الصف | عدد الأبناء |
 | --- | --- |
-| `UnityEngine.TextCore.LowLevel.GlyphRenderMode` | 303 |
-| `Managed` | 100 |
-| `<Module>` | 55 |
-| `UnityEngine.UIElements.UIR.DrawBufferRange` | 51 |
-| `<PrivateImplementationDetails>` | 27 |
-| `<>c__DisplayClass23_0` | 11 |
-| `UnityEngine.UISystemProfilerApi` | 11 |
-| `<>c` | 9 |
-| `Unity.Collections.FixedList512Bytes`1` | 9 |
-| `Avx2` | 8 |
-| `<>c__DisplayClass1_0` | 8 |
-| `Firebase.Dispatcher` | 7 |
-| `UnityEngine.LocationService` | 7 |
-| `<>c__DisplayClass3_0` | 7 |
-| `Unity.Collections.BurstCompatibleAttribute` | 7 |
+| `AsyncEventListener` | 953 |
+| `AIHelp.AIHelpDelegate` | 408 |
+| `<LerpHp>d__20` | 391 |
+| `AIHelp.PushPlatform` | 270 |
+| `AIHelp.ApiConfig` | 263 |
+| `PantheonGames.UIUVAnimation` | 165 |
+| `<Module>` | 133 |
+| `BoatRunner` | 115 |
+| `AIHelp.PublishCountryOrRegion` | 85 |
+| `<>f__AnonymousType0`3` | 34 |
+| `Newtonsoft.Json.JsonSerializationException` | 32 |
+| `xl.Art.ThunderPlayer` | 21 |
+| `AIHelp.ConversationMoment` | 19 |
+| `xl.Art.ThunderConfig` | 18 |
+| `PositionConstraintWeightController` | 8 |
 
 ## أسس اللعبة الأكثر توريثًا
 
 | الصف | أبناء |
 | --- | --- |
-| `Managed` | 100 |
-| `DrawBufferRange` | 51 |
-| `<Module>` | 36 |
-| `GlyphRenderMode` | 26 |
-| `FixedList512Bytes`1` | 9 |
-| `<>c__DisplayClass1_0` | 8 |
-| `BurstCompatibleAttribute` | 7 |
-| `VcamExtraState` | 6 |
-| `PropertyValueChangedHandler` | 6 |
-| `Row` | 6 |
-| `<>c__DisplayClass3_0` | 6 |
-| `CinemachineFollowZoom` | 6 |
+| `AIHelpDelegate` | 404 |
+| `PushPlatform` | 270 |
+| `AsyncEventListener` | 169 |
+| `UIUVAnimation` | 165 |
+| `<Module>` | 113 |
+| `<LerpHp>d__20` | 94 |
+| `PublishCountryOrRegion` | 85 |
+| `ConversationMoment` | 19 |
+| `<>f__AnonymousType0`3` | 18 |
+| `ApiConfig` | 12 |
+| `ThunderPlayer` | 9 |
+| `BoatRunner` | 8 |
 
 ## دوال شائعة الأسماء
 
