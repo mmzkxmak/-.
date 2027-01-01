@@ -285,9 +285,11 @@ def write_csv(path: str, header: list[str], rows) -> None:
 # --------------------------------------------------------------------------- #
 # Stages
 # --------------------------------------------------------------------------- #
-def write_lua_report(analysis_dir: str, catalog: list, failures: list, use_lua: bool) -> None:
+def write_lua_report(analysis_dir: str, catalog: list, failures: list, use_lua: bool, stats: dict | None = None) -> None:
     """Small committed report: how many tables came from Lua execution vs literal parsing."""
     by_method = collections.Counter(row[6] for row in catalog)
+    by_kind = collections.Counter(row[7] if len(row) > 7 else "config" for row in catalog)
+    stats = stats or {}
     rows_total = sum(row[2] for row in catalog)
     reasons = collections.Counter(row[1].split("|")[0].strip()[:60] for row in failures)
     lines = [
@@ -297,7 +299,11 @@ def write_lua_report(analysis_dir: str, catalog: list, failures: list, use_lua: 
         "",
         "| البند | العدد |",
         "| --- | --- |",
+        f"| ملفات نصية ممسوحة | {stats.get('scanned', 0):,} |",
+        f"| ملفات باسم configs | {stats.get('named', 0)} |",
         f"| جداول محوّلة | **{len(catalog)}** |",
+        f"| منها ملفات configs | {by_kind.get('config', 0)} |",
+        f"| منها ملفات بيانات أخرى | {by_kind.get('data', 0)} |",
         f"| منها بتنفيذ Lua | {by_method.get('lua', 0)} |",
         f"| منها بتحليل نصّي | {by_method.get('literal', 0)} |",
         f"| إجمالي الصفوف | {rows_total:,} |",
@@ -332,9 +338,16 @@ def convert_configs(export_dir: str, analysis_dir: str) -> dict:
     catalog = []
     failures = []
     diagnostics = []
+    scanned = 0
+    named = 0
+    DATA_HEAD = re.compile(rb"\A\s*(return\s*[\{\(]|return\s+[A-Za-z_]|\{|local\s+[A-Za-z_])")
     for bundle, asset, _path, payload in iter_text_assets(export_dir):
-        if "configs" not in asset.lower() and "configs" not in bundle.lower():
-            continue
+        scanned += 1
+        is_config_asset = "configs" in asset.lower() or "configs" in bundle.lower()
+        if is_config_asset:
+            named += 1
+        elif not DATA_HEAD.match(payload[:400]):
+            continue  # a Lua module or a plain text asset, not a data file
         head = payload.lstrip()[:400]
         if not (head.startswith(b"{") or head.startswith(b"return") or head.startswith(b"local")):
             continue
@@ -376,16 +389,20 @@ def convert_configs(export_dir: str, analysis_dir: str) -> dict:
             for value in data:
                 if isinstance(value, dict):
                     columns = max(columns, len(value))
-        catalog.append([asset, bundle, rows, columns, len(payload), os.path.basename(target), method])
+        kind = "config" if is_config_asset else "data"
+        if not is_config_asset and rows < 20:
+            os.remove(target)  # a code file that happened to return a small table
+            continue
+        catalog.append([asset, bundle, rows, columns, len(payload), os.path.basename(target), method, kind])
     catalog.sort(key=lambda row: -row[4])
     write_csv(
         os.path.join(analysis_dir, "configs_catalog.csv"),
-        ["asset", "bundle", "rows", "max_columns", "source_bytes", "json_file", "method"],
+        ["asset", "bundle", "rows", "max_columns", "source_bytes", "json_file", "method", "kind"],
         catalog,
     )
     if failures:
         write_csv(os.path.join(analysis_dir, "configs_failures.csv"), ["asset", "error", "kind"], failures)
-    write_lua_report(analysis_dir, catalog, failures, use_lua)
+    write_lua_report(analysis_dir, catalog, failures, use_lua, stats={"scanned": scanned, "named": named})
     with open(os.path.join(analysis_dir, "diagnostics.txt"), "w", encoding="utf-8") as fh:
         fh.write("\n\n".join(diagnostics) if diagnostics else "no parse failures")
     return {

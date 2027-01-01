@@ -89,8 +89,19 @@ def to_python(value, depth: int = 0):
     return None
 
 
-def run_config(text: str, budget: int = BUDGET_INSTRUCTIONS, seconds: float = BUDGET_SECONDS):
+def limits_for(text: str, budget: int | None = None, seconds: float | None = None) -> tuple[int, float]:
+    """Big tables need room: the budget grows with the source, but stays bounded."""
+    size = len(text)
+    if budget is None:
+        budget = min(20_000_000, max(BUDGET_INSTRUCTIONS, size * 8))
+    if seconds is None:
+        seconds = BUDGET_SECONDS + size / 400_000
+    return budget, min(seconds, 30.0)
+
+
+def run_config(text: str, budget: int | None = None, seconds: float | None = None):
     """Run one config file and return the table it produces."""
+    budget, seconds = limits_for(text, budget, seconds)
     if not available():
         raise LuaSandboxError("lupa is not installed")
     import lupa
