@@ -96,6 +96,8 @@ git fetch origin arena/c6ee5812-repo && git reset --hard FETCH_HEAD
 | 4 | تسلسل دورة حياة الشاشة (load → show → hide → close) | **تم** — `study/lifecycle.md` (34 ملف إطار) |
 | 5 | فك IL2CPP (`global-metadata.dat` + `libil2cpp.so`) | **تم** — 29 جدولًا · 14,096 نوعًا · 102,945 دالة · 58,797 حقلًا · `il2cpp/types.csv` |
 
+**شجرة الوراثة (محاولة موثّقة):** `parentIndex` فهرس في مصفوفة `Il2CppType` داخل `libil2cpp.so` (قيمه تصل 22,369 > 14,096). محاولة تحديد المصفوفة باختبار `klassIndex` فشلت لكل الأنماط (flat 16/24/32 · pointer 8) → لم يُنشر أي أب مزعوم. التفاصيل في `code-study.md §١١` وعمود الأعمدة في `il2cpp/rowdump.txt`. الخطوة التالية تحتاج فحص تغليف `libil2cpp.so` وتحديد بنية `Il2CppMetadataRegistration`.
+
 **تم أيضًا:** خريطة ERD في `docs/erd.md` + ربط Lua↔C# (`study/csharp_binding.csv`).
 **الخطوة التالية:** تصميم بديل المحرّك (`Module + MVC + Database + EventBus`) بناءً على ERD، مع إبقاء حدّ `LB.*` كواجهة ثابتة.
 
