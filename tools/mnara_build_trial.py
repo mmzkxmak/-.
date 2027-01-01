@@ -216,6 +216,41 @@ def main() -> int:
                     say(f"- وُقّع `{name}`")
             shutil.rmtree(os.path.dirname(ks_path), ignore_errors=True)
 
+    # ---- consistency: every bundle hash in the manifest must match its entry ----
+    say()
+    say("## فحص تطابق المانيفست مع كل الحزم")
+    with zipfile.ZipFile(os.path.join(args.out, NAMED_SPLIT)) as check:
+        manifest2 = check.read(manifest_name)
+        names = [i.filename for i in check.infolist()]
+        text = manifest2.decode("latin-1")
+        import re as _re
+
+        pairs = list(_re.finditer(r"([A-Za-z0-9_\-\./]+\.bundle)", text))
+        matched = mismatched = missing = 0
+        examples = []
+        for m in pairs:
+            bundle_name = m.group(1)
+            window = text[m.end() : m.end() + 120]
+            hit = _re.search(r"[0-9a-fA-F]{32}", window)
+            if not hit:
+                missing += 1
+                continue
+            want = hit.group(0).lower()
+            entry_path = next((n for n in names if os.path.basename(n) == os.path.basename(bundle_name)), None)
+            if entry_path is None:
+                missing += 1
+                continue
+            got = hashlib.md5(check.read(entry_path)).hexdigest()
+            if got == want:
+                matched += 1
+            else:
+                mismatched += 1
+                if len(examples) < 5:
+                    examples.append(f"{os.path.basename(bundle_name)}: مانيفست={want} فعلي={got}")
+        say(f"- حزم مفحوصة: {len(pairs):,} · مطابقة: **{matched:,}** · غير مطابقة: {mismatched} · بلا بصمة: {missing}")
+        for example in examples:
+            say(f"  - {example}")
+
     say()
     say("## ما الناقص للتثبيت")
     say("- التوقيع بمفتاحك (Secret أو جهازك) — كل الملفات الثلاثة بنفس المفتاح.")
