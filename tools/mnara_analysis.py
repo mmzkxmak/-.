@@ -307,7 +307,8 @@ def write_lua_report(analysis_dir: str, catalog: list, failures: list, use_lua: 
         f"| منها بتنفيذ Lua | {by_method.get('lua', 0)} |",
         f"| منها بتحليل نصّي | {by_method.get('literal', 0)} |",
         f"| إجمالي الصفوف | {rows_total:,} |",
-        f"| ملفات فشلت | {len(failures)} |",
+        f"| ملفات فشلت (configs) | {len(failures)} |",
+        f"| ملفات كود متجاهلة | {stats.get('skipped_modules', 0):,} |",
         "",
         "## أهم أسباب الفشل",
         "",
@@ -331,6 +332,30 @@ def write_lua_report(analysis_dir: str, catalog: list, failures: list, use_lua: 
         fh.write("\n".join(lines) + "\n")
 
 
+def looks_like_data(head: bytes) -> bool:
+    """True when the file body starts with data, ignoring BOM and leading comments."""
+    if head.startswith(b"\xef\xbb\xbf"):
+        head = head[3:]
+    text = head.decode("utf-8", "replace")
+    lines = []
+    for line in text.splitlines():
+        if line.lstrip().startswith("--"):
+            continue  # comment / annotation, not data
+        lines.append(line)
+    body = "\n".join(lines).lstrip()
+    return body.startswith(("{", "return", "local"))
+
+
+def decode_text(payload: bytes) -> tuple[str, str]:
+    """Config files are UTF-8, but a few big ones carry Chinese comments in GB18030."""
+    for encoding in ("utf-8-sig", "gb18030"):
+        try:
+            return payload.decode(encoding), encoding
+        except UnicodeDecodeError:
+            continue
+    raise UnicodeDecodeError("utf-8", payload, 0, 1, "neither utf-8 nor gb18030")
+
+
 def convert_configs(export_dir: str, analysis_dir: str) -> dict:
     configs_dir = os.path.join(analysis_dir, "configs")
     use_lua = mnara_lua_sandbox.available()
@@ -340,21 +365,21 @@ def convert_configs(export_dir: str, analysis_dir: str) -> dict:
     diagnostics = []
     scanned = 0
     named = 0
+    skipped_modules = 0
     DATA_HEAD = re.compile(rb"\A\s*(return\s*[\{\(]|return\s+[A-Za-z_]|\{|local\s+[A-Za-z_])")
     for bundle, asset, _path, payload in iter_text_assets(export_dir):
         scanned += 1
         is_config_asset = "configs" in asset.lower() or "configs" in bundle.lower()
         if is_config_asset:
             named += 1
-        elif not DATA_HEAD.match(payload[:400]):
+        elif not looks_like_data(payload[:600]):
             continue  # a Lua module or a plain text asset, not a data file
-        head = payload.lstrip()[:400]
-        if not (head.startswith(b"{") or head.startswith(b"return") or head.startswith(b"local")):
+        if not looks_like_data(payload[:600]):
             continue
         try:
-            text = payload.decode("utf-8")
+            text, encoding = decode_text(payload)
         except UnicodeDecodeError:
-            failures.append((asset, "not utf-8", ""))
+            failures.append((asset, "not utf-8 and not gb18030", "encoding"))
             continue
         data, method, errors = None, "", []
         if use_lua:
@@ -372,6 +397,9 @@ def convert_configs(export_dir: str, analysis_dir: str) -> dict:
             except Exception as exc:
                 errors.append(f"literal: {str(exc)[:60]}")
         if data is None:
+            if not is_config_asset:
+                skipped_modules += 1  # a Lua module, not a data file
+                continue
             failures.append((asset, " | ".join(errors)[:160], "no table"))
             if len(diagnostics) < 12:
                 diagnostics.append(f"{asset} :: {' | '.join(errors)} :: {text[:160]!r}")
@@ -402,7 +430,13 @@ def convert_configs(export_dir: str, analysis_dir: str) -> dict:
     )
     if failures:
         write_csv(os.path.join(analysis_dir, "configs_failures.csv"), ["asset", "error", "kind"], failures)
-    write_lua_report(analysis_dir, catalog, failures, use_lua, stats={"scanned": scanned, "named": named})
+    write_lua_report(
+        analysis_dir,
+        catalog,
+        failures,
+        use_lua,
+        stats={"scanned": scanned, "named": named, "skipped_modules": skipped_modules},
+    )
     with open(os.path.join(analysis_dir, "diagnostics.txt"), "w", encoding="utf-8") as fh:
         fh.write("\n\n".join(diagnostics) if diagnostics else "no parse failures")
     return {

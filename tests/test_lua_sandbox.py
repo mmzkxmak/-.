@@ -99,5 +99,32 @@ class ConversionTests(unittest.TestCase):
                 self.assertEqual(json.load(fh), [{"id": 1}])
 
 
+class DiscoveryTests(unittest.TestCase):
+    """Files that start with a BOM, comments or GB18030 must not be silently skipped."""
+
+    def test_bom_and_comments_are_data(self):
+        self.assertTrue(mnara_analysis.looks_like_data("\ufeff-- 注释\nlocal t = {}\nreturn t".encode("utf-8")))
+        self.assertTrue(mnara_analysis.looks_like_data(b"-- only a comment\nreturn { { id = 1 } }"))
+        self.assertFalse(mnara_analysis.looks_like_data(b"plain text without any table\n"))
+        # a module that starts with `local` passes the cheap filter and is skipped later
+        self.assertTrue(mnara_analysis.looks_like_data(b"local M = class('M')\nfunction M:a() end"))
+
+    def test_gb18030_is_decoded(self):
+        text, encoding = mnara_analysis.decode_text('return { { id = 1 } } -- 中文'.encode("gb18030"))
+        self.assertEqual(encoding, "gb18030")
+        self.assertIn("中文", text)
+
+    def test_code_modules_are_skipped_not_counted_as_failures(self):
+        with tempfile.TemporaryDirectory() as root:
+            bundle = os.path.join(root, "lua_scripts", "text")
+            os.makedirs(bundle)
+            with open(os.path.join(bundle, "SomeModule__a.txt"), "w", encoding="utf-8") as fh:
+                fh.write("local M = class('M')\nfunction M:onLoaded() end\nreturn M\n")
+            out = os.path.join(root, "out")
+            result = mnara_analysis.convert_configs(root, out)
+            self.assertEqual(result["tables"], 0)
+            self.assertEqual(result["failures"], 0)
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)
