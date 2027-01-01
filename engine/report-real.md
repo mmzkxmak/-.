@@ -29,7 +29,7 @@
 | 15 | hide after show is allowed, hide twice is not | ✅ | raised TransitionError |
 | 16 | close removes the panel listeners | ✅ | 'closed' |
 | 17 | widget cannot be shown before it is created | ✅ | raised TransitionError |
-| 18 | dispatch completed quickly (no blocking load) | ✅ | 0.02 ms |
+| 18 | dispatch completed quickly (no blocking load) | ✅ | 0.03 ms |
 
 ## أثر الأحداث
 
