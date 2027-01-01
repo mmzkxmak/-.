@@ -22,19 +22,25 @@
   - الموضوع: `C=HK,ST=Hong Kong,L=Kowloon,O=HONG KONG IMMERSIVE GAMES CO. LIMITED,OU=Marketing Department,CN=HONG KONG IMMERSIVE GAMES CO. LIMITED`
   - المُصدِر: `C=HK,ST=Hong Kong,L=Kowloon,O=HONG KONG IMMERSIVE GAMES CO. LIMITED,OU=Marketing Department,CN=HONG KONG IMMERSIVE GAMES CO. LIMITED`
   - ذاتي التوقيع: نعم
-  - تعذّرت قراءة الشهادة: AttributeError("'cryptography.hazmat.bindings._rust.x509.Certificate' object has no attribute 'not_valid_before_utc'")
+  - صلاحية: 2023-09-12 → 2073-08-30
+  - md5: `2a0dd71b081ace5042366cc82d2ddcd4`
+  - sha1: `98d76286de11076cfe63f1ff64175fcca871b18e`
   - هل بصمة الشهادة مكتوبة داخل الشيفرة؟ لا يوجد تطابق حرفي
 - `split_config.arm64_v8a.apk`:
   - الموضوع: `C=HK,ST=Hong Kong,L=Kowloon,O=HONG KONG IMMERSIVE GAMES CO. LIMITED,OU=Marketing Department,CN=HONG KONG IMMERSIVE GAMES CO. LIMITED`
   - المُصدِر: `C=HK,ST=Hong Kong,L=Kowloon,O=HONG KONG IMMERSIVE GAMES CO. LIMITED,OU=Marketing Department,CN=HONG KONG IMMERSIVE GAMES CO. LIMITED`
   - ذاتي التوقيع: نعم
-  - تعذّرت قراءة الشهادة: AttributeError("'cryptography.hazmat.bindings._rust.x509.Certificate' object has no attribute 'not_valid_before_utc'")
+  - صلاحية: 2023-09-12 → 2073-08-30
+  - md5: `2a0dd71b081ace5042366cc82d2ddcd4`
+  - sha1: `98d76286de11076cfe63f1ff64175fcca871b18e`
   - هل بصمة الشهادة مكتوبة داخل الشيفرة؟ لا يوجد تطابق حرفي
 - `split_pad_sy.apk`:
   - الموضوع: `C=HK,ST=Hong Kong,L=Kowloon,O=HONG KONG IMMERSIVE GAMES CO. LIMITED,OU=Marketing Department,CN=HONG KONG IMMERSIVE GAMES CO. LIMITED`
   - المُصدِر: `C=HK,ST=Hong Kong,L=Kowloon,O=HONG KONG IMMERSIVE GAMES CO. LIMITED,OU=Marketing Department,CN=HONG KONG IMMERSIVE GAMES CO. LIMITED`
   - ذاتي التوقيع: نعم
-  - تعذّرت قراءة الشهادة: AttributeError("'cryptography.hazmat.bindings._rust.x509.Certificate' object has no attribute 'not_valid_before_utc'")
+  - صلاحية: 2023-09-12 → 2073-08-30
+  - md5: `2a0dd71b081ace5042366cc82d2ddcd4`
+  - sha1: `98d76286de11076cfe63f1ff64175fcca871b18e`
   - هل بصمة الشهادة مكتوبة داخل الشيفرة؟ لا يوجد تطابق حرفي
 
 ## ٢) آثار التحديث عن بُعد (YooAsset)
@@ -126,4 +132,5 @@
   - `assets/yoo/DefaultPackage/firstpkg/ui/noviceguide/video/xinshou_balloon_720_34.mp4` (1,923,773 بايت)
   - `assets/yoo/DefaultPackage/firstpkg/ui/personalspace/video/yacht/entry.mp4` (1,452,423 بايت)
   - محتوى `DefaultPackage.version`: `26.12.23.3`
+  - محتوى `DefaultPackage_26.12.23.3.hash`: `b'd3829478'`
 - مرشّحات المانيفست: 3
