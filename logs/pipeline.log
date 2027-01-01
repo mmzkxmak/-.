@@ -31,3 +31,5 @@
 [stage] 14:57:21 graph done peak_rss=200MiB free_disk=83.0GiB
 [stage] 14:57:25 fts done peak_rss=200MiB free_disk=82.8GiB
 [stage] 14:57:41 archives done peak_rss=200MiB free_disk=82.0GiB
+[analysis] code study: classes / methods / configs / commands
+[stage] 14:59:15 study done peak_rss=355MiB free_disk=82.0GiB
