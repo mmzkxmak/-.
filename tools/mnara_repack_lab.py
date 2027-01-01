@@ -70,20 +70,29 @@ def _read_string(raw: bytes, off: int) -> tuple[str, int]:
 
 def parse_text_asset(raw: bytes) -> dict:
     name, off = _read_string(raw, 0)
+    script_len_off = off                      # where the script length field starts
     (script_size,) = struct.unpack_from("<I", raw, off)
     off += 4
     script = raw[off : off + script_size]
     off += script_size
-    return {"name": name, "name_end": off - script_size, "script": script, "script_size": script_size}
+    tail = raw[off:]
+    return {
+        "name": name,
+        "head_end": script_len_off,
+        "script": script,
+        "script_size": script_size,
+        "tail": tail,
+        "tail_empty": set(tail) <= {0},
+    }
 
 
 def build_text_asset(raw: bytes, info: dict, new_script: bytes) -> bytes:
-    head_end = info["name_end"]
-    head = raw[:head_end]
-    out = bytearray(head)
+    out = bytearray(raw[: info["head_end"]])   # name field + its length prefix, untouched
     out.extend(struct.pack("<I", len(new_script)))
     out.extend(new_script)
     out.extend(b"\x00" * ((-len(out)) % 4))
+    if not info["tail_empty"]:
+        out.extend(info["tail"])               # keep any trailing field verbatim
     return bytes(out)
 
 
