@@ -1,0 +1,76 @@
+# تقرير فحص الجدوى — MNARA (قراءة فقط)
+
+- الملف: `Mnara.apks` (459,739,793 بايت)
+- المفاتيح متاحة: نعم
+- استخراج `base.apk` (28,602,429 بايت) …
+- استخراج `split_config.arm64_v8a.apk` (128,752,096 بايت) …
+- استخراج `split_pad_sy.apk` (441,186,542 بايت) …
+
+## ١) التوقيع
+
+- `base.apk`: مخططات v2/v3 = v2, v3, source-stamp · ملفات v1 = لا يوجد
+  - شهادة sha256: `0374e9f9a8bfb91fda7a9832a9506321c2ce555ec6a0eef333e272081d1bb169`
+- `split_config.arm64_v8a.apk`: مخططات v2/v3 = v2, v3, source-stamp · ملفات v1 = META-INF/BNDLTOOL.RSA
+  - شهادة sha256: `0374e9f9a8bfb91fda7a9832a9506321c2ce555ec6a0eef333e272081d1bb169`
+- `split_pad_sy.apk`: مخططات v2/v3 = v2, v3, source-stamp · ملفات v1 = META-INF/BNDLTOOL.RSA
+  - شهادة sha256: `0374e9f9a8bfb91fda7a9832a9506321c2ce555ec6a0eef333e272081d1bb169`
+
+- عدد الشهادات المختلفة بين الملفات: **1** (أي أن الملفات موقّعة بنفس المفتاح)
+
+## ٢) آثار التحديث عن بُعد (YooAsset)
+
+- `base.apk`: 1,261 مُدخلًا · مؤشرات تحديث: 0
+- `split_config.arm64_v8a.apk`: 33 مُدخلًا · مؤشرات تحديث: 0
+- `split_pad_sy.apk`: 2,053 مُدخلًا · مؤشرات تحديث: 2048
+  - `assets/yoo/DefaultPackage/3rd_textmesh_pro_fonts_alibaba_puhuiti_2_0-bold.bundle`
+  - `assets/yoo/DefaultPackage/3rd_textmesh_pro_fonts_alibaba_puhuiti_2_0-normal-cj.bundle`
+  - `assets/yoo/DefaultPackage/3rd_textmesh_pro_fonts_alibaba_puhuiti_2_0-normal.bundle`
+  - `assets/yoo/DefaultPackage/3rd_textmesh_pro_fonts_alibabapuhuiti-3-95-extrabold-cj.bundle`
+  - `assets/yoo/DefaultPackage/3rd_textmesh_pro_fonts_korean-bold.bundle`
+  - `assets/yoo/DefaultPackage/3rd_textmesh_pro_resources_moved.bundle`
+  - `assets/yoo/DefaultPackage/3rd_textmesh_pro_resources_moved_sprite_assets.bundle`
+  - `assets/yoo/DefaultPackage/DefaultPackage.version`
+
+## ٣) وضع التشغيل ومستوى التحقق (من نصوص Lua المشحونة)
+
+- حزم Lua المفحوصة: 3
+  - لم يُعثر على استدعاء وضع تشغيل YooAsset في نصوص Lua (قد يكون في C#).
+- لا ذكر لـ`SignatureVerifier` في نصوص Lua → الفحص (إن وُجد) في طبقة C#.
+
+## ٤) تخزين حزمة GM
+
+- الحزمة: `firstpkg_lua_scripts_features_gm.bundle` · 61,535 بايت بعد فك ACTR
+- إصدار UnityFS: 8 · Unity: 5.x.x
+- نوع الضغط على مستوى الملف: **LZ4HC** (flags=0x243)
+- بلوكات المعلومات: مضغوطة 80 / أصلية 111 · بداية البيانات: 50
+- نصوص داخل الحزمة: 31
+- هل توجد وحدة `GMController`؟ نعم: features.gm.controllers.moduleControllers.GMController
+- حجم نص `GMController`: 6,236 بايت
+- بحث البايتات الخام داخل الحزمة: العثور عند الإزاحة -1 (غير موجود خامًا ⇒ مضغوط أو مُعاد ترميزه)
+
+## ٥) آثار التحقق من التوقيع داخل الشيفرة (C#/il2cpp)
+
+- عدد السلاسل في global-metadata: 118,076
+- `InitOfflinePlayMode`: 2 إشارة · أمثلة: `InitOfflinePlayMode` · `<InitOfflinePlayMode>d__25`
+- `InitEditorSimulateMode`: 2 إشارة · أمثلة: `InitEditorSimulateMode` · `<InitEditorSimulateMode>d__24`
+- `VerifyLevel`: 7 إشارة · أمثلة: `set_FileVerifyLevel` · `get_FileVerifyLevel` · `<FileVerifyLevel>k__BackingField` · `FileVerifyLevel`
+- `EFileVerifyLevel`: 1 إشارة · أمثلة: `EFileVerifyLevel`
+- `PackageManifest`: 50 إشارة · أمثلة: `: DisConnectDisableDisableAccessPointsDisableAllSpritesDisableCSharpExceptionDisableCoppaC` · `InstancingLineManagerInstancingLineManager InitInstancingLinePool is nullInstantiateInstan` · `{6}[PATCH] [PatchDownloader] Existing temp file found when down {0}. Resuming from {1} byt` · `<updatePackageManifestOperation>5__3`
+- `packageVersion`: 42 إشارة · أمثلة: ` ( ()  (0x (<b>{0}</b>) (Generic= (Instance) (Override) (RTL DualLayer 3D) (RTL DualLayer)` · `Not found package bundle, importer file path : Not found sub asset object : Not same devic` · `PackageVersion : Packages/com.unity.render-pipelines.universal/Editor/Gizmos/Camera_Base.p` · `*********RequestRequest Entity Too LargeRequest Error: Request Header Fields Too LargeRequ`
+- `SignatureVerifier`: 2 إشارة · أمثلة: `: [Signature Algorithm][SignatureVerifier] actual sha256: [SignatureVerifier] expected sha` · `SignatureVerifier`
+- `AntiFraud`: 5 إشارة · أمثلة: `InstancingLineManagerInstancingLineManager InitInstancingLinePool is nullInstantiateInstan` · `] and Style [] because its AtlasPopulationMode is set to Static.] because the provided Uni` · `LBAntiFraudSmSdkLuaBridgeWrap` · `LB.AntiFraud`
+- `isDebug`: 11 إشارة · أمثلة: `invalid datainvalid encryptionAlgorithminvalid hash lengthinvalid iterationCountinvalid lu` · `_g_get_isDebug` · `_s_set_isDebug` · `isDebug`
+- `signature`: 136 إشارة · أمثلة: ` Not Prepared!! OnLogInSuccess json: PUBLIC  PUBLIC " PackageHash :  Resources.UnloadUnuse` · `$-#$1 $Domain$Domain=$HOME/$HttpOnly$Path$Path=$Port$Version$Version=$arg$args$id$ref$site` · `, Height=, IosBundleId: , IosTeamId: , MODE: , Message:, MfaSerial=, Path: , PublicKeyToke` · `:\s*(\d{3})\s:line :{:{0:00}:{0}:{1};; ; charset=; filename="; logger=; name="; q=;/?:@&=+`
+- `getPackageVersion`: 2 إشارة · أمثلة: `GetPackageVersion` · `GetPackageVersionFileName`
+- بصمات sha256 ثابتة داخل الشيفرة: 296
+  - `001D686DB504E20C792EAA07FE09224A45FF328E24A80072D04D16ABC5C2B5D2`
+  - `00C700F38385659BA060672F86D4A9A5376EADF9ED1CABB1C63290A0FDEFE36A`
+  - `021022D5891F99B3B525763EB77BAEC69B107268F560721F5060FCDBD4D5AAE8`
+  - `0270BFF41CB170C33C20788C368CB1B5A66B0FD0B98D638A827B783537583821`
+  - `042957A0DB5FF2D38A343AC5AE5F8635B88F10C32EB87A238B1DFB4756468476`
+  - `04D9D643E5A26924DC98C9906714082D395DCB17CEE9674D5EBFEC15D098C2B5`
+
+## ٦) الخلاصة
+
+- هذا الفحص لم يعدّل أي ملف من اللعبة، ولم يفكّ تغليفًا، ولم يوقّع شيئًا.
+- النتائج أعلاه هي الحدّ الأقصى لما يمكن قوله من الملفات نفسها.
