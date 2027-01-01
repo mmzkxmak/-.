@@ -2,8 +2,8 @@
 
 > يعمل محليًا فقط: لا يلمس اللعبة ولا حزمها ولا خوادمها.
 
-- الفحوص: **13/13** ناجحة
-- الأحداث: 4 بثًّا · 1 اشتراكًا · 0 فشل تسليم
+- الفحوص: **18/18** ناجحة
+- الأحداث: 6 بثًّا · 1 اشتراكًا · 0 فشل تسليم
 - الرسائل: 1 معالجًا · 2 تبادلًا
 - الموارد: 3 أصلًا في 3 إطارًا (الميزانية 2، الذروة 2)
 
@@ -23,7 +23,12 @@
 | 10 | resource loads stay inside the frame budget | ✅ | 3 assets in 3 ticks, peak 2 |
 | 11 | all queued assets completed | ✅ | 0 |
 | 12 | lifecycle order is register → init → enter | ✅ | ['register', 'register', 'init', 'init', 'enter', 'enter'] |
-| 13 | dispatch completed quickly (no blocking load) | ✅ | 0.04 ms |
+| 13 | panel opened through WindowCenter | ✅ | state=shown |
+| 14 | lifecycle order matches onLoaded → onShow | ✅ | ['ctor', 'initEventHandle', 'onLoad', 'onLoaded', 'onShow'] |
+| 15 | hide after show is allowed, hide twice is not | ✅ | raised TransitionError |
+| 16 | close removes the panel listeners | ✅ | 'closed' |
+| 17 | widget cannot be shown before it is created | ✅ | raised TransitionError |
+| 18 | dispatch completed quickly (no blocking load) | ✅ | 0.05 ms |
 
 ## أثر الأحداث
 
@@ -33,6 +38,8 @@
 | `MODULE.ENTERED` | `{"module": "building_view"}` | 0 |
 | `BUILDING.REFRESH_UI` | `{"buildingId": 1001, "model": "building_1001"}` | 0 |
 | `BUILDING.UPGRADED` | `{"buildingId": 1001, "before": 1, "after": 2, "model": "building_1001"}` | 1 |
+| `PANEL.OPENED` | `{"panel": "BuildingPanel"}` | 0 |
+| `PANEL.CLOSE_SUCCESS` | `{"panel": "BuildingPanel", "backParam": {}, "removed": 0}` | 0 |
 
 ## سجل الرسائل
 

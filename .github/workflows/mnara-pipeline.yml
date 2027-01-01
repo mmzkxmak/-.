@@ -100,6 +100,18 @@ jobs:
           du -sh mnara_extraction/dist/*.zip 2>/dev/null | sort -h || true
           du -sh mnara_extraction/analysis 2>/dev/null || true
 
+      - name: Run the engine on the real converted tables
+        if: always()
+        run: |
+          set -o pipefail
+          if [ -d mnara_extraction/analysis/configs ]; then
+            python3 -m engine.harness --configs mnara_extraction/analysis/configs \
+              --report engine/report-real.md 2>&1 | tail -20
+          else
+            echo "::warning::analysis/configs is missing - the engine ran on fixtures only"
+          fi
+        continue-on-error: true
+
       - name: Upload download archives
         if: always()
         uses: actions/upload-artifact@v4
@@ -148,6 +160,7 @@ jobs:
                   mnara_extraction/il2cpp/diagnostics.txt \
                   mnara_extraction/il2cpp/rowdump.txt \
                   mnara_extraction/il2cpp/binary.txt \
+                  engine/report-real.md \
                   mnara_extraction/il2cpp/images.csv \
                   mnara_extraction/il2cpp/game_types.csv \
                   mnara_extraction/il2cpp/types.csv \

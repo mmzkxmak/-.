@@ -20,12 +20,14 @@ import argparse
 import json
 import operator
 import os
+import sys
 import time
 
 from .config import ConfigManager, ConfigStore, TableNotOwned
 from .database import Database, UnknownMessage
 from .events import EventBus, UnknownEvent
 from .module import Module, ModuleCenter
+from .mvc import PanelController, TransitionError, WidgetController, WindowCenter
 from .resources import FrameBudget
 
 EVENTS = (
@@ -33,6 +35,8 @@ EVENTS = (
     "MODULE.LEFT",
     "BUILDING.UPGRADED",
     "BUILDING.REFRESH_UI",
+    "PANEL.OPENED",
+    "PANEL.CLOSE_SUCCESS",
 )
 
 BUILDING_CONFIG = {
@@ -125,11 +129,15 @@ class Check:
 
 
 def build(configs_dir: str | None = None) -> dict:
+    """Assemble every layer; `configs_dir` points at the real converted tables."""
     bus = EventBus(names=EVENTS)
     database = Database(bus=bus)
     store = ConfigStore()
+    config_errors: list = []
     if configs_dir:
-        store.load_directory(configs_dir)
+        store.load_directory(configs_dir, errors=config_errors)
+    if config_errors:
+        print(f"configs: skipped {len(config_errors)} unreadable file(s)", file=sys.stderr)
     if "BuildingConfig" not in store.names():
         store.register("BuildingConfig", BUILDING_CONFIG)
     manager = ConfigManager(name="BuildingConfigManager", store=store, owned=("BuildingConfig",))
@@ -145,6 +153,8 @@ def build(configs_dir: str | None = None) -> dict:
         "bus": bus,
         "database": database,
         "store": store,
+        "config_dir": configs_dir,
+        "config_errors": config_errors,
         "manager": manager,
         "center": center,
         "budget": budget,
@@ -233,6 +243,31 @@ def verify(env: dict) -> Check:
             ["register", "register", "init", "init", "enter", "enter"],
         ),
     )
+    # ---- MVC: the measured panel lifecycle on the same bus -----------------
+    windows = WindowCenter(bus=bus)
+    panel = PanelController(name="BuildingPanel", bus=bus)
+
+    def mvc_checks():
+        windows.open(panel, data={"id": 1001}, game_object="go_building")
+        return f"state={panel.state}"
+
+    check.run("panel opened through WindowCenter", mvc_checks)
+    check.run(
+        "lifecycle order matches onLoaded → onShow",
+        lambda: _expect_equal(panel.lifecycle(), ["ctor", "initEventHandle", "onLoad", "onLoaded", "onShow"]),
+    )
+    check.run(
+        "hide after show is allowed, hide twice is not",
+        lambda: panel.hide() and _expect_raises(TransitionError, panel.hide),
+    )
+    check.run(
+        "close removes the panel listeners",
+        lambda: windows.close("BuildingPanel") and _expect_equal(panel.state, "closed"),
+    )
+    check.run(
+        "widget cannot be shown before it is created",
+        lambda: _expect_raises(TransitionError, WidgetController(name="w").show),
+    )
     check.run(
         "dispatch completed quickly (no blocking load)",
         lambda: f"{elapsed:.2f} ms" if elapsed < 50 else _fail(f"{elapsed:.1f} ms"),
@@ -278,6 +313,9 @@ def report(check: Check, env: dict, out_path: str | None) -> str:
         f" {stats['database']['exchanges']} تبادلًا",
         f"- الموارد: {stats['resources']['completed']} أصلًا في {stats['resources']['ticks']} إطارًا"
         f" (الميزانية {stats['resources']['budget']}، الذروة {stats['resources']['peak_cost']})",
+        f"- الإعدادات: **{len(env['store'])}** جدولًا ·"
+        f" {env['store'].row_count():,} صفًا ·"
+        f" المصدر: {'جداول اللعبة المحوّلة' if env['config_dir'] else 'بيانات اختبار مدمجة'}",
         "",
         "## الفحوص",
         "",

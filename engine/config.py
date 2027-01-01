@@ -74,14 +74,19 @@ class ConfigStore:
         if root:
             self.load_directory(root)
 
-    def load_directory(self, root: str) -> "ConfigStore":
+    def load_directory(self, root: str, errors: list | None = None) -> "ConfigStore":
+        """Load converted tables; one bad file must never kill the run."""
         for filename in sorted(os.listdir(root)):
             if not filename.endswith(".json"):
                 continue
             path = os.path.join(root, filename)
-            with open(path, "r", encoding="utf-8") as fh:
-                payload = json.load(fh)
-            self.register(os.path.splitext(filename)[0], payload)
+            try:
+                with open(path, "r", encoding="utf-8") as fh:
+                    payload = json.load(fh)
+                self.register(os.path.splitext(filename)[0], payload)
+            except (OSError, ValueError, TypeError) as exc:  # corrupt/partial table
+                if errors is not None:
+                    errors.append(f"{filename}: {exc}")
         return self
 
     def register(self, name: str, payload) -> Table:
@@ -104,6 +109,12 @@ class ConfigStore:
         if name not in self._tables:
             raise UnknownTable(f"config table {name!r} is not registered")
         return self._tables[name]
+
+    def __len__(self) -> int:
+        return len(self._tables)
+
+    def row_count(self) -> int:
+        return sum(len(table) for table in self._tables.values())
 
     def names(self) -> tuple:
         return tuple(sorted(self._tables))
