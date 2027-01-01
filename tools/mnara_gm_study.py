@@ -90,6 +90,7 @@ def scan(export_dir: str) -> dict:
     refs = []
     gate_hits = []
     context = []
+    last_high: dict[str, int] = {}
     scanned = 0
     for bundle, asset, path in iter_text_assets(export_dir):
         scanned += 1
@@ -126,12 +127,11 @@ def scan(export_dir: str) -> dict:
         if gm_self or CLASS_RE.search(payload) or KEY_RE.search(payload):
             text = payload.decode("utf-8", "replace")
             source_lines = text.splitlines()
-            last_key_line = {}
             for line_no, line in enumerate(source_lines, start=1):
-                if KEY_RE.search(line) and len(context) < 400 and line_no > last_key_line.get(asset, 0) + 8:
+                if KEY_RE.search(line) and len(context) < 400 and line_no > last_high.get(asset, 0):
                     low = max(0, line_no - 4)
                     high = min(len(source_lines), line_no + 4)
-                    last_key_line[asset] = high
+                    last_high[asset] = high
                     context.append(
                         {
                             "asset": asset,
