@@ -162,7 +162,33 @@
   - هل يظهر crc32 المفكوك في المانيفست؟ لا
   - نافذة حول اسم الحزمة داخل المانيفست: `b'A1-Digest: kjNCrzuDMqxliL7crI1Jn135CoQ=\r\n\r\nName: assets/yoo/DefaultPackage/firstpkg_lua_scripts_features_gm.bundl\r\n e\r\nSHA1-Digest: KsDX6uXDiq516yXwW7K9E5rgSQ8=\r\n\r\nName: assets/yoo/DefaultPackage/firstpkg_lua_scripts_fea'`
 
-## ٧) الخلاصة
+## ٧) من أين يأتي التوقيع المتوقَّع؟ وهل يُفرَض فحص الحزمة؟
+
+- ملفات تحتوي بصمة الشهادة (بحث في كل الملفات الصغيرة غير الحزم): لا شيء
+- سلاسل مطوّلة تخصّ التوقيع: 32
+  - ` Not Prepared!! OnLogInSuccess json: PUBLIC  PUBLIC " PackageHash :  Resources.UnloadUnusedAssets  Response Body:  SYSTEM  SYSTEM " Type '{0}' does not implement IComparable interface. Comparison cannot be done. TypeEqual  YooAsset package= [ [0x{0:x5}] [Non-matching signature algorithms in CRL] [Timeline] ] ]:[  adjust_eventCode: after unpacking:  already download finished. already existed ! alre`
+  - `$-#$1 $Domain$Domain=$HOME/$HttpOnly$Path$Path=$Port$Version$Version=$arg$args$id$ref$site$type$value$values%% #% #-% (% -#% from %#%#-%-#%20%23%25%2B%2C%2F%3D%3F%=%a%backspace%c%down%left%right%up%v%x&&#x&#x{0:X};&&&&=&;=?"'%+_&=&Signature=&amp;&apos;&app_ver=&backspace&channel=&delete&device=&down&eeaRequest=&gt;&h&left&lt;&pkg=&platform=&puid=&quot;&res_ver=&right&timestamp=&up&{0}={1}'' ' (isR`
+  - `, Height=, IosBundleId: , IosTeamId: , MODE: , Message:, MfaSerial=, Path: , PublicKeyToken=, PublicKeyToken=null, R=, ReasonPhrase: ', RequestUri: ', ResVersion: , Retargetable=Yes, RoleArn=, RoleSessionName=, SERVERURL: , SecretKey=XXXXX, SourceProfile=, Services=, Signature=, SignedHeaders=, SsoAccountId=, SsoRegion=, SsoRegistrationScopes=, SsoRoleName=, SsoSession=, SsoStartUrl=, Token:, Toke`
+  - `:\s*(\d{3})\s:line :{:{0:00}:{0}:{1};; ; charset=; filename="; logger=; name="; q=;/?:@&=+$,;chunk-signature=<< 0< 0 || > 65536<!--<!DOCTYPE <![CDATA[<%(?<code>[^=]((?!<%|%>).)*)%><%=(?<eval>((?!<%|%>).)*)%><'width'><--<---<.*?(>)</</D></DP></DQ></DSAKeyValue></Exponent></G></InverseQ></J></Modulus></P></PgenCounter></Q></RSAKeyValue></STYLE></Seed></X></Y></b></b> is missing for camera <b></b>, f`
+  - `AWS AWS GovCloud (US-East)AWS GovCloud (US-West)AWS KMS managed keys require AWS Signature Version 4AWS credential process terminated with {0}AWS secret key found using legacy and non-standard environment variable '{0}', consider updating to the cross-SDK standard variable '{1}'.AWS4AWS4-ECDSA-P256-SHA256AWS4-HMAC-SHA256AWS4-HMAC-SHA256`
+  - `An error occured in the FMOD system. Use the logging version of FMOD for more information.An error occurred trying to initialize the recording device.An error occurred when adding a cookie to the container.An error occurred when parsing the Cookie header for Uri '{0}'.An error occurred while deserializing the object.  The serialized data is corrupt.An error occurred while parsing EntityName.An err`
+- `PackageHash`: 32 سلسلة
+  - ` Not Prepared!! OnLogInSuccess json: PUBLIC  PUBLIC " PackageHash :  Resources.UnloadUnusedAssets  Response Body:  SYSTEM  SYSTEM " Type '{0}' does not implement IComparable interface. Comparison cannot be done. TypeEqual  YooAsset package= [ [0x{0:x5}] [Non-matching signature algorithms in CRL] [Ti`
+  - `: DisConnectDisableDisableAccessPointsDisableAllSpritesDisableCSharpExceptionDisableCoppaComplianceInDelayDisableHeroHighlightDisableInputDetectionDisableKeywordDisableLODDisableMultiRegionAccessPointsDisableMultiRegionAccessPoints parameter must be set for endpoint resolutionDisablePlayStoreKidsCom`
+  - `RequestIDRequestInTheFutureRequestLatestVersionRequestLimitExceededRequestPackageVersionImplOperation ESteps.FailedRequestProcessPssSampleRequestRemotePackageVersionOperationRequestThrottledRequestThrottledExceptionRequestTimeRequestTimeTooSkewedRequestTimeoutRequestTimeoutExceptionRequestUrlCountRe`
+  - `VersionPackageHashCalculator`
+  - `GetBuildinPackageHashFilePath`
+- `EVerifyResult`: 1 سلسلة
+  - `EVerifyResult`
+- `GetBuildinPackageHashFilePath`: 1 سلسلة
+  - `GetBuildinPackageHashFilePath`
+- `debuggable`: 0 سلسلة
+
+## ٨) هل ملف `.hash` قابل لإعادة الحساب؟
+
+- `DefaultPackage_26.12.23.3.hash` = `d3829478` · crc32 للمانيفست = `789482d3` · متطابق: لا
+
+## ٩) الخلاصة
 
 - هذا الفحص لم يعدّل أي ملف من اللعبة، ولم يفكّ تغليفًا، ولم يوقّع شيئًا.
 - النتائج أعلاه هي الحدّ الأقصى لما يمكن قوله من الملفات نفسها.
