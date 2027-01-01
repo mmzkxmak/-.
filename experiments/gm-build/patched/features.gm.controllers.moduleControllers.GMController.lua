@@ -190,11 +190,11 @@ function GMController:GetPreLogStrTable()
     return self.preLogStrTable
 end
 -- [gm-toggle] appended by tools/gm_patch.py — additive only, nothing removed
-local __gm_cfg_module = GMConfig
-if __gm_cfg_module == nil and require ~= nil then
-    local ok, module = pcall(require, "features.gm.configs.GMConfig")
-    if ok then __gm_cfg_module = module end
-end
+-- [gm-toggle] edit these two lines only:
+--   forceEntrance  : "off" | "dev" | "always"
+--   enableCommands : false keeps the panel read-only (nothing is sent)
+GMController.__gmToggle = GMController.__gmToggle or { forceEntrance = "off", enableCommands = false }
+local __gm_cfg_module = GMController.__gmToggle
 
 local __gm_original_showEntrance = GMController.showGmEntrance
 local function __gm_isDebugBuild()
@@ -208,7 +208,7 @@ function GMController:showGmEntrance(...)
     local force = (__gm_cfg_module and __gm_cfg_module.forceEntrance) or "off"
     local forced = (force == "always") or (force == "dev" and __gm_isDebugBuild())
     if forced then
-        logInfo("[GM] entrance forced by GMConfig.forceEntrance=" .. tostring(force))
+        logInfo("[GM] entrance forced by GMController.__gmToggle.forceEntrance=" .. tostring(force))
         -- the original gate reads this global; set it for this call only
         local previousOpen = GM_OPEN
         GM_OPEN = true
