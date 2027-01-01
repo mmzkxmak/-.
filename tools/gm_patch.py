@@ -31,19 +31,29 @@ CONFIG_ADDITION = """
 -- "off"    : original behaviour, nothing changes
 -- "dev"    : only when the build/server already allows debug
 -- "always" : show in any build (use it in a local test build only)
-if GMConfig.forceEntrance == nil then
-    GMConfig.forceEntrance = "off"
+do
+    local __t = {target}
+    if __t ~= nil then
+        if __t.forceEntrance == nil then __t.forceEntrance = "off" end
+        if __t.enableCommands == nil then __t.enableCommands = false end
+    end
 end
-if GMConfig.enableCommands == nil then
-    GMConfig.enableCommands = false
-end
+"""
+
+CONFIG_ADDITION_GLOBAL = """
+-- [gm-toggle] independent switch, added by tools/gm_patch.py
+-- "off" | "dev" | "always"; enableCommands=false keeps the panel read-only
+GMConfig = GMConfig or {{}}
+if GMConfig.forceEntrance == nil then GMConfig.forceEntrance = "off" end
+if GMConfig.enableCommands == nil then GMConfig.enableCommands = false end
 """
 
 CONTROLLER_ADDITION = """
 -- [gm-toggle] appended by tools/gm_patch.py — additive only, nothing removed
 local __gm_cfg_module = GMConfig
-if __gm_cfg_module == nil then
-    __gm_cfg_module = require("features.gm.configs.GMConfig")
+if __gm_cfg_module == nil and require ~= nil then
+    local ok, module = pcall(require, "features.gm.configs.GMConfig")
+    if ok then __gm_cfg_module = module end
 end
 
 local __gm_original_showEntrance = GMController.showGmEntrance
@@ -98,9 +108,38 @@ function GMController:sendGMCommand(commandStr, ...)
 end
 """
 
+CONTROLLER_ENTRANCE_ONLY = """
+-- [gm-toggle] appended by tools/gm_patch.py (no sendGMCommand anchor in this module)
+local function __gm_isDebugBuild()
+    if GameMgr and GameMgr.debug == true then return true end
+    if GM_OPEN == true then return true end
+    local server = CS and CS.LB and CS.LB.VersionProcedure and CS.LB.VersionProcedure.Server
+    return server ~= nil and server.isDebug == true
+end
+local __gm_cfg_module = GMConfig
+if __gm_cfg_module == nil then
+    local ok, module = pcall(require, "features.gm.configs.GMConfig")
+    if ok then __gm_cfg_module = module end
+end
+
+local __gm_original_showEntrance = GMController.showGmEntrance
+function GMController:showGmEntrance(...)
+    local force = (__gm_cfg_module and __gm_cfg_module.forceEntrance) or "off"
+    local forced = (force == "always") or (force == "dev" and __gm_isDebugBuild())
+    if forced then
+        logInfo("[GM] entrance forced by GMConfig.forceEntrance=" .. tostring(force))
+        return __gm_original_showEntrance(self, ...)
+    end
+    return __gm_original_showEntrance(self, ...)
+end
+"""
+
 MARKER = "[gm-toggle]"
 RETURN_RE = re.compile(r"^\s*return\s+([A-Za-z_][A-Za-z0-9_.]*)\s*;?\s*$", re.M)
-ANCHOR_CONTROLLER = re.compile(r"^\s*function\s+GMController:showGmEntrance\s*\(", re.M)
+ANCHOR_CONTROLLER = re.compile(
+    r"^\s*function\s+GMController\s*[:.]\s*showGmEntrance\s*\(", re.M
+)
+ANCHOR_SEND = re.compile(r"^\s*function\s+GMController\s*[:.]\s*sendGMCommand\s*\(", re.M)
 
 
 class PatchError(RuntimeError):
@@ -118,19 +157,26 @@ def write_module(path: str, text: str) -> None:
         fh.write(text)
 
 
+GLOBAL_ASSIGN_RE = re.compile(r"^\s*GMConfig\s*=\s*", re.M)
+
+
 def patch_config(text: str, module_name: str) -> tuple[str, bool]:
+    """Add the two switches to whatever table this module actually exposes."""
     if MARKER in text:
         return text, False
     matches = list(RETURN_RE.finditer(text))
-    if not matches:
-        raise PatchError(f"{module_name}: no `return <table>` line found")
-    last = matches[-1]
-    target = last.group(1).split(".")[0]
-    if target != "GMConfig":
-        raise PatchError(f"{module_name}: returns `{last.group(1)}`, expected GMConfig")
-    block = CONFIG_ADDITION.replace("GMConfig", target)
-    patched = text[: last.start()] + block.lstrip("\n") + "\n" + text[last.start():]
-    return patched, True
+    if matches:
+        last = matches[-1]
+        target = last.group(1).split(".")[0]
+        if target == "_G":
+            raise PatchError(f"{module_name}: returns _G — refusing to patch a shared table")
+        block = CONFIG_ADDITION.replace("{target}", target)
+        return text[: last.start()] + block.lstrip("\n") + "\n" + text[last.start():], True
+    if GLOBAL_ASSIGN_RE.search(text):
+        return text.rstrip("\n") + "\n" + CONFIG_ADDITION_GLOBAL, True
+    raise PatchError(
+        f"{module_name}: neither `return <table>` nor a top-level `GMConfig =` found"
+    )
 
 
 def patch_controller(text: str, module_name: str) -> tuple[str, bool]:
@@ -138,16 +184,16 @@ def patch_controller(text: str, module_name: str) -> tuple[str, bool]:
         return text, False
     if not ANCHOR_CONTROLLER.search(text):
         raise PatchError(f"{module_name}: anchor `function GMController:showGmEntrance(` not found")
-    if "function GMController:sendGMCommand" not in text:
-        raise PatchError(f"{module_name}: anchor `function GMController:sendGMCommand` not found")
+    has_send = bool(ANCHOR_SEND.search(text))
+    addition = CONTROLLER_ADDITION if has_send else CONTROLLER_ENTRANCE_ONLY
     matches = list(RETURN_RE.finditer(text))
-    if not matches:
-        raise PatchError(f"{module_name}: no `return <module>` line found")
-    last = matches[-1]
-    if last.group(1).split(".")[0] != "GMController":
-        raise PatchError(f"{module_name}: returns `{last.group(1)}`, expected GMController")
-    # the addition must land *before* the final return, or the chunk will not compile
-    return text[: last.start()] + CONTROLLER_ADDITION.lstrip("\n") + "\n" + text[last.start():], True
+    if matches:
+        last = matches[-1]
+        if last.group(1).split(".")[0] != "GMController":
+            raise PatchError(f"{module_name}: returns `{last.group(1)}`, expected GMController")
+        # the addition must land *before* the final return, or the chunk will not compile
+        return text[: last.start()] + addition.lstrip("\n") + "\n" + text[last.start():], True
+    return text.rstrip("\n") + "\n" + addition, True
 
 
 def find_module(export_dir: str, module: str) -> str:
