@@ -195,3 +195,4 @@
 13:20:59 configs done peak_rss=200MiB free_disk=83.0GiB
 13:21:04 l10n done peak_rss=200MiB free_disk=83.0GiB
 13:21:06 graph done peak_rss=200MiB free_disk=83.0GiB
+13:21:12 fts done peak_rss=200MiB free_disk=82.8GiB
