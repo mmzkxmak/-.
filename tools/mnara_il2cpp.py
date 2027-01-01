@@ -26,6 +26,7 @@ import os
 import re
 import struct
 
+import mnara_il2cpp_binary as binary_forensics
 import mnara_il2cpp_types as runtime_types
 
 METADATA_MAGIC = 0xFAB11BAF
@@ -541,6 +542,22 @@ def analyse(export_dir: str, outdir: str, sample: int = 3000) -> dict:
             f"libil2cpp.so: {len(binary):,} bytes, {elf_note}"
         )
         notes: list[str] = []
+        binary_info = binary_forensics.analyse_binary(binary, segments, len(types))
+        with open(os.path.join(il2cpp_dir, "binary.txt"), "w", encoding="utf-8") as fh:
+            fh.write("\n".join(binary_forensics.report_lines(binary_info)) + "\n")
+        notes.append(
+            "binary: sections="
+            + ", ".join(
+                f"{item['name']}:{item['entropy']}"
+                for item in sorted(binary_info["sections"], key=lambda row: -row["size"])[:5]
+            )
+        )
+        notes.append("binary: strings " + " ".join(f"{k}={v}" for k, v in binary_info["strings"].items()))
+        for item in binary_info["registration"][:3]:
+            notes.append(
+                f"binary: registration candidate at {item['struct_offset']:,}"
+                f" count={item['count']:,} model={item['model']} score={item['score']:.2f}"
+            )
         array = runtime_types.locate_types_array(binary, segments, types, notes)
         parents, kinds = runtime_types.resolve_parents(binary, array, types, notes)
         diagnostics_lines.extend(notes)

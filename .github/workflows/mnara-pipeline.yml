@@ -29,6 +29,10 @@ on:
       - 'tools/mnara_analysis.py'
       - 'tools/mnara_study.py'
       - 'tools/mnara_il2cpp.py'
+      - 'tools/mnara_il2cpp_types.py'
+      - 'tools/mnara_il2cpp_binary.py'
+      - 'tools/mnara_il2cpp_types.py'
+      - 'tools/mnara_il2cpp_binary.py'
 
 permissions:
   contents: write
@@ -145,6 +149,8 @@ jobs:
                   mnara_extraction/il2cpp/summary.md \
                   mnara_extraction/il2cpp/diagnostics.txt \
                   mnara_extraction/il2cpp/rowdump.txt \
+                  mnara_extraction/il2cpp/binary.txt \
+                  mnara_extraction/il2cpp/binary.txt \
                   mnara_extraction/il2cpp/images.csv \
                   mnara_extraction/il2cpp/game_types.csv \
                   mnara_extraction/il2cpp/types.csv \
