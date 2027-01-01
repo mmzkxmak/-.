@@ -146,3 +146,4 @@
 01:36:41 l10n done peak_rss=200MiB free_disk=86.3GiB
 01:36:43 graph done peak_rss=200MiB free_disk=86.3GiB
 01:36:47 fts done peak_rss=200MiB free_disk=86.0GiB
+01:37:05 archives done peak_rss=200MiB free_disk=85.3GiB
