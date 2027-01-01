@@ -12,6 +12,7 @@ on:
       - 'tools/mnara_repack_lab.py'
       - 'tools/mnara_integrity_check.py'
       - 'tools/mnara_dialog_probe.py'
+      - 'tools/mnara_update_probe.py'
 
 permissions:
   contents: write
@@ -61,6 +62,8 @@ jobs:
           python3 tools/mnara_integrity_check.py dl/Mnara.apks --out experiments/feasibility 2>&1 | tee -a feasibility.log || true
           echo '=== dialog probe ==='
           python3 tools/mnara_dialog_probe.py dl/Mnara.apks --out experiments/feasibility 2>&1 | tee -a feasibility.log || true
+          echo '=== update probe ==='
+          python3 tools/mnara_update_probe.py dl/Mnara.apks --out experiments/feasibility 2>&1 | tee -a feasibility.log || true
 
       - name: Upload report
         if: always()
@@ -72,6 +75,7 @@ jobs:
             experiments/feasibility/repack-lab.md
             experiments/feasibility/integrity.md
             experiments/feasibility/dialog.md
+            experiments/feasibility/update.md
             feasibility.log
           if-no-files-found: warn
 
@@ -80,7 +84,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -f experiments/feasibility/report.md experiments/feasibility/repack-lab.md experiments/feasibility/integrity.md experiments/feasibility/dialog.md 2>/dev/null || exit 0
+          git add -f experiments/feasibility/report.md experiments/feasibility/repack-lab.md experiments/feasibility/integrity.md experiments/feasibility/dialog.md experiments/feasibility/update.md 2>/dev/null || exit 0
           git diff --cached --quiet && exit 0
           git commit -q -m "CI: feasibility report [skip ci]"
           git push -q origin "HEAD:${GITHUB_REF_NAME}" || git push -q --force-with-lease origin "HEAD:${GITHUB_REF_NAME}" || true
