@@ -1,0 +1,346 @@
+mentioner,bundle,target,line,excerpt
+core.database.DatabaseConst,firstpkg_lua_scripts_core.bundle,DatabaseGM,839,"path = ""features.gm.DatabaseGM"","
+core.framework.mvc.ModuleControllerConst,firstpkg_lua_scripts_core.bundle,GMController,50,"ModuleControllerConst.GMController = ""features.gm.controllers.moduleControllers.GMController"""
+core.framework.mvc.ModuleControllerConst,firstpkg_lua_scripts_core.bundle,GMController,50,"ModuleControllerConst.GMController = ""features.gm.controllers.moduleControllers.GMController"""
+core.framework.mvc.ModuleControllerConst,firstpkg_lua_scripts_core.bundle,GMController,167,---@field GMController GMController
+core.framework.mvc.ModuleControllerConst,firstpkg_lua_scripts_core.bundle,GMController,167,---@field GMController GMController
+core.framework.mvc.PanelConst,firstpkg_lua_scripts_core.bundle,GMPanel,8967,GMPanel = {
+core.framework.mvc.PanelConst,firstpkg_lua_scripts_core.bundle,GMPanel,8968,"panelname = ""GMPanel"","
+core.framework.mvc.PanelConst,firstpkg_lua_scripts_core.bundle,GMPanel,8969,"script = ""features.gm.controllers.viewControllers.panels.GMPanel"","
+core.framework.mvc.PanelConst,firstpkg_lua_scripts_core.bundle,GMEntrance,8974,GMEntrance = {
+core.framework.mvc.PanelConst,firstpkg_lua_scripts_core.bundle,GMEntrance,8975,"panelname = ""GMEntrance"","
+core.framework.mvc.PanelConst,firstpkg_lua_scripts_core.bundle,GMEntrance,8976,"script = ""features.gm.controllers.viewControllers.panels.GMEntrance"","
+core.framework.mvc.PanelConst,firstpkg_lua_scripts_core.bundle,GMCommandView,8982,GMCommandView = {
+core.framework.mvc.PanelConst,firstpkg_lua_scripts_core.bundle,GMCommandView,8983,"panelname = ""GMCommandView"","
+core.framework.mvc.PanelConst,firstpkg_lua_scripts_core.bundle,GMCommandView,8984,"script = ""features.gm.controllers.viewControllers.widgets.GMCommandView"","
+core.framework.mvc.PanelConst,firstpkg_lua_scripts_core.bundle,GMButton,9073,GMButton = {
+core.framework.mvc.PanelConst,firstpkg_lua_scripts_core.bundle,GMButton,9074,"panelname = ""GMButton"","
+core.framework.mvc.PanelConst,firstpkg_lua_scripts_core.bundle,GMButton,9075,"script = ""features.gm.controllers.viewControllers.widgets.GMButton"","
+features.gm.DatabaseGM,firstpkg_lua_scripts_features_gm.bundle,DatabaseGM,2,---@class DatabaseGM: Database
+features.gm.DatabaseGM,firstpkg_lua_scripts_features_gm.bundle,DatabaseGM,3,"local DatabaseGM = class(""DatabaseGM"", Database)"
+features.gm.DatabaseGM,firstpkg_lua_scripts_features_gm.bundle,DatabaseGM,3,"local DatabaseGM = class(""DatabaseGM"", Database)"
+features.gm.DatabaseGM,firstpkg_lua_scripts_features_gm.bundle,DatabaseGM,6,function DatabaseGM:onInit()
+features.gm.DatabaseGM,firstpkg_lua_scripts_features_gm.bundle,DatabaseGM,15,"function DatabaseGM:onGMCmd(rspData, reqData, code)"
+features.gm.DatabaseGM,firstpkg_lua_scripts_features_gm.bundle,DatabaseGM,23,return DatabaseGM
+features.gm.configs.DressupGMConfig,firstpkg_lua_scripts_features_gm.bundle,GMController,327,"ModuleControllerCenter.GMController:tryRefreshCustomConfig(""装扮"", ""DressupGMConfig"")"
+features.gm.configs.GMConfig,firstpkg_lua_scripts_features_gm.bundle,GMCommandView,5,panelType = PanelConst.GMCommandView
+features.gm.configs.GMDataModifyConfig,firstpkg_lua_scripts_features_gm.bundle,GMController,21,"ModuleControllerCenter.GMController:sendGMCommand(""addallitem %d"", num)"
+features.gm.configs.GMDataModifyConfig,firstpkg_lua_scripts_features_gm.bundle,GMController,52,"ModuleControllerCenter.GMController:sendGMCommand(""additem %d %d"", config.id, num)"
+features.gm.configs.GMDataModifyConfig,firstpkg_lua_scripts_features_gm.bundle,GMController,83,"ModuleControllerCenter.GMController:sendGMCommand(""addItem %d %d"", config.id, num)"
+features.gm.configs.GMDataModifyConfig,firstpkg_lua_scripts_features_gm.bundle,GMController,116,"ModuleControllerCenter.GMController:sendGMCommand(""createequip %d %d"", config.id, num)"
+features.gm.configs.GMDataModifyConfig,firstpkg_lua_scripts_features_gm.bundle,GMController,127,"ModuleControllerCenter.GMController:sendGMCommand(""superequip"")"
+features.gm.configs.GMDataModifyConfig,firstpkg_lua_scripts_features_gm.bundle,GMController,150,"ModuleControllerCenter.GMController:sendGMCommand(""superBuilding %d"", num)"
+features.gm.configs.GMDataModifyConfig,firstpkg_lua_scripts_features_gm.bundle,GMController,187,ModuleControllerCenter.GMController:closeGMPanel()
+features.gm.configs.GMDataModifyConfig,firstpkg_lua_scripts_features_gm.bundle,GMController,189,"ModuleControllerCenter.GMController:sendGMCommand(""setBuildingLv %d %d"", config.id, num)"
+features.gm.configs.GMDataModifyConfig,firstpkg_lua_scripts_features_gm.bundle,GMController,202,"ModuleControllerCenter.GMController:sendGMCommand(""setAllFurnitureLevel %s"", num)"
+features.gm.configs.GMDataModifyConfig,firstpkg_lua_scripts_features_gm.bundle,GMController,219,"ModuleControllerCenter.GMController:sendGMCommand(""setFurnitureLevel %s %s %s"", group[1], group[2], num2)"
+features.gm.configs.GMDataModifyConfig,firstpkg_lua_scripts_features_gm.bundle,GMController,261,"ModuleControllerCenter.GMController:sendGMCommand(""createHero %d"", config.id)"
+features.gm.configs.GMDataModifyConfig,firstpkg_lua_scripts_features_gm.bundle,GMController,291,"ModuleControllerCenter.GMController:sendGMCommand(""superHero %d"", config.id)"
+features.gm.configs.GMDataModifyConfig,firstpkg_lua_scripts_features_gm.bundle,GMController,322,"ModuleControllerCenter.GMController:sendGMCommand(""setHeroLv %d %d"", config.id, num)"
+features.gm.configs.GMDataModifyConfig,firstpkg_lua_scripts_features_gm.bundle,GMController,353,"ModuleControllerCenter.GMController:sendGMCommand(""setHeroStarLv %d %d"", config.id, num)"
+features.gm.configs.GMDataModifyConfig,firstpkg_lua_scripts_features_gm.bundle,GMController,392,"ModuleControllerCenter.GMController:sendGMCommand(""ac gmopenactnow %d %d"", config.id, num)"
+features.gm.configs.GMDataModifyConfig,firstpkg_lua_scripts_features_gm.bundle,GMController,414,"ModuleControllerCenter.GMController:sendGMCommand(""jumpchapter 3"")"
+features.gm.configs.GMDataModifyConfig,firstpkg_lua_scripts_features_gm.bundle,GMController,428,"ModuleControllerCenter.GMController:sendGMCommand(""setcardprogress 0 0"")"
+features.gm.configs.GMDataModifyConfig,firstpkg_lua_scripts_features_gm.bundle,GMController,430,"ModuleControllerCenter.GMController:sendGMCommand(""setcardprogress %d 1"", num - 1)"
+features.gm.configs.GMDataModifyConfig,firstpkg_lua_scripts_features_gm.bundle,GMController,443,"ModuleControllerCenter.GMController:sendGMCommand(""setblock %d"", num)"
+features.gm.configs.GMDataModifyConfig,firstpkg_lua_scripts_features_gm.bundle,GMController,476,ModuleControllerCenter.GMController:sendGMCommand(code)
+features.gm.configs.GMDataModifyConfig,firstpkg_lua_scripts_features_gm.bundle,GMController,483,ModuleControllerCenter.GMController:sendGMCommand(code)
+features.gm.configs.GMDataModifyConfig,firstpkg_lua_scripts_features_gm.bundle,GMController,509,"ModuleControllerCenter.GMController:sendGMCommand(""createInServer %d"", num)"
+features.gm.configs.GMDataModifyConfig,firstpkg_lua_scripts_features_gm.bundle,GMController,521,"ModuleControllerCenter.GMController:sendGMCommand(""st setcfg %d"", num)"
+features.gm.configs.GMDataModifyConfig,firstpkg_lua_scripts_features_gm.bundle,GMController,567,"ModuleControllerCenter.GMController:sendGMCommand(""randomLeagueExecCmd %d login"", num)"
+features.gm.configs.GMDataModifyConfig,firstpkg_lua_scripts_features_gm.bundle,GMController,576,"ModuleControllerCenter.GMController:tryRefreshCustomConfig(""修改数据"", ""GMDataModifyConfig"")"
+features.gm.configs.GMDawnIslandDataModifyConfig,firstpkg_lua_scripts_features_gm.bundle,GMController,9,"--ModuleControllerCenter.GMController:sendGMCommand(""gmInitDawnIsland "")"
+features.gm.configs.GMDawnIslandDataModifyConfig,firstpkg_lua_scripts_features_gm.bundle,GMController,10,"ModuleControllerCenter.GMController:sendGMCommand(""gmAddDawnWarehouse"")"
+features.gm.configs.GMDawnIslandDataModifyConfig,firstpkg_lua_scripts_features_gm.bundle,GMController,54,"ModuleControllerCenter.GMController:sendGMCommand(""gmUnlockAllDawnLands"")"
+features.gm.configs.GMDawnIslandDataModifyConfig,firstpkg_lua_scripts_features_gm.bundle,GMController,82,"ModuleControllerCenter.GMController:sendGMCommand(""gmUnlockDawnPos "" .. num)"
+features.gm.configs.GMDawnIslandDataModifyConfig,firstpkg_lua_scripts_features_gm.bundle,GMController,96,"ModuleControllerCenter.GMController:sendGMCommand(""gmUnlockDawnBlock %d"", num)"
+features.gm.configs.GMDawnIslandDataModifyConfig,firstpkg_lua_scripts_features_gm.bundle,GMController,97,"--ModuleControllerCenter.GMController:sendGMCommand(""gmUnlockDawnBlock "" .. tostring(num))"
+features.gm.configs.GMDawnIslandDataModifyConfig,firstpkg_lua_scripts_features_gm.bundle,GMController,111,"ModuleControllerCenter.GMController:sendGMCommand(""gmSwitchRoom %d"", num)"
+features.gm.configs.GMDawnIslandDataModifyConfig,firstpkg_lua_scripts_features_gm.bundle,GMController,112,"--ModuleControllerCenter.GMController:sendGMCommand(""gmUnlockDawnBlock "" .. tostring(num))"
+features.gm.configs.GMDawnIslandDataModifyConfig,firstpkg_lua_scripts_features_gm.bundle,GMController,134,"ModuleControllerCenter.GMController:sendGMCommand(""gmSetWeather %d"", num)"
+features.gm.configs.GMDawnIslandDataModifyConfig,firstpkg_lua_scripts_features_gm.bundle,GMController,489,"ModuleControllerCenter.GMController:tryRefreshCustomConfig(""荧光海园测试"", ""GMDawnIslandDataModifyConfig"")"
+features.gm.configs.GMGardenConfig,firstpkg_lua_scripts_features_gm.bundle,GMController,199,"ModuleControllerCenter.GMController:sendGMCommand(""gmClearGarden"")"
+features.gm.configs.GMGardenConfig,firstpkg_lua_scripts_features_gm.bundle,GMController,206,"ModuleControllerCenter.GMController:tryRefreshCustomConfig(""农场测试"", ""GMGardenConfig"")"
+features.gm.configs.GMGuideDataModifyConfig,firstpkg_lua_scripts_features_gm.bundle,GMController,235,ModuleControllerCenter.GMController:closeGMPanel()
+features.gm.configs.GMGuideDataModifyConfig,firstpkg_lua_scripts_features_gm.bundle,GMController,249,"ModuleControllerCenter.GMController:sendGMCommand(""buildingmax"")"
+features.gm.configs.GMGuideDataModifyConfig,firstpkg_lua_scripts_features_gm.bundle,GMController,302,"ModuleControllerCenter.GMController:tryRefreshCustomConfig(""引导"", ""GMGuideDataModifyConfig"")"
+features.gm.configs.GMHomeDataModifyConfig,firstpkg_lua_scripts_features_gm.bundle,GMController,92,"ModuleControllerCenter.GMController:sendGMCommand(""addCitizen %d"",v)"
+features.gm.configs.GMHomeDataModifyConfig,firstpkg_lua_scripts_features_gm.bundle,GMController,488,"--                ModuleControllerCenter.GMController:sendGMCommand(""addItem %d %d"", config.id, num)"
+features.gm.configs.GMHomeDataModifyConfig,firstpkg_lua_scripts_features_gm.bundle,GMController,504,"--                        ModuleControllerCenter.GMController:sendGMCommand(""addItem %d %d"", v.item_id, 1)"
+features.gm.configs.GMHomeDataModifyConfig,firstpkg_lua_scripts_features_gm.bundle,GMController,594,"ModuleControllerCenter.GMController:tryRefreshCustomConfig(""家园测试"", ""GMHomeDataModifyConfig"")"
+features.gm.configs.GMNotificationConfig,firstpkg_lua_scripts_features_gm.bundle,GMController,325,"ModuleControllerCenter.GMController:tryRefreshCustomConfig(""通知测试"", ""GMNotificationConfig"")"
+features.gm.configs.GMShortCutsConfig,firstpkg_lua_scripts_features_gm.bundle,GMController,14,"ModuleControllerCenter.GMController:sendGMCommand(""addItem %d %d"", v.id, 99999999)"
+features.gm.configs.GMShortCutsConfig,firstpkg_lua_scripts_features_gm.bundle,GMController,22,"ModuleControllerCenter.GMController:sendGMCommand(""additem 30000 10000000"")"
+features.gm.configs.GMShortCutsConfig,firstpkg_lua_scripts_features_gm.bundle,GMController,28,"ModuleControllerCenter.GMController:sendGMCommand(""addallcurrency 1000000000"")"
+features.gm.configs.GMShortCutsConfig,firstpkg_lua_scripts_features_gm.bundle,GMController,34,"ModuleControllerCenter.GMController:sendGMCommand(""buildingmax"")"
+features.gm.configs.GMShortCutsConfig,firstpkg_lua_scripts_features_gm.bundle,GMController,47,"ModuleControllerCenter.GMController:sendGMCommand(""supremeResearch"")"
+features.gm.configs.GMShortCutsConfig,firstpkg_lua_scripts_features_gm.bundle,GMController,60,"ModuleControllerCenter.GMController:sendGMCommand(""unlockallfightqueue"")"
+features.gm.configs.GMShortCutsConfig,firstpkg_lua_scripts_features_gm.bundle,GMController,66,"ModuleControllerCenter.GMController:sendGMCommand(""addallsoldiercnt 999999"")"
+features.gm.configs.GMShortCutsConfig,firstpkg_lua_scripts_features_gm.bundle,GMController,72,"ModuleControllerCenter.GMController:sendGMCommand(""setleader"")"
+features.gm.configs.GMShortCutsConfig,firstpkg_lua_scripts_features_gm.bundle,GMController,78,"ModuleControllerCenter.GMController:sendGMCommand(""st setcfg 1"")"
+features.gm.configs.GMShortCutsConfig,firstpkg_lua_scripts_features_gm.bundle,GMController,90,"ModuleControllerCenter.GMController:sendGMCommand(""clearcurrency"")"
+features.gm.configs.GMShortCutsConfig,firstpkg_lua_scripts_features_gm.bundle,GMController,97,"ModuleControllerCenter.GMController:sendGMCommand(""clearconsumable"")"
+features.gm.configs.GMShortCutsConfig,firstpkg_lua_scripts_features_gm.bundle,GMController,104,"ModuleControllerCenter.GMController:sendGMCommand(""clearallhero"")"
+features.gm.configs.GMShortCutsConfig,firstpkg_lua_scripts_features_gm.bundle,GMController,111,"ModuleControllerCenter.GMController:sendGMCommand(""clearSoldier"")"
+features.gm.configs.GMShortCutsConfig,firstpkg_lua_scripts_features_gm.bundle,GMController,124,"ModuleControllerCenter.GMController:sendGMCommand(""additem 38888 100000"")"
+features.gm.configs.GMShortCutsConfig,firstpkg_lua_scripts_features_gm.bundle,GMController,131,"ModuleControllerCenter.GMController:sendGMCommand(""additem 38888 100000000"")"
+features.gm.configs.GMShortCutsConfig,firstpkg_lua_scripts_features_gm.bundle,GMController,138,"ModuleControllerCenter.GMController:sendGMCommand(""buildingmax slg;setsingleresearchlv 16107 1;setsingleresearchlv 16120 1;addallsoldiercnt 10000;superHero 22201;superHero 22102;ad"
+features.gm.configs.GMShortCutsConfig,firstpkg_lua_scripts_features_gm.bundle,GMController,145,"ModuleControllerCenter.GMController:sendGMCommand(""reviseBuff 2036 200000"")"
+features.gm.configs.GMShortCutsConfig,firstpkg_lua_scripts_features_gm.bundle,GMController,157,"ModuleControllerCenter.GMController:sendGMCommand(""overviewbuff"")"
+features.gm.configs.GMShortCutsConfig,firstpkg_lua_scripts_features_gm.bundle,GMController,164,"ModuleControllerCenter.GMController:sendGMCommand(""resumebuff"")"
+features.gm.configs.GMShortCutsConfig,firstpkg_lua_scripts_features_gm.bundle,GMController,171,"ModuleControllerCenter.GMController:sendGMCommand(""revisebuff 2001 100000;revisebuff 2002 100000;revisebuff 2003 100000;revisebuff 2004 100000"")"
+features.gm.configs.GMShortCutsConfig,firstpkg_lua_scripts_features_gm.bundle,GMController,178,"ModuleControllerCenter.GMController:sendGMCommand(""randomexeccmd 300 st moveCityAroundPos 497 497"")"
+features.gm.configs.GMShortCutsConfig,firstpkg_lua_scripts_features_gm.bundle,GMController,203,--         ModuleControllerCenter.GMController:closeGMPanel()
+features.gm.configs.GMShortCutsConfig,firstpkg_lua_scripts_features_gm.bundle,GMController,233,"ModuleControllerCenter.GMController:sendGMCommand(""buildingmax simulate"")"
+features.gm.configs.GMShortCutsConfig,firstpkg_lua_scripts_features_gm.bundle,GMController,240,"ModuleControllerCenter.GMController:sendGMCommand(""buildingmax slg"")"
+features.gm.configs.GMShortCutsConfig,firstpkg_lua_scripts_features_gm.bundle,GMController,263,"ModuleControllerCenter.GMController:sendGMCommand(""ac gmopenactnow 62036 7 1 1 1"")"
+features.gm.configs.GMShortCutsConfig,firstpkg_lua_scripts_features_gm.bundle,GMController,264,"ModuleControllerCenter.GMController:sendGMCommand(""timeadd 1d"")"
+features.gm.configs.GMShortCutsConfig,firstpkg_lua_scripts_features_gm.bundle,GMController,266,"ModuleControllerCenter.GMController:sendGMCommand(""ac gmopenactnow 62037 7 0 0 1"")"
+features.gm.configs.GMShortCutsConfig,firstpkg_lua_scripts_features_gm.bundle,GMController,267,"ModuleControllerCenter.GMController:sendGMCommand(""ac gmopenactnow 62038 7 0 0 1"")"
+features.gm.configs.GMShortCutsConfig,firstpkg_lua_scripts_features_gm.bundle,GMController,268,"ModuleControllerCenter.GMController:sendGMCommand(""ac gmopenactnow 62039 7 0 0 1"")"
+features.gm.configs.GMShortCutsConfig,firstpkg_lua_scripts_features_gm.bundle,GMController,269,"ModuleControllerCenter.GMController:sendGMCommand(""ac gmopenactnow 62040 7 0 0 1"")"
+features.gm.configs.GMShortCutsConfig,firstpkg_lua_scripts_features_gm.bundle,GMController,270,"ModuleControllerCenter.GMController:sendGMCommand(""ac gmopenactnow 62041 7 0 0 1"")"
+features.gm.configs.GMShortCutsConfig,firstpkg_lua_scripts_features_gm.bundle,GMController,271,"ModuleControllerCenter.GMController:sendGMCommand(""ac gmopenactnow 62042 2 7 0 1"")"
+features.gm.configs.GMShortCutsConfig,firstpkg_lua_scripts_features_gm.bundle,GMController,280,"ModuleControllerCenter.GMController:sendGMCommand(""reportQuest %s 0 100000000"", v.task_type)"
+features.gm.configs.GMShortCutsConfig,firstpkg_lua_scripts_features_gm.bundle,GMController,289,"ModuleControllerCenter.GMController:sendGMCommand(""reportQuest %s 0 100000000"", v.task_type)"
+features.gm.configs.GMShortCutsConfig,firstpkg_lua_scripts_features_gm.bundle,GMPanel,334,local gmpanel = GetPanelCtl(PanelConst.GMPanel)
+features.gm.configs.GMShortCutsConfig,firstpkg_lua_scripts_features_gm.bundle,GMPanel,357,local gmpanel = GetPanelCtl(PanelConst.GMPanel)
+features.gm.configs.GMShortCutsConfig,firstpkg_lua_scripts_features_gm.bundle,GMPanel,388,local gmpanel = GetPanelCtl(PanelConst.GMPanel)
+features.gm.configs.GMShortCutsConfig,firstpkg_lua_scripts_features_gm.bundle,GMController,539,"ModuleControllerCenter.GMController:sendGMCommand(""resetMe"")"
+features.gm.configs.GMShortCutsConfig,firstpkg_lua_scripts_features_gm.bundle,GMPanel,711,local gmpanel = GetPanelCtl(PanelConst.GMPanel)
+features.gm.configs.GMShortCutsConfig,firstpkg_lua_scripts_features_gm.bundle,GMController,864,"ModuleControllerCenter.GMController:tryRefreshCustomConfig(""快捷键"", ""GMShortCutsConfig"")"
+features.gm.configs.GMTemplateConfig,firstpkg_lua_scripts_features_gm.bundle,GMController,85,"--ModuleControllerCenter.GMController:sendGMCommand(""help"")"
+features.gm.configs.GMTemplateConfig,firstpkg_lua_scripts_features_gm.bundle,GMController,86,"Tips(""可以调用  ModuleControllerCenter.GMController:sendGMCommand('xxx')"")"
+features.gm.configs.GMTemplateConfig,firstpkg_lua_scripts_features_gm.bundle,GMController,127,"--ModuleControllerCenter.GMController:sendGMCommand(""addallcurrency %d"", num)"
+features.gm.configs.GMTemplateConfig,firstpkg_lua_scripts_features_gm.bundle,GMController,128,"Tips(""可以调用  ModuleControllerCenter.GMController:sendGMCommand('xxx')"")"
+features.gm.configs.GMTemplateConfig,firstpkg_lua_scripts_features_gm.bundle,GMController,194,"ModuleControllerCenter.GMController:sendGMCommand(""addHero %d"", config.id)"
+features.gm.configs.GMTemplateConfig,firstpkg_lua_scripts_features_gm.bundle,GMController,234,"ModuleControllerCenter.GMController:sendGMCommand(""additem %d %d"", config.id, num)"
+features.gm.configs.GMTemplateConfig,firstpkg_lua_scripts_features_gm.bundle,GMController,275,"ModuleControllerCenter.GMController:sendGMCommand(""additem %d %d"", config.id, num)"
+features.gm.configs.GMTemplateConfig,firstpkg_lua_scripts_features_gm.bundle,GMController,317,"ModuleControllerCenter.GMController:tryRefreshCustomConfig(""组件模板"", ""GMTemplateConfig"")"
+features.gm.configs.MapDataModifyConfig,firstpkg_lua_scripts_features_gm.bundle,GMController,14,--存储于gm文件（与GMController调试信息存储习惯一致），设备级缓存，切换账号仍保留
+features.gm.configs.MapDataModifyConfig,firstpkg_lua_scripts_features_gm.bundle,GMController,326,"ModuleControllerCenter.GMController:sendGMCommand(""st resetcastle %d"", num)"
+features.gm.configs.MapDataModifyConfig,firstpkg_lua_scripts_features_gm.bundle,GMController,339,"ModuleControllerCenter.GMController:sendGMCommand(""st setLeftNPCCount %d 1"", num)"
+features.gm.configs.MapDataModifyConfig,firstpkg_lua_scripts_features_gm.bundle,GMController,365,"ModuleControllerCenter.GMController:sendGMCommand(""st setDeclareCount  0"")"
+features.gm.configs.MapDataModifyConfig,firstpkg_lua_scripts_features_gm.bundle,GMController,377,"ModuleControllerCenter.GMController:sendGMCommand(""st capturecastle %s"", num)"
+features.gm.configs.MapDataModifyConfig,firstpkg_lua_scripts_features_gm.bundle,GMController,413,ModuleControllerCenter.GMController:sendGMCommand(cmd)
+features.gm.configs.MapDataModifyConfig,firstpkg_lua_scripts_features_gm.bundle,GMController,424,"ModuleControllerCenter.GMController:sendGMCommand(""removeBrawlWar"")"
+features.gm.configs.MapDataModifyConfig,firstpkg_lua_scripts_features_gm.bundle,GMController,465,"ModuleControllerCenter.GMController:sendGMCommand(""gmBattleFieldAddItem %d %d %d"", uid, item_id, count)"
+features.gm.configs.MapDataModifyConfig,firstpkg_lua_scripts_features_gm.bundle,GMController,549,"ModuleControllerCenter.GMController:sendGMCommand(""ac gmOpenByTime 62030 1036 0 1036"")"
+features.gm.configs.MapDataModifyConfig,firstpkg_lua_scripts_features_gm.bundle,GMController,607,"ModuleControllerCenter.GMController:sendGMCommand(""timeadd %ds"", offset)"
+features.gm.configs.MapDataModifyConfig,firstpkg_lua_scripts_features_gm.bundle,GMController,650,"ModuleControllerCenter.GMController:sendGMCommand(""timeadd %ds"", offset)"
+features.gm.configs.MapDataModifyConfig,firstpkg_lua_scripts_features_gm.bundle,GMController,685,"ModuleControllerCenter.GMController:sendGMCommand(""timeadd %ds"", offset)"
+features.gm.configs.MapDataModifyConfig,firstpkg_lua_scripts_features_gm.bundle,GMController,699,"ModuleControllerCenter.GMController:sendGMCommand(""st vortexAddBuff %d %d"", num1, num2)"
+features.gm.configs.MapDataModifyConfig,firstpkg_lua_scripts_features_gm.bundle,GMController,719,"ModuleControllerCenter.GMController:sendGMCommand(""st setFortressApplyNum %d"", num)"
+features.gm.configs.MapDataModifyConfig,firstpkg_lua_scripts_features_gm.bundle,GMController,731,"ModuleControllerCenter.GMController:sendGMCommand(""learobotjoin %d"", num)"
+features.gm.configs.MapDataModifyConfig,firstpkg_lua_scripts_features_gm.bundle,GMController,747,"ModuleControllerCenter.GMController:sendGMCommand(""st refreshboss %d %d %d %d"", x, y, num1, num2)"
+features.gm.configs.MapDataModifyConfig,firstpkg_lua_scripts_features_gm.bundle,GMController,799,"ModuleControllerCenter.GMController:sendGMCommand(""reviseBuff 2036 %d"", num)"
+features.gm.configs.MapDataModifyConfig,firstpkg_lua_scripts_features_gm.bundle,GMController,864,"ModuleControllerCenter.GMController:sendGMCommand(""randomexeccmd %d randommarch %d 15 1 1"", num1, num2)"
+features.gm.configs.MapDataModifyConfig,firstpkg_lua_scripts_features_gm.bundle,GMController,919,"ModuleControllerCenter.GMController:sendGMCommand(""addMonsterRewards %d"", num1)"
+features.gm.configs.MapDataModifyConfig,firstpkg_lua_scripts_features_gm.bundle,GMController,1018,"ModuleControllerCenter.GMController:sendGMCommand(""setCrossSvr %d"", targetServerId)"
+features.gm.configs.MapDataModifyConfig,firstpkg_lua_scripts_features_gm.bundle,GMController,1053,"ModuleControllerCenter.GMController:sendGMCommand(""ac gmOpenByTime 62122 1134 0 1134"")"
+features.gm.configs.MapDataModifyConfig,firstpkg_lua_scripts_features_gm.bundle,GMController,1071,"ModuleControllerCenter.GMController:sendGMCommand(""setCrossKingWarMatch %d %d"", num1, num2)"
+features.gm.configs.MapDataModifyConfig,firstpkg_lua_scripts_features_gm.bundle,GMController,1098,"ModuleControllerCenter.GMController:sendGMCommand(""timeadd %ds"", offset)"
+features.gm.configs.MapDataModifyConfig,firstpkg_lua_scripts_features_gm.bundle,GMController,1110,"ModuleControllerCenter.GMController:sendGMCommand(""setSupremePresident"")"
+features.gm.configs.MapDataModifyConfig,firstpkg_lua_scripts_features_gm.bundle,GMController,1135,"ModuleControllerCenter.GMController:sendGMCommand(""createOwWar %d "", num)"
+features.gm.configs.MapDataModifyConfig,firstpkg_lua_scripts_features_gm.bundle,GMController,1146,"ModuleControllerCenter.GMController:sendGMCommand(""removeOwWar"")"
+features.gm.configs.MapDataModifyConfig,firstpkg_lua_scripts_features_gm.bundle,GMController,1168,"ModuleControllerCenter.GMController:sendGMCommand(""ow createCollect"")"
+features.gm.configs.MapDataModifyConfig,firstpkg_lua_scripts_features_gm.bundle,GMController,1326,"ModuleControllerCenter.GMController:sendGMCommand(""randomLeagueExecCmd 51 enterOwWar"", num)"
+features.gm.configs.MapDataModifyConfig,firstpkg_lua_scripts_features_gm.bundle,GMController,1361,"ModuleControllerCenter.GMController:sendGMCommand(""timeadd %ds"", offset)"
+features.gm.configs.MapDataModifyConfig,firstpkg_lua_scripts_features_gm.bundle,GMController,1374,"ModuleControllerCenter.GMController:sendGMCommand(""st addwonderscore %d"", num)"
+features.gm.configs.MapDataModifyConfig,firstpkg_lua_scripts_features_gm.bundle,GMController,1385,"ModuleControllerCenter.GMController:sendGMCommand(""tryrefreshsalvage"")"
+features.gm.configs.MapDataModifyConfig,firstpkg_lua_scripts_features_gm.bundle,GMController,1406,"ModuleControllerCenter.GMController:sendGMCommand(""clearWonderCd %d"", v.id)"
+features.gm.configs.MapDataModifyConfig,firstpkg_lua_scripts_features_gm.bundle,GMController,1419,"ModuleControllerCenter.GMController:sendGMCommand(""reviseBuff 2039 %d"", num)"
+features.gm.configs.MapDataModifyConfig,firstpkg_lua_scripts_features_gm.bundle,GMController,1431,"ModuleControllerCenter.GMController:sendGMCommand(""st gmSetWonderDestory %d"", num)"
+features.gm.configs.MapDataModifyConfig,firstpkg_lua_scripts_features_gm.bundle,GMController,1444,"ModuleControllerCenter.GMController:sendGMCommand(""randomLeagueExecCmd %d st moveCityAroundPos %d %d"", 50, num1, num2)"
+features.gm.configs.MapDataModifyConfig,firstpkg_lua_scripts_features_gm.bundle,GMController,1454,"ModuleControllerCenter.GMController:tryRefreshCustomConfig(""沙盘"", ""MapDataModifyConfig"")"
+features.gm.controllers.moduleControllers.GMController,firstpkg_lua_scripts_features_gm.bundle,GMController,2,---@class GMController: BaseModuleController
+features.gm.controllers.moduleControllers.GMController,firstpkg_lua_scripts_features_gm.bundle,GMController,3,"local GMController = class(""GMController"", BaseModuleController)"
+features.gm.controllers.moduleControllers.GMController,firstpkg_lua_scripts_features_gm.bundle,GMController,3,"local GMController = class(""GMController"", BaseModuleController)"
+features.gm.controllers.moduleControllers.GMController,firstpkg_lua_scripts_features_gm.bundle,GMController,8,function GMController:onInit(...)
+features.gm.controllers.moduleControllers.GMController,firstpkg_lua_scripts_features_gm.bundle,GMController,19,function GMController:tryCreateControllers()
+features.gm.controllers.moduleControllers.GMController,firstpkg_lua_scripts_features_gm.bundle,GMController,24,"self.gmPanelController = self:getControllerInstance(""GMController"")"
+features.gm.controllers.moduleControllers.GMController,firstpkg_lua_scripts_features_gm.bundle,GMCustomController,30,"if config.ctrl == ""GMCustomController"" then"
+features.gm.controllers.moduleControllers.GMController,firstpkg_lua_scripts_features_gm.bundle,GMController,40,"function GMController:tryRefreshCustomConfig(menu, configName)"
+features.gm.controllers.moduleControllers.GMController,firstpkg_lua_scripts_features_gm.bundle,GMCustomController,51,"if menu == c.menu and c.ctrl == ""GMCustomController"" then"
+features.gm.controllers.moduleControllers.GMController,firstpkg_lua_scripts_features_gm.bundle,GMController,58,function GMController:createCustomControllers(config)
+features.gm.controllers.moduleControllers.GMController,firstpkg_lua_scripts_features_gm.bundle,GMController,68,"function GMController:getWigetsInCustomView(menu, line)"
+features.gm.controllers.moduleControllers.GMController,firstpkg_lua_scripts_features_gm.bundle,GMController,73,function GMController:openGMPanel()
+features.gm.controllers.moduleControllers.GMController,firstpkg_lua_scripts_features_gm.bundle,GMController,78,function GMController:showGmEntrance()
+features.gm.controllers.moduleControllers.GMController,firstpkg_lua_scripts_features_gm.bundle,GMEntrance,90,self.gMEntranceController = OpenPanel(PanelConst.GMEntrance)
+features.gm.controllers.moduleControllers.GMController,firstpkg_lua_scripts_features_gm.bundle,GMController,95,function GMController:closeGMEntrance()
+features.gm.controllers.moduleControllers.GMController,firstpkg_lua_scripts_features_gm.bundle,GMController,101,function GMController:closeGMPanel()
+features.gm.controllers.moduleControllers.GMController,firstpkg_lua_scripts_features_gm.bundle,GMController,108,"function GMController:sendGMCommand(commandStr, ...)"
+features.gm.controllers.moduleControllers.GMController,firstpkg_lua_scripts_features_gm.bundle,GMController,109,"GMController:rawSendGMCommond(string.format(commandStr, ...))"
+features.gm.controllers.moduleControllers.GMController,firstpkg_lua_scripts_features_gm.bundle,GMController,112,function GMController:rawSendGMCommond(command)
+features.gm.controllers.moduleControllers.GMController,firstpkg_lua_scripts_features_gm.bundle,GMController,118,function GMController:setDebugLoginInfo(info)
+features.gm.controllers.moduleControllers.GMController,firstpkg_lua_scripts_features_gm.bundle,GMController,122,function GMController:getDebugUserInfo()
+features.gm.controllers.moduleControllers.GMController,firstpkg_lua_scripts_features_gm.bundle,GMController,126,function GMController:setDebugUserInfo(info)
+features.gm.controllers.moduleControllers.GMController,firstpkg_lua_scripts_features_gm.bundle,GMController,131,function GMController:copyUserInfo()
+features.gm.controllers.moduleControllers.GMController,firstpkg_lua_scripts_features_gm.bundle,GMController,141,function GMController:onResetGame()
+features.gm.controllers.moduleControllers.GMController,firstpkg_lua_scripts_features_gm.bundle,GMController,145,function GMController:getGMWidgetData(config)
+features.gm.controllers.moduleControllers.GMController,firstpkg_lua_scripts_features_gm.bundle,GMButton,159,return PanelConst.GMButton
+features.gm.controllers.moduleControllers.GMController,firstpkg_lua_scripts_features_gm.bundle,GMController,167,"function GMController:SetPreInputStrs(index, str)"
+features.gm.controllers.moduleControllers.GMController,firstpkg_lua_scripts_features_gm.bundle,GMController,171,function GMController:GetPreInputStrs(index)
+features.gm.controllers.moduleControllers.GMController,firstpkg_lua_scripts_features_gm.bundle,GMController,175,"function GMController:AddPreLogStrTable(gmStr, resultStr)"
+features.gm.controllers.moduleControllers.GMController,firstpkg_lua_scripts_features_gm.bundle,GMController,185,function GMController:ClearPreLogStrTable()
+features.gm.controllers.moduleControllers.GMController,firstpkg_lua_scripts_features_gm.bundle,GMController,189,function GMController:GetPreLogStrTable()
+features.gm.controllers.moduleControllers.GMController,firstpkg_lua_scripts_features_gm.bundle,GMController,193,return GMController
+features.gm.controllers.moduleControllers.GMCustomController,firstpkg_lua_scripts_features_gm.bundle,GMCustomController,2,"local GMCustomController = class(""GMCustomController"", Base)"
+features.gm.controllers.moduleControllers.GMCustomController,firstpkg_lua_scripts_features_gm.bundle,GMCustomController,2,"local GMCustomController = class(""GMCustomController"", Base)"
+features.gm.controllers.moduleControllers.GMCustomController,firstpkg_lua_scripts_features_gm.bundle,GMCustomController,8,function GMCustomController:getAddress()
+features.gm.controllers.moduleControllers.GMCustomController,firstpkg_lua_scripts_features_gm.bundle,GMCustomController,12,function GMCustomController:onCreate(config)
+features.gm.controllers.moduleControllers.GMCustomController,firstpkg_lua_scripts_features_gm.bundle,GMCustomController,17,function GMCustomController:onInit()
+features.gm.controllers.moduleControllers.GMCustomController,firstpkg_lua_scripts_features_gm.bundle,GMCustomController,31,function GMCustomController:onDestroy()
+features.gm.controllers.moduleControllers.GMCustomController,firstpkg_lua_scripts_features_gm.bundle,GMCustomController,36,return GMCustomController
+features.gm.controllers.viewControllers.panels.GMEntrance,firstpkg_lua_scripts_features_gm.bundle,GMEntrance,6,---@class GMEntrance : BaseFullPanelController
+features.gm.controllers.viewControllers.panels.GMEntrance,firstpkg_lua_scripts_features_gm.bundle,GMEntrance,8,"local GMEntrance = class(""GMEntrance"", BaseFullPanelController)"
+features.gm.controllers.viewControllers.panels.GMEntrance,firstpkg_lua_scripts_features_gm.bundle,GMEntrance,8,"local GMEntrance = class(""GMEntrance"", BaseFullPanelController)"
+features.gm.controllers.viewControllers.panels.GMEntrance,firstpkg_lua_scripts_features_gm.bundle,GMEntrance,9,GMEntrance.Const = {
+features.gm.controllers.viewControllers.panels.GMEntrance,firstpkg_lua_scripts_features_gm.bundle,GMEntrance,14,function GMEntrance:onOpen(params)
+features.gm.controllers.viewControllers.panels.GMEntrance,firstpkg_lua_scripts_features_gm.bundle,GMEntrance,27,if self._fpsDeltaTime >= GMEntrance.Const.FPSRefreshTime then
+features.gm.controllers.viewControllers.panels.GMEntrance,firstpkg_lua_scripts_features_gm.bundle,GMEntrance,35,function GMEntrance:update()
+features.gm.controllers.viewControllers.panels.GMEntrance,firstpkg_lua_scripts_features_gm.bundle,GMEntrance,42,function GMEntrance:onClose()
+features.gm.controllers.viewControllers.panels.GMEntrance,firstpkg_lua_scripts_features_gm.bundle,GMEntrance,51,function GMEntrance:onClick()
+features.gm.controllers.viewControllers.panels.GMEntrance,firstpkg_lua_scripts_features_gm.bundle,GMPanel,54,OpenPanel(PanelConst.GMPanel)
+features.gm.controllers.viewControllers.panels.GMEntrance,firstpkg_lua_scripts_features_gm.bundle,GMEntrance,57,function GMEntrance:onDrag()
+features.gm.controllers.viewControllers.panels.GMEntrance,firstpkg_lua_scripts_features_gm.bundle,GMEntrance,61,function GMEntrance:onEndDrag()
+features.gm.controllers.viewControllers.panels.GMEntrance,firstpkg_lua_scripts_features_gm.bundle,GMEntrance,69,function GMEntrance:bind(gameObject)
+features.gm.controllers.viewControllers.panels.GMEntrance,firstpkg_lua_scripts_features_gm.bundle,GMEntrance,93,function GMEntrance:unbind()
+features.gm.controllers.viewControllers.panels.GMEntrance,firstpkg_lua_scripts_features_gm.bundle,GMEntrance,97,function GMEntrance:bindWidgets()
+features.gm.controllers.viewControllers.panels.GMEntrance,firstpkg_lua_scripts_features_gm.bundle,GMEntrance,100,function GMEntrance:bindListeners()
+features.gm.controllers.viewControllers.panels.GMEntrance,firstpkg_lua_scripts_features_gm.bundle,GMEntrance,103,function GMEntrance:unbindListeners()
+features.gm.controllers.viewControllers.panels.GMEntrance,firstpkg_lua_scripts_features_gm.bundle,GMEntrance,107,return GMEntrance
+features.gm.controllers.viewControllers.panels.GMPanel,firstpkg_lua_scripts_features_gm.bundle,GMPanel,6,---@class GMPanel : BaseFullPanelController
+features.gm.controllers.viewControllers.panels.GMPanel,firstpkg_lua_scripts_features_gm.bundle,GMPanel,8,"local GMPanel = class(""GMPanel"", BaseFullPanelController)"
+features.gm.controllers.viewControllers.panels.GMPanel,firstpkg_lua_scripts_features_gm.bundle,GMPanel,8,"local GMPanel = class(""GMPanel"", BaseFullPanelController)"
+features.gm.controllers.viewControllers.panels.GMPanel,firstpkg_lua_scripts_features_gm.bundle,GMPanel,14,function GMPanel:onInit(params)
+features.gm.controllers.viewControllers.panels.GMPanel,firstpkg_lua_scripts_features_gm.bundle,GMCommandView,19,PanelConst.GMCommandView
+features.gm.controllers.viewControllers.panels.GMPanel,firstpkg_lua_scripts_features_gm.bundle,GMPanel,25,function GMPanel:onOpen(params)
+features.gm.controllers.viewControllers.panels.GMPanel,firstpkg_lua_scripts_features_gm.bundle,GMPanel,28,function GMPanel:initListeners()
+features.gm.controllers.viewControllers.panels.GMPanel,firstpkg_lua_scripts_features_gm.bundle,GMPanel,33,function GMPanel:update()
+features.gm.controllers.viewControllers.panels.GMPanel,firstpkg_lua_scripts_features_gm.bundle,GMPanel,37,function GMPanel:onClose()
+features.gm.controllers.viewControllers.panels.GMPanel,firstpkg_lua_scripts_features_gm.bundle,GMPanel,41,function GMPanel:updateTitle()
+features.gm.controllers.viewControllers.panels.GMPanel,firstpkg_lua_scripts_features_gm.bundle,GMPanel,50,function GMPanel:updateTabs(data)
+features.gm.controllers.viewControllers.panels.GMPanel,firstpkg_lua_scripts_features_gm.bundle,GMPanel,56,function GMPanel:getContentRt()
+features.gm.controllers.viewControllers.panels.GMPanel,firstpkg_lua_scripts_features_gm.bundle,GMPanel,60,"function GMPanel:onSelectTabItem(isOn, data, index)"
+features.gm.controllers.viewControllers.panels.GMPanel,firstpkg_lua_scripts_features_gm.bundle,GMPanel,66,"function GMPanel:updateContentView(index, visible)"
+features.gm.controllers.viewControllers.panels.GMPanel,firstpkg_lua_scripts_features_gm.bundle,GMPanel,93,function GMPanel:onTabsItemGenerated(item)
+features.gm.controllers.viewControllers.panels.GMPanel,firstpkg_lua_scripts_features_gm.bundle,GMPanel,108,function GMPanel:onClickShowRSDebugPanel()
+features.gm.controllers.viewControllers.panels.GMPanel,firstpkg_lua_scripts_features_gm.bundle,GMPanel,113,function GMPanel:onClickSwitchTimeButton()
+features.gm.controllers.viewControllers.panels.GMPanel,firstpkg_lua_scripts_features_gm.bundle,GMPanel,120,function GMPanel:bind(gameObject)
+features.gm.controllers.viewControllers.panels.GMPanel,firstpkg_lua_scripts_features_gm.bundle,GMPanel,182,function GMPanel:unbind()
+features.gm.controllers.viewControllers.panels.GMPanel,firstpkg_lua_scripts_features_gm.bundle,GMPanel,186,function GMPanel:bindWidgets()
+features.gm.controllers.viewControllers.panels.GMPanel,firstpkg_lua_scripts_features_gm.bundle,GMPanel,189,function GMPanel:bindListeners()
+features.gm.controllers.viewControllers.panels.GMPanel,firstpkg_lua_scripts_features_gm.bundle,GMPanel,196,function GMPanel:unbindListeners()
+features.gm.controllers.viewControllers.panels.GMPanel,firstpkg_lua_scripts_features_gm.bundle,GMPanel,208,return GMPanel
+features.gm.controllers.viewControllers.widgets.GMButton,firstpkg_lua_scripts_features_gm.bundle,GMButton,4,---@class GMButton : BaseWidgetController
+features.gm.controllers.viewControllers.widgets.GMButton,firstpkg_lua_scripts_features_gm.bundle,GMButton,5,"local GMButton = class(""GMButton"", BaseWidgetController)"
+features.gm.controllers.viewControllers.widgets.GMButton,firstpkg_lua_scripts_features_gm.bundle,GMButton,5,"local GMButton = class(""GMButton"", BaseWidgetController)"
+features.gm.controllers.viewControllers.widgets.GMButton,firstpkg_lua_scripts_features_gm.bundle,GMButton,8,"function GMButton:updateWidget(data, index)"
+features.gm.controllers.viewControllers.widgets.GMButton,firstpkg_lua_scripts_features_gm.bundle,GMButton,15,function GMButton:onClickRoot()
+features.gm.controllers.viewControllers.widgets.GMButton,firstpkg_lua_scripts_features_gm.bundle,GMButton,21,function GMButton:bind(gameObject)
+features.gm.controllers.viewControllers.widgets.GMButton,firstpkg_lua_scripts_features_gm.bundle,GMButton,39,function GMButton:unbind()
+features.gm.controllers.viewControllers.widgets.GMButton,firstpkg_lua_scripts_features_gm.bundle,GMButton,43,function GMButton:bindWidgets()
+features.gm.controllers.viewControllers.widgets.GMButton,firstpkg_lua_scripts_features_gm.bundle,GMButton,47,function GMButton:bindListeners()
+features.gm.controllers.viewControllers.widgets.GMButton,firstpkg_lua_scripts_features_gm.bundle,GMButton,51,function GMButton:unbindListeners()
+features.gm.controllers.viewControllers.widgets.GMButton,firstpkg_lua_scripts_features_gm.bundle,GMButton,56,return GMButton
+features.gm.controllers.viewControllers.widgets.GMCommandView,firstpkg_lua_scripts_features_gm.bundle,GMCommandView,6,---@class GMCommandView : BaseWidgetController
+features.gm.controllers.viewControllers.widgets.GMCommandView,firstpkg_lua_scripts_features_gm.bundle,GMCommandView,8,"local GMCommandView = class(""GMCommandView"", BaseWidgetController)"
+features.gm.controllers.viewControllers.widgets.GMCommandView,firstpkg_lua_scripts_features_gm.bundle,GMCommandView,8,"local GMCommandView = class(""GMCommandView"", BaseWidgetController)"
+features.gm.controllers.viewControllers.widgets.GMCommandView,firstpkg_lua_scripts_features_gm.bundle,GMCommandView,10,function GMCommandView:onShow(params)
+features.gm.controllers.viewControllers.widgets.GMCommandView,firstpkg_lua_scripts_features_gm.bundle,GMCommandView,15,function GMCommandView:SetPanelAction(isAction)
+features.gm.controllers.viewControllers.widgets.GMCommandView,firstpkg_lua_scripts_features_gm.bundle,GMCommandView,21,function GMCommandView:updateView()
+features.gm.controllers.viewControllers.widgets.GMCommandView,firstpkg_lua_scripts_features_gm.bundle,GMController,44,self.CMD1.TMP_InputField.text = ModuleControllerCenter.GMController:GetPreInputStrs(1)
+features.gm.controllers.viewControllers.widgets.GMCommandView,firstpkg_lua_scripts_features_gm.bundle,GMController,45,self.CMD2.TMP_InputField.text = ModuleControllerCenter.GMController:GetPreInputStrs(2)
+features.gm.controllers.viewControllers.widgets.GMCommandView,firstpkg_lua_scripts_features_gm.bundle,GMController,46,self.CMD_Buff.TMP_InputField.text = ModuleControllerCenter.GMController:GetPreInputStrs(3)
+features.gm.controllers.viewControllers.widgets.GMCommandView,firstpkg_lua_scripts_features_gm.bundle,GMCommandView,51,function GMCommandView:getGraphicsApiInfo()
+features.gm.controllers.viewControllers.widgets.GMCommandView,firstpkg_lua_scripts_features_gm.bundle,GMCommandView,57,function GMCommandView:getWeek(startTime)
+features.gm.controllers.viewControllers.widgets.GMCommandView,firstpkg_lua_scripts_features_gm.bundle,GMCommandView,79,function GMCommandView:updateLog()
+features.gm.controllers.viewControllers.widgets.GMCommandView,firstpkg_lua_scripts_features_gm.bundle,GMController,80,local logStrTable = ModuleControllerCenter.GMController:GetPreLogStrTable()
+features.gm.controllers.viewControllers.widgets.GMCommandView,firstpkg_lua_scripts_features_gm.bundle,GMCommandView,88,function GMCommandView:clickSend(index)
+features.gm.controllers.viewControllers.widgets.GMCommandView,firstpkg_lua_scripts_features_gm.bundle,GMController,90,ModuleControllerCenter.GMController:sendGMCommand(gmStr)
+features.gm.controllers.viewControllers.widgets.GMCommandView,firstpkg_lua_scripts_features_gm.bundle,GMCommandView,96,function GMCommandView:onClickBtn_Copy()
+features.gm.controllers.viewControllers.widgets.GMCommandView,firstpkg_lua_scripts_features_gm.bundle,GMController,98,ModuleControllerCenter.GMController:copyUserInfo()
+features.gm.controllers.viewControllers.widgets.GMCommandView,firstpkg_lua_scripts_features_gm.bundle,GMCommandView,101,function GMCommandView:onClickBtn_Help()
+features.gm.controllers.viewControllers.widgets.GMCommandView,firstpkg_lua_scripts_features_gm.bundle,GMCommandView,106,function GMCommandView:onClickBtn_Clear()
+features.gm.controllers.viewControllers.widgets.GMCommandView,firstpkg_lua_scripts_features_gm.bundle,GMController,108,ModuleControllerCenter.GMController:ClearPreLogStrTable()
+features.gm.controllers.viewControllers.widgets.GMCommandView,firstpkg_lua_scripts_features_gm.bundle,GMCommandView,112,function GMCommandView:onClickBtn_Reset()
+features.gm.controllers.viewControllers.widgets.GMCommandView,firstpkg_lua_scripts_features_gm.bundle,GMCommandView,122,function GMCommandView:onClickBtn_send()
+features.gm.controllers.viewControllers.widgets.GMCommandView,firstpkg_lua_scripts_features_gm.bundle,GMController,125,ModuleControllerCenter.GMController:rawSendGMCommond(gmStr)
+features.gm.controllers.viewControllers.widgets.GMCommandView,firstpkg_lua_scripts_features_gm.bundle,GMCommandView,128,function GMCommandView:onClickBtn_send_1()
+features.gm.controllers.viewControllers.widgets.GMCommandView,firstpkg_lua_scripts_features_gm.bundle,GMController,130,ModuleControllerCenter.GMController:rawSendGMCommond(gmStr)
+features.gm.controllers.viewControllers.widgets.GMCommandView,firstpkg_lua_scripts_features_gm.bundle,GMCommandView,133,function GMCommandView:onClickBtn_Server()
+features.gm.controllers.viewControllers.widgets.GMCommandView,firstpkg_lua_scripts_features_gm.bundle,GMController,137,ModuleControllerCenter.GMController:rawSendGMCommond(buffIdStr)
+features.gm.controllers.viewControllers.widgets.GMCommandView,firstpkg_lua_scripts_features_gm.bundle,GMCommandView,140,function GMCommandView:onCMD1InputValueChg(value)
+features.gm.controllers.viewControllers.widgets.GMCommandView,firstpkg_lua_scripts_features_gm.bundle,GMCommandView,142,function GMCommandView:onCMD1InputEndEdit(value)
+features.gm.controllers.viewControllers.widgets.GMCommandView,firstpkg_lua_scripts_features_gm.bundle,GMController,143,"ModuleControllerCenter.GMController:SetPreInputStrs(1, value)"
+features.gm.controllers.viewControllers.widgets.GMCommandView,firstpkg_lua_scripts_features_gm.bundle,GMCommandView,145,function GMCommandView:onCMD1InputSelect(value)
+features.gm.controllers.viewControllers.widgets.GMCommandView,firstpkg_lua_scripts_features_gm.bundle,GMCommandView,147,function GMCommandView:onCMD1InputDeselect(value)
+features.gm.controllers.viewControllers.widgets.GMCommandView,firstpkg_lua_scripts_features_gm.bundle,GMCommandView,149,function GMCommandView:onCMD2InputValueChg(value)
+features.gm.controllers.viewControllers.widgets.GMCommandView,firstpkg_lua_scripts_features_gm.bundle,GMCommandView,151,function GMCommandView:onCMD2InputEndEdit(value)
+features.gm.controllers.viewControllers.widgets.GMCommandView,firstpkg_lua_scripts_features_gm.bundle,GMController,152,"ModuleControllerCenter.GMController:SetPreInputStrs(2, value)"
+features.gm.controllers.viewControllers.widgets.GMCommandView,firstpkg_lua_scripts_features_gm.bundle,GMCommandView,154,function GMCommandView:onCMD2InputSelect(value)
+features.gm.controllers.viewControllers.widgets.GMCommandView,firstpkg_lua_scripts_features_gm.bundle,GMCommandView,156,function GMCommandView:onCMD2InputDeselect(value)
+features.gm.controllers.viewControllers.widgets.GMCommandView,firstpkg_lua_scripts_features_gm.bundle,GMCommandView,158,function GMCommandView:onCMD_BuffInputValueChg(value)
+features.gm.controllers.viewControllers.widgets.GMCommandView,firstpkg_lua_scripts_features_gm.bundle,GMCommandView,160,function GMCommandView:onCMD_BuffInputEndEdit(value)
+features.gm.controllers.viewControllers.widgets.GMCommandView,firstpkg_lua_scripts_features_gm.bundle,GMController,161,"ModuleControllerCenter.GMController:SetPreInputStrs(3, value)"
+features.gm.controllers.viewControllers.widgets.GMCommandView,firstpkg_lua_scripts_features_gm.bundle,GMCommandView,163,function GMCommandView:onCMD_BuffInputSelect(value)
+features.gm.controllers.viewControllers.widgets.GMCommandView,firstpkg_lua_scripts_features_gm.bundle,GMCommandView,165,function GMCommandView:onCMD_BuffInputDeselect(value)
+features.gm.controllers.viewControllers.widgets.GMCommandView,firstpkg_lua_scripts_features_gm.bundle,GMCommandView,167,function GMCommandView:onUploadLogInputValueChg(value)
+features.gm.controllers.viewControllers.widgets.GMCommandView,firstpkg_lua_scripts_features_gm.bundle,GMCommandView,169,function GMCommandView:onUploadLogInputEndEdit(value)
+features.gm.controllers.viewControllers.widgets.GMCommandView,firstpkg_lua_scripts_features_gm.bundle,GMCommandView,171,function GMCommandView:onUploadLogInputSelect(value)
+features.gm.controllers.viewControllers.widgets.GMCommandView,firstpkg_lua_scripts_features_gm.bundle,GMCommandView,173,function GMCommandView:onUploadLogInputDeselect(value)
+features.gm.controllers.viewControllers.widgets.GMCommandView,firstpkg_lua_scripts_features_gm.bundle,GMCommandView,176,function GMCommandView:onClickBtn_uploadLog()
+features.gm.controllers.viewControllers.widgets.GMCommandView,firstpkg_lua_scripts_features_gm.bundle,GMCommandView,181,function GMCommandView:onClickBtn_SetTime()
+features.gm.controllers.viewControllers.widgets.GMCommandView,firstpkg_lua_scripts_features_gm.bundle,GMController,184,"ModuleControllerCenter.GMController:sendGMCommand(string.format(""timeset %s-%s-%s 23:59:50"", timeTable.year, timeTable.month, timeTable.day))"
+features.gm.controllers.viewControllers.widgets.GMCommandView,firstpkg_lua_scripts_features_gm.bundle,GMCommandView,187,function GMCommandView:onCMD1InputSubmit(value)
+features.gm.controllers.viewControllers.widgets.GMCommandView,firstpkg_lua_scripts_features_gm.bundle,GMCommandView,189,function GMCommandView:onCMD2InputSubmit(value)
+features.gm.controllers.viewControllers.widgets.GMCommandView,firstpkg_lua_scripts_features_gm.bundle,GMCommandView,191,function GMCommandView:onCMD_BuffInputSubmit(value)
+features.gm.controllers.viewControllers.widgets.GMCommandView,firstpkg_lua_scripts_features_gm.bundle,GMCommandView,193,function GMCommandView:onUploadLogInputSubmit(value)
+features.gm.controllers.viewControllers.widgets.GMCommandView,firstpkg_lua_scripts_features_gm.bundle,GMCommandView,196,function GMCommandView:onClickBtn_Timeadd1h()
+features.gm.controllers.viewControllers.widgets.GMCommandView,firstpkg_lua_scripts_features_gm.bundle,GMController,198,"ModuleControllerCenter.GMController:rawSendGMCommond(""timeadd 1h"")"
+features.gm.controllers.viewControllers.widgets.GMCommandView,firstpkg_lua_scripts_features_gm.bundle,GMCommandView,201,function GMCommandView:onClickBtn_Timeadd3m()
+features.gm.controllers.viewControllers.widgets.GMCommandView,firstpkg_lua_scripts_features_gm.bundle,GMController,203,"ModuleControllerCenter.GMController:rawSendGMCommond(""timeadd 3m"")"
+features.gm.controllers.viewControllers.widgets.GMCommandView,firstpkg_lua_scripts_features_gm.bundle,GMCommandView,206,function GMCommandView:onClickBtn_Timeadd10s()
+features.gm.controllers.viewControllers.widgets.GMCommandView,firstpkg_lua_scripts_features_gm.bundle,GMController,208,"ModuleControllerCenter.GMController:rawSendGMCommond(""timeadd 10s"")"
+features.gm.controllers.viewControllers.widgets.GMCommandView,firstpkg_lua_scripts_features_gm.bundle,GMCommandView,211,function GMCommandView:onClickBtn_Timeadd1m()
+features.gm.controllers.viewControllers.widgets.GMCommandView,firstpkg_lua_scripts_features_gm.bundle,GMController,213,"ModuleControllerCenter.GMController:rawSendGMCommond(""timeadd 1m"")"
+features.gm.controllers.viewControllers.widgets.GMCommandView,firstpkg_lua_scripts_features_gm.bundle,GMCommandView,216,function GMCommandView:onClickBtn_Timeadd30s()
+features.gm.controllers.viewControllers.widgets.GMCommandView,firstpkg_lua_scripts_features_gm.bundle,GMController,218,"ModuleControllerCenter.GMController:rawSendGMCommond(""timeadd 30s"")"
+features.gm.controllers.viewControllers.widgets.GMCommandView,firstpkg_lua_scripts_features_gm.bundle,GMCommandView,222,function GMCommandView:bind(gameObject)
+features.gm.controllers.viewControllers.widgets.GMCommandView,firstpkg_lua_scripts_features_gm.bundle,GMCommandView,358,function GMCommandView:unbind()
+features.gm.controllers.viewControllers.widgets.GMCommandView,firstpkg_lua_scripts_features_gm.bundle,GMCommandView,362,function GMCommandView:bindWidgets()
+features.gm.controllers.viewControllers.widgets.GMCommandView,firstpkg_lua_scripts_features_gm.bundle,GMCommandView,365,function GMCommandView:bindListeners()
+features.gm.controllers.viewControllers.widgets.GMCommandView,firstpkg_lua_scripts_features_gm.bundle,GMCommandView,402,function GMCommandView:unbindListeners()
+features.gm.controllers.viewControllers.widgets.GMCommandView,firstpkg_lua_scripts_features_gm.bundle,GMCommandView,440,function GMCommandView:initListeners()
+features.gm.controllers.viewControllers.widgets.GMCommandView,firstpkg_lua_scripts_features_gm.bundle,GMCommandView,444,"function GMCommandView:onGMCmd(rspData, reqData, code)"
+features.gm.controllers.viewControllers.widgets.GMCommandView,firstpkg_lua_scripts_features_gm.bundle,GMController,446,"ModuleControllerCenter.GMController:AddPreLogStrTable(gmCmd, rspData.rslt)"
+features.gm.controllers.viewControllers.widgets.GMCommandView,firstpkg_lua_scripts_features_gm.bundle,GMCommandView,450,return GMCommandView
+features.gm.controllers.viewControllers.widgets.GMCustomItem,firstpkg_lua_scripts_features_gm.bundle,GMButton,62,"return self.GMButton.GameObject, require(""features.gm.controllers.viewControllers.widgets.GMButton"")"
+features.gm.controllers.viewControllers.widgets.GMCustomItem,firstpkg_lua_scripts_features_gm.bundle,GMButton,62,"return self.GMButton.GameObject, require(""features.gm.controllers.viewControllers.widgets.GMButton"")"
+features.gm.controllers.viewControllers.widgets.GMCustomItem,firstpkg_lua_scripts_features_gm.bundle,GMButton,109,self.GMButton = {
+features.gm.controllers.viewControllers.widgets.GMDropdown,firstpkg_lua_scripts_features_gm.bundle,GMButton,71,self.GMButton = {
+features.gm.controllers.viewControllers.widgets.GMDropdown,firstpkg_lua_scripts_features_gm.bundle,GMButton,89,self.GMButton.Button.onClick:AddListener(self:cacheHandler(self.onClickGMButton))
+features.gm.controllers.viewControllers.widgets.GMDropdown,firstpkg_lua_scripts_features_gm.bundle,GMButton,94,self.GMButton.Button.onClick:RemoveAllListeners()
+features.gm.controllers.viewControllers.widgets.GMInput2,firstpkg_lua_scripts_features_gm.bundle,GMButton,89,self.GMButton = {
+features.gm.controllers.viewControllers.widgets.GMInput2,firstpkg_lua_scripts_features_gm.bundle,GMButton,117,self.GMButton.Button.onClick:AddListener(self:cacheHandler(self.onClickGMButton))
+features.gm.controllers.viewControllers.widgets.GMInput2,firstpkg_lua_scripts_features_gm.bundle,GMButton,131,self.GMButton.Button.onClick:RemoveAllListeners()
+features.gm.controllers.viewControllers.widgets.GMInput,firstpkg_lua_scripts_features_gm.bundle,GMButton,56,self.GMButton = {
+features.gm.controllers.viewControllers.widgets.GMInput,firstpkg_lua_scripts_features_gm.bundle,GMButton,73,self.GMButton.Button.onClick:AddListener(self:cacheHandler(self.onClickGMButton))
+features.gm.controllers.viewControllers.widgets.GMInput,firstpkg_lua_scripts_features_gm.bundle,GMButton,77,self.GMButton.Button.onClick:RemoveAllListeners()
+features.gm.controllers.viewControllers.widgets.GMNumDropdown,firstpkg_lua_scripts_features_gm.bundle,GMButton,81,self.GMButton = {
+features.gm.controllers.viewControllers.widgets.GMNumDropdown,firstpkg_lua_scripts_features_gm.bundle,GMButton,99,self.GMButton.Button.onClick:AddListener(self:cacheHandler(self.onClickGMButton))
+features.gm.controllers.viewControllers.widgets.GMNumDropdown,firstpkg_lua_scripts_features_gm.bundle,GMButton,104,self.GMButton.Button.onClick:RemoveAllListeners()
+features.gm.controllers.viewControllers.widgets.GMNumSearchDropdown,firstpkg_lua_scripts_features_gm.bundle,GMButton,73,self.GMButton = {
+features.gm.controllers.viewControllers.widgets.GMNumSearchDropdown,firstpkg_lua_scripts_features_gm.bundle,GMButton,92,self.GMButton.Button.onClick:AddListener(self:cacheHandler(self.onClickGMButton))
+features.gm.controllers.viewControllers.widgets.GMNumSearchDropdown,firstpkg_lua_scripts_features_gm.bundle,GMButton,98,self.GMButton.Button.onClick:RemoveAllListeners()
+features.login.viewControllers.panels.DebugLoginPanel,firstpkg_lua_scripts_features_login.bundle,GMController,266,"ModuleControllerCenter.GMController:setDebugLoginInfo(string.format(""【用户名】：%s【服务器】：%s"", uid, server.tag))"
+features.login.viewControllers.panels.DebugLoginReviewPanel,firstpkg_lua_scripts_features_login.bundle,GMController,100,"ModuleControllerCenter.GMController:setDebugLoginInfo(string.format(""【用户名】：%s【服务器】：%s"", uid, server.tag))"
+features.mapBattle.MapBattleController,firstpkg_lua_scripts_features_mapbattle.bundle,GMController,140,ModuleControllerCenter.GMController:sendGMCommand(buildCmd(opts.roomId))
+features.pay.PayController,firstpkg_lua_scripts_features_pay.bundle,GMController,257,ModuleControllerCenter.GMController:sendGMCommand(self.giftOrder:getGmBuyGiftSendData())
+features.personalSpace.DatabasePersonal,firstpkg_lua_scripts_features_personalspace.bundle,GMController,1207,"ModuleControllerCenter.GMController:setDebugUserInfo(string.format(""【UTC】：%s 【区服】：%s【UID】：%s"", time.getUTCFormatYMDHMS(), self._data.selfserverId, self._data.selfpuid))"
+features.scene.entity.GuideScene,firstpkg_lua_scripts_features_scene.bundle,GMController,56,ModuleControllerCenter.GMController:showGmEntrance()
+features.scene.entity.HomeScene,firstpkg_lua_scripts_features_scene.bundle,GMController,43,ModuleControllerCenter.GMController:showGmEntrance()
+features.scene.entity.IosTestScene,firstpkg_lua_scripts_features_scene.bundle,GMController,53,ModuleControllerCenter.GMController:showGmEntrance()
+features.window.moduleControllers.WindowsController,firstpkg_lua_scripts_features_window.bundle,GMPanel,154,if self:isPanelOpened(PanelConst.GMPanel.panelname) then
+features.window.moduleControllers.WindowsController,firstpkg_lua_scripts_features_window.bundle,GMPanel,156,local gmpanel = self:getPanelCtl(PanelConst.GMPanel)
