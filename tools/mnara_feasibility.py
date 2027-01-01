@@ -555,7 +555,7 @@ def main() -> int:
                           and not e.filename.lower().endswith((".bundle", ".assets"))]
             say(f"- مرشّحات المانيفست: {len(candidates)}")
             gm_entry = next((e for e in infos if os.path.basename(e.filename) == GM_BUNDLE), None)
-            gm_raw = read_entry(pad_path, GM_BUNDLE) if gm_entry else b""
+            gm_raw = read_entry(pad_path, gm_entry.filename) if gm_entry else b""
             say(f"- حزمة GM داخل الأرشيف: {len(gm_raw):,} بايت (مشفّرة: "
                 f"{'نعم' if gm_raw.startswith(pipe.ACTR_MAGIC) else 'لا'})")
 
