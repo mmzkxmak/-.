@@ -8,7 +8,7 @@
 [export] split_pad_sy.apk: 2036 bundle(s), 4 worker(s)
 [export] 161/2036 bundles done, 3 worker(s) running
 [export] 321/2036 bundles done, 2 worker(s) running
-[export] 481/2036 bundles done, 1 worker(s) running
+[export] 481/2036 bundles done, 3 worker(s) running
 [export] 641/2036 bundles done, 3 worker(s) running
 [export] 801/2036 bundles done, 3 worker(s) running
 [export] 961/2036 bundles done, 3 worker(s) running
@@ -18,24 +18,24 @@
 [export] 1601/2036 bundles done, 3 worker(s) running
 [export] 1761/2036 bundles done, 3 worker(s) running
 [export] 1921/2036 bundles done, 3 worker(s) running
-[stage] 00:35:02 extraction done peak_rss=57MiB free_disk=86.3GiB
+[stage] 01:14:38 extraction done peak_rss=58MiB free_disk=86.3GiB
 [analysis] configs / localization / graph / fts / archives
-[stage] 00:35:03 il2cpp start peak_rss=58MiB free_disk=86.3GiB
+[stage] 01:14:39 il2cpp start peak_rss=58MiB free_disk=86.3GiB
 [analysis] il2cpp metadata / strings
-[stage] 00:35:06 il2cpp done peak_rss=191MiB free_disk=86.3GiB
-[stage] 00:35:07 configs start peak_rss=191MiB free_disk=86.3GiB
-[stage] 00:35:07 configs done peak_rss=191MiB free_disk=86.3GiB
-[stage] 00:35:12 l10n done peak_rss=191MiB free_disk=86.3GiB
-[stage] 00:35:13 graph done peak_rss=191MiB free_disk=86.3GiB
-[stage] 00:35:18 fts done peak_rss=191MiB free_disk=86.0GiB
-[stage] 00:35:35 archives done peak_rss=191MiB free_disk=85.3GiB
+[stage] 01:14:42 il2cpp done peak_rss=191MiB free_disk=86.3GiB
+[stage] 01:14:43 configs start peak_rss=191MiB free_disk=86.3GiB
+[stage] 01:14:43 configs done peak_rss=191MiB free_disk=86.3GiB
+[stage] 01:14:47 l10n done peak_rss=191MiB free_disk=86.3GiB
+[stage] 01:14:47 graph done peak_rss=191MiB free_disk=86.3GiB
+[stage] 01:14:52 fts done peak_rss=191MiB free_disk=86.0GiB
+[stage] 01:15:09 archives done peak_rss=191MiB free_disk=85.3GiB
 [analysis] code study: classes / methods / configs / commands
-[stage] 00:37:34 study done peak_rss=354MiB free_disk=85.3GiB
+[stage] 01:17:07 study done peak_rss=354MiB free_disk=85.3GiB
 [analysis] configs=29 l10n_langs=18 graph=3784nodes/7899edges fts_chunks=94066 archives=6
 # Mnara.apks extraction
 
 - source: `Mnara.apks` — 459,739,793 bytes
-- mode: `full`, workers: 4, elapsed: 144s
+- mode: `full`, workers: 4, elapsed: 145s
 - splits: base.apk (1 bundles), split_config.arm64_v8a.apk (0 bundles), split_pad_sy.apk (2036 bundles)
 - bundles processed: 2,038 (ACTR: 98)
 - objects: 399,633

@@ -53,6 +53,11 @@ methods: struct 36 B rows=102,945 parsed=102,945 (type counters expect 102,945)
 fields: struct 12 B rows=58,797 (type counters expect 58,797)
 types: 14,096 from typeDefinitions (images declare 14,096)
 libil2cpp.so: 76,553,464 bytes, 2 PT_LOAD segments
+binary: sections=il2cpp:6.38, .rela.dyn:3.22, .eh_frame:4.95, .rodata:4.16, .text:5.82
+binary: strings global-metadata.dat=1 mscorlib=66 Assembly-CSharp=2 System.Object=55 Il2Cpp=4 libil2cpp=77 UnityEngine.CoreModule=1 BINDER=0
+binary: registration candidate at 72,598,640 count=7,238 model=pointer score=1.00
+binary: registration candidate at 72,598,720 count=14,096 model=pointer score=1.00
+binary: registration candidate at 73,133,512 count=1,814 model=flat16 score=1.00
 types array: probing with indices 14095, 11746, 9397, 7048, 4699, 2350
   flat/16 → index 14095: 8 occurrences, 8 bases
   flat/16 → index 11746: 6 occurrences, 6 bases
