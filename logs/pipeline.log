@@ -19,3 +19,5 @@
 [export] 1761/2036 bundles done, 3 worker(s) running
 [export] 1921/2036 bundles done, 3 worker(s) running
 [stage] 13:58:27 extraction done peak_rss=58MiB free_disk=86.2GiB
+[analysis] configs / localization / graph / fts / archives
+[stage] 13:58:28 il2cpp start peak_rss=58MiB free_disk=86.2GiB
