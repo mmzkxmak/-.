@@ -146,6 +146,43 @@ class PatchError(RuntimeError):
     """The module does not look like what we patched before — refuse to guess."""
 
 
+def match_brace(text: str, start: int) -> int:
+    """Index of the `}` matching the `{` at `start`, skipping strings and comments."""
+    depth = 0
+    index = start
+    length = len(text)
+    while index < length:
+        char = text[index]
+        if char == "-" and text.startswith("--", index):
+            if text.startswith("--[[", index):
+                end = text.find("]]", index + 4)
+                index = length if end < 0 else end + 2
+                continue
+            end = text.find("\n", index)
+            index = length if end < 0 else end + 1
+            continue
+        if char in "\"'":
+            quote = char
+            index += 1
+            while index < length:
+                if text[index] == "\\":
+                    index += 2
+                    continue
+                if text[index] == quote:
+                    index += 1
+                    break
+                index += 1
+            continue
+        if char == "{":
+            depth += 1
+        elif char == "}":
+            depth -= 1
+            if depth == 0:
+                return index
+        index += 1
+    return -1
+
+
 def read_module(path: str) -> str:
     with open(path, "r", encoding="utf-8", errors="replace") as fh:
         return fh.read()
@@ -176,14 +213,16 @@ def patch_config(text: str, module_name: str) -> tuple[str, bool]:
     literal = RETURN_LITERAL_RE.search(text)
     if literal:
         # `return { ... }` — add the two keys as the first fields of the table
-        line_end = text.find("\n", literal.start())
-        line_end = len(text) if line_end < 0 else line_end
+        open_brace = text.index("{", literal.start())
+        close_brace = match_brace(text, open_brace)
+        if close_brace < 0:
+            raise PatchError(f"{module_name}: unbalanced table constructor after `return`")
         fields = (
             "\n    -- [gm-toggle] independent switch, added by tools/gm_patch.py\n"
             '    forceEntrance = "off",   -- "off" | "dev" | "always"\n'
             "    enableCommands = false,  -- false keeps the panel read-only"
         )
-        return text[:line_end] + fields + text[line_end:], True
+        return text[: open_brace + 1] + fields + "\n" + text[open_brace + 1:], True
     if GLOBAL_ASSIGN_RE.search(text):
         return text.rstrip("\n") + "\n" + CONFIG_ADDITION_GLOBAL, True
     raise PatchError(
