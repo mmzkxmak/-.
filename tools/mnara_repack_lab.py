@@ -20,6 +20,7 @@ import hashlib
 import os
 import sys
 import tempfile
+import struct
 import zipfile
 import zlib
 
@@ -44,24 +45,59 @@ def say(line: str = "") -> None:
         _out.flush()
 
 
-def load_bundle(payload: bytes):
+def load_env(payload: bytes):
     import UnityPy
 
     env = UnityPy.load(payload)
-    for _name, bundle in env.files.items():
-        if hasattr(bundle, "files"):
-            for inner_name, inner in bundle.files.items():
-                return bundle, inner
-    raise RuntimeError("no bundle/serialized file inside the payload")
+    bundle = None
+    for _name, f in env.files.items():
+        if hasattr(f, "files"):
+            bundle = f
+            break
+    if bundle is None:
+        raise RuntimeError("no UnityFS container in the payload")
+    return env, bundle
 
 
-def find_text_asset(serialized, needle: str):
-    for obj in serialized.objects:
+def _read_string(raw: bytes, off: int) -> tuple[str, int]:
+    (size,) = struct.unpack_from("<I", raw, off)
+    off += 4
+    value = raw[off : off + size]
+    off += size
+    off += (-off) % 4
+    return value.decode("utf-8", "replace"), off
+
+
+def parse_text_asset(raw: bytes) -> dict:
+    name, off = _read_string(raw, 0)
+    (script_size,) = struct.unpack_from("<I", raw, off)
+    off += 4
+    script = raw[off : off + script_size]
+    off += script_size
+    return {"name": name, "name_end": off - script_size, "script": script, "script_size": script_size}
+
+
+def build_text_asset(raw: bytes, info: dict, new_script: bytes) -> bytes:
+    head_end = info["name_end"]
+    head = raw[:head_end]
+    out = bytearray(head)
+    out.extend(struct.pack("<I", len(new_script)))
+    out.extend(new_script)
+    out.extend(b"\x00" * ((-len(out)) % 4))
+    return bytes(out)
+
+
+def find_text_asset(env, needle: str):
+    for obj in env.objects:
         if obj.type.name != "TextAsset":
             continue
-        tree = obj.read_typetree()
-        if needle in str(tree.get("m_Name", "")):
-            return obj, tree
+        try:
+            raw = obj.get_raw_data()
+        except BaseException:
+            continue
+        info = parse_text_asset(raw)
+        if needle in info["name"]:
+            return obj, info
     return None, None
 
 
@@ -128,13 +164,13 @@ def main() -> int:
         say()
         say("## ٣) تعديل وحدة GMController داخل الحزمة")
         try:
-            bundle, serialized = load_bundle(payload)
-            obj, tree = find_text_asset(serialized, TARGET)
+            env, bundle = load_env(payload)
+            obj, info = find_text_asset(env, TARGET)
             if obj is None:
                 say("- **لم تُعثر الوحدة داخل الحزمة**")
                 return 0
-            original = str(tree["m_Script"])
-            say(f"- الوحدة: `{tree.get('m_Name')}` · الطول الأصلي: {len(original):,} حرفًا")
+            original = info["script"].decode("utf-8", "replace")
+            say(f"- الوحدة: `{info['name']}` · الطول الأصلي: {len(original):,} حرفًا")
             try:
                 patched, changed = gm_patch.patch_controller(original, TARGET)
             except gm_patch.PatchError as exc:
@@ -142,8 +178,9 @@ def main() -> int:
                 return 0
             say(f"- التعديل طُبِّق: {'نعم' if changed else 'مسبقًا موجود'}")
             say(f"- بعد إضافة التبديل: {len(patched):,} حرفًا (+{len(patched) - len(original)})")
-            tree["m_Script"] = patched
-            obj.save_typetree(tree)
+            new_raw = build_text_asset(obj.get_raw_data(), info, patched.encode("utf-8"))
+            say(f"- البيانات الخام للوحدة: {info['script_size']:,} بايت → {len(new_raw):,} بايت")
+            obj.set_raw_data(new_raw)
         except BaseException as exc:
             say(f"- **فشل التعديل**: `{exc!r}`")
             return 0
@@ -168,11 +205,11 @@ def main() -> int:
         say()
         say("## ٥) التحقق: إعادة تحميل الحزمة الجديدة وقراءة النص")
         try:
-            bundle2, serialized2 = load_bundle(rebuilt)
-            obj2, tree2 = find_text_asset(serialized2, TARGET)
-            text2 = str(tree2["m_Script"]) if tree2 else ""
+            env2, _bundle2 = load_env(rebuilt)
+            obj2, info2 = find_text_asset(env2, TARGET)
+            text2 = info2["script"].decode("utf-8", "replace") if info2 else ""
             say(f"- عدد النصوص في الحزمة الجديدة: "
-                f"{sum(1 for o in serialized2.objects if o.type.name == 'TextAsset')}")
+                f"{sum(1 for o in env2.objects if o.type.name == 'TextAsset')}")
             say(f"- النص يطابق المعدَّل: **{'نعم' if text2 == patched else 'لا'}**")
             say(f"- يحتوي علامة `[gm-toggle]`: {'نعم' if gm_patch.MARKER in text2 else 'لا'}")
         except BaseException as exc:
