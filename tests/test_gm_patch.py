@@ -115,5 +115,5 @@ class ApplyToProjectTests(unittest.TestCase):
             apply_tool.apply(target, "always", False)
             with open(target, encoding="utf-8") as fh:
                 after_second = fh.read()
-            self.assertEqual(after_first.count("GMController:showGmEntrance"), 1)
             self.assertEqual(after_first, after_second)
+            self.assertIn("GMController.__gmToggle", after_second)
