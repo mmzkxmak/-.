@@ -19,7 +19,11 @@
 
 ## بصمات الملفات
 ```
-7fc4cbb9daca85eae242684c7ffb4435b65f9c6beb4051a19a32571393a90269  trial/base.apk
-ba264889a43df02c15eb35396f29d327cd1b0ac70d570eb04e5e03d729981239  trial/split_config.arm64_v8a.apk
-0746f5454ceb5a0e239819d658b53d63714f304d2a95b3339f4b9547fd35a781  trial/split_pad_sy.apk
+f9b2d47565fcaafa55268ca0215b23459fe4597a94cb13016f3915c9ca267087  trial/base.apk
+fea871f5e66f08c7bfcf78a9484bcc8cb8418e5da075ec2b9a261f181ccdb756  trial/base.apk.tmp.idsig
+37a681f35bc73813cc92e0d693a50f061a55676a77ecd13f1b2e79542be52219  trial/sign-mode.txt
+66c04bb010d42584a110324cbbacc884a23e862b93c42c80407ba98394e29505  trial/split_config.arm64_v8a.apk
+8ebeecce1b78fcfec2b17df1431e1b71bf1165ed994e7debfd3f9946e6bcffec  trial/split_config.arm64_v8a.apk.tmp.idsig
+e20511d2972f9037c8d7ef0bdc9d91b80386456bce0baf7fc71c5f6de8039451  trial/split_pad_sy.apk
+f779741901bc61f0c7a7e66be182a5f6770896ca2d6136ebfc9c8608073659fa  trial/split_pad_sy.apk.tmp.idsig
 ```
