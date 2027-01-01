@@ -17,13 +17,69 @@
 - التثبيت على جهاز/محاكي ثانٍ، أو بعد إزالة الأصل (لا يمكن وجود الاثنين بنفس اسم الحزمة).
 ```
 
+## التوقيع
+```
+mode=throwaway key generated inside the runner (deleted afterwards)
+
+=== base.apk
+Verifies
+Verified using v1 scheme (JAR signing): false
+Verified using v2 scheme (APK Signature Scheme v2): true
+Verified using v3 scheme (APK Signature Scheme v3): true
+Verified using v4 scheme (APK Signature Scheme v4): false
+Verified for SourceStamp: false
+Number of signers: 1
+Signer #1 certificate DN: CN=MNARA Trial, O=Trial Build, C=IQ
+Signer #1 certificate SHA-256 digest: 64c77fd18c79d72e3002a669940b0baa129ebd2427abc77c9f994eaa95d42e33
+Signer #1 certificate SHA-1 digest: cde8d06073e6283a69dd6f6408fd2cd3a6ec5571
+Signer #1 certificate MD5 digest: aaa2e9c68eaa71b66cae8894b69eaa4e
+Signer #1 key algorithm: RSA
+Signer #1 key size (bits): 2048
+Signer #1 public key SHA-256 digest: 2619e129cb1e37816c83c43b4b61f6fc0b9b05ce61b45dd395f93a5005685fa9
+Signer #1 public key SHA-1 digest: f265a813b58aa352cef5bf72d29d4fd4efb6de19
+Signer #1 public key MD5 digest: c518543bd1dfd15f5c3e61d8b43ecb25
+RESULT: verified OK
+=== split_config.arm64_v8a.apk
+Verifies
+Verified using v1 scheme (JAR signing): true
+Verified using v2 scheme (APK Signature Scheme v2): true
+Verified using v3 scheme (APK Signature Scheme v3): true
+Verified using v4 scheme (APK Signature Scheme v4): false
+Verified for SourceStamp: false
+Number of signers: 1
+Signer #1 certificate DN: CN=MNARA Trial, O=Trial Build, C=IQ
+Signer #1 certificate SHA-256 digest: 64c77fd18c79d72e3002a669940b0baa129ebd2427abc77c9f994eaa95d42e33
+Signer #1 certificate SHA-1 digest: cde8d06073e6283a69dd6f6408fd2cd3a6ec5571
+Signer #1 certificate MD5 digest: aaa2e9c68eaa71b66cae8894b69eaa4e
+Signer #1 key algorithm: RSA
+Signer #1 key size (bits): 2048
+Signer #1 public key SHA-256 digest: 2619e129cb1e37816c83c43b4b61f6fc0b9b05ce61b45dd395f93a5005685fa9
+Signer #1 public key SHA-1 digest: f265a813b58aa352cef5bf72d29d4fd4efb6de19
+Signer #1 public key MD5 digest: c518543bd1dfd15f5c3e61d8b43ecb25
+RESULT: verified OK
+=== split_pad_sy.apk
+Verifies
+Verified using v1 scheme (JAR signing): true
+Verified using v2 scheme (APK Signature Scheme v2): true
+Verified using v3 scheme (APK Signature Scheme v3): true
+Verified using v4 scheme (APK Signature Scheme v4): false
+Verified for SourceStamp: false
+Number of signers: 1
+Signer #1 certificate DN: CN=MNARA Trial, O=Trial Build, C=IQ
+Signer #1 certificate SHA-256 digest: 64c77fd18c79d72e3002a669940b0baa129ebd2427abc77c9f994eaa95d42e33
+Signer #1 certificate SHA-1 digest: cde8d06073e6283a69dd6f6408fd2cd3a6ec5571
+Signer #1 certificate MD5 digest: aaa2e9c68eaa71b66cae8894b69eaa4e
+Signer #1 key algorithm: RSA
+Signer #1 key size (bits): 2048
+Signer #1 public key SHA-256 digest: 2619e129cb1e37816c83c43b4b61f6fc0b9b05ce61b45dd395f93a5005685fa9
+Signer #1 public key SHA-1 digest: f265a813b58aa352cef5bf72d29d4fd4efb6de19
+Signer #1 public key MD5 digest: c518543bd1dfd15f5c3e61d8b43ecb25
+RESULT: verified OK
+```
+
 ## بصمات الملفات
 ```
-f9b2d47565fcaafa55268ca0215b23459fe4597a94cb13016f3915c9ca267087  trial/base.apk
-fea871f5e66f08c7bfcf78a9484bcc8cb8418e5da075ec2b9a261f181ccdb756  trial/base.apk.tmp.idsig
-37a681f35bc73813cc92e0d693a50f061a55676a77ecd13f1b2e79542be52219  trial/sign-mode.txt
-66c04bb010d42584a110324cbbacc884a23e862b93c42c80407ba98394e29505  trial/split_config.arm64_v8a.apk
-8ebeecce1b78fcfec2b17df1431e1b71bf1165ed994e7debfd3f9946e6bcffec  trial/split_config.arm64_v8a.apk.tmp.idsig
-e20511d2972f9037c8d7ef0bdc9d91b80386456bce0baf7fc71c5f6de8039451  trial/split_pad_sy.apk
-f779741901bc61f0c7a7e66be182a5f6770896ca2d6136ebfc9c8608073659fa  trial/split_pad_sy.apk.tmp.idsig
+4b15b30adb216f48886181290f2701691669ea932fe67761a183de9d497c46d2  trial/base.apk
+4d128cb662bae11af1a0f2647a9228848adeed0ece4cba80ab4ca734b9c27b7f  trial/split_config.arm64_v8a.apk
+bb8aa5d89c46b73fcd0dafc279012ce02cb41841df3772fb2c310f60a9430e8f  trial/split_pad_sy.apk
 ```
