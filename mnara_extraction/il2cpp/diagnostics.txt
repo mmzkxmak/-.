@@ -53,6 +53,30 @@ methods: struct 36 B rows=102,945 parsed=102,945 (type counters expect 102,945)
 fields: struct 12 B rows=58,797 (type counters expect 58,797)
 types: 14,096 from typeDefinitions (images declare 14,096)
 libil2cpp.so: 76,553,464 bytes, 2 PT_LOAD segments
-types array: best candidate only matched 3/80 — rejected as a coincidence
-types array: no candidate passed the klassIndex self-test (14,096 probes tried, models flat/pointer)
+types array: probing with indices 14095, 11746, 9397, 7048, 4699, 2350
+  flat/16 → index 14095: 8 occurrences, 8 bases
+  flat/16 → index 11746: 6 occurrences, 6 bases
+  flat/16 → index 9397: 13 occurrences, 13 bases
+  flat/16 → index 7048: 14 occurrences, 14 bases
+  flat/16 → index 4699: 10 occurrences, 10 bases
+  flat/16 → index 2350: 205 occurrences, 204 bases
+  flat/24 → index 14095: 8 occurrences, 8 bases
+  flat/24 → index 11746: 6 occurrences, 6 bases
+  flat/24 → index 9397: 13 occurrences, 13 bases
+  flat/24 → index 7048: 14 occurrences, 14 bases
+  flat/24 → index 4699: 10 occurrences, 10 bases
+  flat/24 → index 2350: 205 occurrences, 204 bases
+  flat/32 → index 14095: 8 occurrences, 8 bases
+  flat/32 → index 11746: 6 occurrences, 6 bases
+  flat/32 → index 9397: 13 occurrences, 13 bases
+  flat/32 → index 7048: 14 occurrences, 14 bases
+  flat/32 → index 4699: 10 occurrences, 10 bases
+  flat/32 → index 2350: 205 occurrences, 204 bases
+  pointer/8 → index 14095: 8 occurrences, 8 bases
+  pointer/8 → index 11746: 6 occurrences, 6 bases
+  pointer/8 → index 9397: 13 occurrences, 13 bases
+  pointer/8 → index 7048: 14 occurrences, 14 bases
+  pointer/8 → index 4699: 10 occurrences, 10 bases
+  pointer/8 → index 2350: 205 occurrences, 204 bases
+types array: no candidate passed the klassIndex self-test
 parents: usable names 0/14,096
