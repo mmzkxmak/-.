@@ -113,7 +113,19 @@ def main() -> int:
             f"**{'نعم' if wrapped == raw else 'لا'}**")
         if rebuilt_plain != decrypted:
             diff = sum(1 for a, b in zip(rebuilt_plain, decrypted) if a != b)
-            say(f"- اختلافات بايتية: {diff:,} (طبيعي: إعادة الضغط LZ4HC قد تختار كتلًا مختلفة)")
+            say(f"- اختلافات بايتية: {diff:,} في الحجم المضغوط (ليس تلفًا: إعادة الضغط تختار تقسيم كتل مختلف)")
+        # content equality: every text asset must survive untouched
+        try:
+            def collect(payload: bytes) -> dict:
+                local = UnityPy.load(payload)
+                return {parse_text_asset(o.get_raw_data())["name"]: parse_text_asset(o.get_raw_data())["script"]
+                        for o in local.objects if o.type.name == "TextAsset"}
+            before = collect(decrypted)
+            after = collect(rebuilt_plain)
+            same = sum(1 for k in before if after.get(k) == before[k])
+            say(f"- مقارنة المحتوى: {len(before)} نصًا قبل · {len(after)} بعد · متطابقة: **{same}/{len(before)}**")
+        except BaseException as exc:
+            say(f"- تعذّرت مقارنة المحتوى: `{exc!r}`")
         say()
 
         # ---- how the manifest stores the fields --------------------------
