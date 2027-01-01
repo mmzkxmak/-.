@@ -178,3 +178,13 @@
 13:05:29 fts done peak_rss=200MiB free_disk=82.8GiB
 13:05:53 archives done peak_rss=200MiB free_disk=82.0GiB
 13:08:47 study done peak_rss=355MiB free_disk=82.0GiB
+13:12:17 extraction done peak_rss=58MiB free_disk=83.0GiB
+13:12:19 il2cpp start peak_rss=58MiB free_disk=83.0GiB
+13:12:23 il2cpp done peak_rss=200MiB free_disk=83.0GiB
+13:12:25 configs start peak_rss=200MiB free_disk=83.0GiB
+13:12:59 configs done peak_rss=200MiB free_disk=83.0GiB
+13:13:04 l10n done peak_rss=200MiB free_disk=83.0GiB
+13:13:06 graph done peak_rss=200MiB free_disk=83.0GiB
+13:13:11 fts done peak_rss=200MiB free_disk=82.8GiB
+13:13:29 archives done peak_rss=200MiB free_disk=82.0GiB
+13:15:37 study done peak_rss=355MiB free_disk=82.0GiB
