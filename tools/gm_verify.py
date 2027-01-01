@@ -119,11 +119,12 @@ class Shell:
         with open(path, "r", encoding="utf-8") as fh:
             source = fh.read()
         loader = self.lua.eval(
-            "function(code) local f = load(code, 'module'); if f == nil then return nil end; return f end"
+            "function(code) local f, err = load(code, 'module'); if f == nil then return nil, err end; return f end"
         )
-        chunk = loader(source)
+        result = loader(source)
+        chunk, error = (result if isinstance(result, tuple) else (result, None))
         if chunk is None:
-            raise RuntimeError(f"{name}: the patched module does not compile")
+            raise RuntimeError(f"{name}: does not compile — {error}")
         value = chunk()
         self.lua.globals()["__ret_value"] = value
         self.lua.execute(f"__modules[{name!r}] = __ret_value")
