@@ -160,32 +160,37 @@ def resolve_via_anchor(
     anchor: int,
     notes: list[str],
 ) -> dict:
-    """Treat the found registration struct as an anchor and test its neighbours.
+    """Treat the registration struct as an anchor and test its neighbours.
 
-    Every field of `Il2CppMetadataRegistration` is a (count, pointer) pair, so we
-    try the 16 pairs around the anchor and judge each by the only test that cannot
-    be faked: does the parent chain of a real type reach `System.Object`?
+    Every field is a (count, pointer) pair, but neither the struct order nor the
+    record layout can be assumed: we try the pairs around the anchor and, for each,
+    three record layouts (`klassIndex` at +0/+4/+8) and two array shapes.  The judge
+    is the only test that cannot be faked: does a real type's parent chain reach
+    `System.Object`?
     """
     by_index = {row["index"]: row for row in type_rows}
-    names = {row["index"]: (f"{row['namespace']}.{row['name']}" if row["namespace"] else row["name"]) for row in type_rows}
-    sample = sorted(by_index.values(), key=lambda row: row["index"])[:: max(1, len(by_index) // 120)][:120]
+    names = {
+        row["index"]: (f"{row['namespace']}.{row['name']}" if row["namespace"] else row["name"])
+        for row in type_rows
+    }
+    sample = [row for row in type_rows if row["parent"] >= 0][:: max(1, len(type_rows) // 120)][:120]
 
-    best = {}
+    best: dict = {}
     best_score = 0.0
-    for step in range(-8, 9):
+    for step in range(-24, 25, 2):
         slot = anchor + step * 8
         if slot < 0 or slot + 16 > len(binary):
             continue
         count, = struct.unpack_from("<i", binary, slot)
         pointer, = struct.unpack_from("<Q", binary, slot + 8)
-        if not (1000 <= count <= 400_000):
+        if not (5000 <= count <= 400_000):
             continue
         base = vaddr_to_offset(segments, pointer)
         if base < 0:
             continue
-        for model, stride in (("pointer", 8), ("flat16", 16), ("flat24", 24), ("flat32", 32)):
-            klass: dict[int, int] = {}
-            ok = 0
+        notes.append(f"anchor slot {step * 8:+5d} B: count={count:,} ptr=0x{pointer:x}")
+        for model, stride in (("pointer", 8), ("flat16", 16), ("flat24", 24)):
+            raw: dict[int, int] = {}
             for index in range(min(count, 60_000)):
                 position = base + index * stride
                 if position + stride > len(binary):
@@ -193,51 +198,47 @@ def resolve_via_anchor(
                 if model == "pointer":
                     vaddr, = struct.unpack_from("<Q", binary, position)
                     record = vaddr_to_offset(segments, vaddr)
-                    if record < 0 or record + 12 > len(binary):
-                        continue
                 else:
                     record = position
-                value, = struct.unpack_from("<i", binary, record)
-                klass[index] = value
-                ok += 1
-            if ok < 1000:
-                continue
-            reached = 0
-            checked = 0
-            for row in sample:
-                parent = row["parent"]
-                if parent < 0:
+                if record < 0 or record + 12 > len(binary):
                     continue
-                checked += 1
-                current, hops = parent, 0
-                while 0 <= current < count and hops < 12:
-                    typedef = klass.get(current, -1)
-                    if typedef < 0:
-                        break
-                    if names.get(typedef, "").endswith("Object"):
-                        reached += 1
-                        break
-                    target = by_index.get(typedef)
-                    current = target["parent"] if target else -1
-                    hops += 1
-            score = reached / checked if checked else 0.0
-            notes.append(
-                f"anchor pair {step:+d}: count={count:,} model={model}/{stride}"
-                f" chain_to_Object={reached}/{checked} score={score:.3f}"
-            )
-            if score > best_score:
-                best_score = score
-                best = {
-                    "step": step,
-                    "count": count,
-                    "model": model,
-                    "stride": stride,
-                    "base": base,
-                    "klass": klass,
-                    "score": score,
+                raw[index] = record
+            if len(raw) < 1000:
+                continue
+            for record_offset in (0, 4, 8):
+                klass = {
+                    index: struct.unpack_from("<i", binary, record + record_offset)[0]
+                    for index, record in raw.items()
                 }
+                reached = checked = 0
+                for row in sample:
+                    parent = row["parent"]
+                    if parent < 0:
+                        continue
+                    checked += 1
+                    current, hops = parent, 0
+                    while 0 <= current < count and hops < 12:
+                        typedef = klass.get(current, -1)
+                        if typedef < 0:
+                            break
+                        if names.get(typedef, "").rsplit(".", 1)[-1] == "Object":
+                            reached += 1
+                            break
+                        target = by_index.get(typedef)
+                        current = target["parent"] if target else -1
+                        hops += 1
+                score = reached / checked if checked else 0.0
+                if score > 0.2 or (model == "pointer" and record_offset == 0):
+                    notes.append(
+                        f"anchor {step * 8:+5d}B {model}/{stride} rec+{record_offset}:"
+                        f" chain={reached}/{checked} score={score:.3f}"
+                    )
+                if score > best_score:
+                    best_score = score
+                    best = {"model": model, "stride": stride, "count": count, "klass": klass,
+                            "record_offset": record_offset, "step": step}
     if best_score < 0.5:
-        notes.append(f"anchor: best chain score {best_score:.3f} is too weak — rejected")
+        notes.append(f"anchor: best chain score {best_score:.3f} — rejected, hierarchy stays unresolved")
         return {}
     parents = {}
     for row in type_rows:
@@ -245,11 +246,11 @@ def resolve_via_anchor(
         if parent < 0:
             continue
         typedef = best["klass"].get(parent, -1)
-        if typedef >= 0 and typedef != row["index"]:
+        if 0 <= typedef < len(type_rows) and typedef != row["index"]:
             parents[row["index"]] = typedef
     notes.append(
-        f"anchor: accepted pair {best['step']:+d} ({best['model']}/{best['stride']},"
-        f" {best['count']:,} entries, chain {best['score']:.3f}) → resolved {len(parents):,} parents"
+        f"anchor: accepted {best['model']}/{best['stride']} count={best['count']:,}"
+        f" rec+{best['record_offset']} chain={best_score:.3f} → {len(parents):,} parents"
     )
     return parents
 
