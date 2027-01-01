@@ -27,3 +27,4 @@
 [analysis] gm study failed: cannot use a string pattern on a bytes-like object
 [stage] 14:16:07 configs done peak_rss=200MiB free_disk=83.0GiB
 [stage] 14:16:11 l10n done peak_rss=200MiB free_disk=83.0GiB
+[stage] 14:16:12 graph done peak_rss=200MiB free_disk=83.0GiB
