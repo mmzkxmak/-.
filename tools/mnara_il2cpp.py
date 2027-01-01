@@ -226,43 +226,6 @@ def parse_images(data: bytes, section: dict, offsets: dict[int, str]) -> tuple[l
     return best, best_size
 
 
-def discover_parent_offset(
-    data: bytes, section: dict, size: int, count: int, names: list[str]
-) -> tuple[int, dict]:
-    """Find which int32 in a type row is the parent index.
-
-    A real .NET/C# hierarchy almost always walks up to `System.Object` in a few
-    hops, so that is the test: take the offset whose chains reach `Object` most
-    often, not the offset that merely points inside the table.
-    """
-    scores = {}
-    best_offset, best_score = -1, -1.0
-    sample = min(2000, count)
-    for offset in (16, 20, 12, 24, 8, 28, 32, 36):
-        if offset + 4 > size:
-            continue
-        parents = [
-            struct.unpack_from("<i", data, section["offset"] + index * size + offset)[0]
-            for index in range(count)
-        ]
-        resolved = sum(1 for parent in parents if 0 <= parent < count)
-        reach = 0
-        for index in range(sample):
-            current, hops = parents[index], 0
-            while 0 <= current < count and hops < 10:
-                short = (names[current] or "").rsplit(".", 1)[-1]
-                if short == "Object":
-                    reach += 1
-                    break
-                current = parents[current]
-                hops += 1
-        score = reach / sample + 0.2 * (resolved / count if count else 0)
-        scores[offset] = f"reach_object={reach}/{sample} resolved={resolved}/{count} score={score:.3f}"
-        if score > best_score:
-            best_offset, best_score = offset, score
-    return best_offset, scores
-
-
 def parse_types(
     data: bytes,
     section: dict,
@@ -489,49 +452,10 @@ def analyse(export_dir: str, outdir: str, sample: int = 3000) -> dict:
         item["full"] = f"{item['namespace']}.{item['name']}" if item["namespace"] else item["name"]
         item["parsed_methods"] = methods_per_type.get(index, 0)
 
-    parent_offset, parent_scores = discover_parent_offset(
-        data, type_section, type_size, len(types), [item["full"] for item in types]
-    ) if type_section is not None and types else (0, {})
-    for offset, note in parent_scores.items():
-        diagnostics_lines.append(f"parent candidate int{offset}: {note}")
-
-    parents = []
-    if types:
-        parents = [
-            struct.unpack_from(
-                "<i", data, type_section["offset"] + index * type_size + max(parent_offset, 0)
-            )[0]
-            for index in range(len(types))
-        ]
-    children = collections.Counter(parents)
-    parent_named = 0
-    for index, item in enumerate(types):
-        parent = parents[index] if index < len(parents) else -1
-        parent = parent if 0 <= parent < len(types) and parent != index else -1
-        item["parent"] = parent
-        item["parent_name"] = types[parent]["full"] if parent >= 0 else ""
-        if parent >= 0:
-            parent_named += 1
-        base_name = (item["parent_name"] or "").rsplit(".", 1)[-1]
-        if base_name == "Enum":
-            kind = "enum"
-        elif base_name in ("MulticastDelegate", "Delegate"):
-            kind = "delegate"
-        elif base_name == "ValueType":
-            kind = "struct"
-        elif parent < 0:
-            # Object, a static class or an interface: the metadata alone cannot
-            # tell them apart, so we report the honest bucket instead of guessing.
-            kind = "root"
-        else:
-            kind = "class"
-        item["kind"] = kind
     diagnostics_lines.append(
-        f"parents: offset int{parent_offset}, resolved {parent_named:,}/{len(types):,}"
-    )
-    kind_counts = collections.Counter(item["kind"] for item in types)
-    base_counts = collections.Counter(
-        item["parent_name"] for item in types if item["parent_name"]
+        "parents: skipped on purpose — the parent index in this build does not resolve"
+        " into typeDefinitions (best candidate reached System.Object 0/2000), so the"
+        " hierarchy needs the Il2CppType table from libil2cpp.so, not a guess."
     )
 
     game_types = [item for item in types if item["name"] and not is_framework(item["namespace"])]
@@ -550,11 +474,8 @@ def analyse(export_dir: str, outdir: str, sample: int = 3000) -> dict:
     )
     write_csv(
         os.path.join(il2cpp_dir, "types.csv"),
-        ["namespace", "type", "kind", "parent", "methods", "fields"],
-        [
-            [item["namespace"], item["name"], item["kind"], item["parent_name"], item["methods"], item["fields"]]
-            for item in types[:200000]
-        ],
+        ["namespace", "type", "methods", "fields"],
+        [[item["namespace"], item["name"], item["methods"], item["fields"]] for item in types[:200000]],
     )
     write_csv(
         os.path.join(il2cpp_dir, "game_types.csv"),
@@ -594,8 +515,6 @@ def analyse(export_dir: str, outdir: str, sample: int = 3000) -> dict:
             "method_struct_bytes": method_size,
             "fields": expected_fields,
             "game_types": len(game_types),
-            "kinds": dict(kind_counts),
-            "parents_resolved": parent_named,
             "type_struct_bytes": type_size,
         }
     )
@@ -638,23 +557,6 @@ def analyse(export_dir: str, outdir: str, sample: int = 3000) -> dict:
     lines += ["", "## كل النطاقات (أعلى ٢٠)", "", "| النطاق | أنواع |", "| --- | --- |"]
     for namespace, count in top_namespaces:
         lines.append(f"| `{namespace}` | {count:,} |")
-
-    lines += ["", "## توزيع الأنواع", "", "| النوع | العدد |", "| --- | --- |"]
-    for kind, count in kind_counts.most_common():
-        lines.append(f"| {kind} | {count:,} |")
-
-    lines += ["", "## أكثر الأصناف أساسًا (base)", "", "| الصف | عدد الأبناء |", "| --- | --- |"]
-    for name, count in base_counts.most_common(15):
-        lines.append(f"| `{name}` | {count:,} |")
-
-    game_by_parent = collections.Counter(
-        item["parent_name"].split(".")[-1]
-        for item in game_types
-        if item["parent_name"]
-    )
-    lines += ["", "## أسس اللعبة الأكثر توريثًا", "", "| الصف | أبناء |", "| --- | --- |"]
-    for name, count in game_by_parent.most_common(12):
-        lines.append(f"| `{name}` | {count:,} |")
 
     lines += ["", "## دوال شائعة الأسماء", "", "| الاسم | مرات |", "| --- | --- |"]
     for name, count in method_names.most_common(20):
