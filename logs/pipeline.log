@@ -23,3 +23,7 @@
 [stage] 15:26:30 il2cpp start peak_rss=58MiB free_disk=83.0GiB
 [analysis] il2cpp metadata / strings
 [stage] 15:26:34 il2cpp done peak_rss=200MiB free_disk=83.0GiB
+[stage] 15:26:35 configs start peak_rss=200MiB free_disk=83.0GiB
+[analysis] gm: {'gm_assets': 31, 'refs': 344, 'external_refs': 27, 'gm_gates': 14, 'caller_gates': 16, 'report': '/home/runner/work/-./-./mnara_extraction/analysis/gm_study.md'}
+[gm-toggle] patched +61/-0, verify 0/5 -> /home/runner/work/-./-./experiments/gm-build/report.md
+[stage] 15:27:03 configs done peak_rss=200MiB free_disk=83.0GiB
