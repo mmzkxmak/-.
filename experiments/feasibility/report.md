@@ -17,6 +17,26 @@
 
 - عدد الشهادات المختلفة بين الملفات: **1** (أي أن الملفات موقّعة بنفس المفتاح)
 
+### تفاصيل الشهادة
+- `base.apk`:
+  - الموضوع: `C=HK,ST=Hong Kong,L=Kowloon,O=HONG KONG IMMERSIVE GAMES CO. LIMITED,OU=Marketing Department,CN=HONG KONG IMMERSIVE GAMES CO. LIMITED`
+  - المُصدِر: `C=HK,ST=Hong Kong,L=Kowloon,O=HONG KONG IMMERSIVE GAMES CO. LIMITED,OU=Marketing Department,CN=HONG KONG IMMERSIVE GAMES CO. LIMITED`
+  - ذاتي التوقيع: نعم
+  - تعذّرت قراءة الشهادة: AttributeError("'cryptography.hazmat.bindings._rust.x509.Certificate' object has no attribute 'not_valid_before_utc'")
+  - هل بصمة الشهادة مكتوبة داخل الشيفرة؟ لا يوجد تطابق حرفي
+- `split_config.arm64_v8a.apk`:
+  - الموضوع: `C=HK,ST=Hong Kong,L=Kowloon,O=HONG KONG IMMERSIVE GAMES CO. LIMITED,OU=Marketing Department,CN=HONG KONG IMMERSIVE GAMES CO. LIMITED`
+  - المُصدِر: `C=HK,ST=Hong Kong,L=Kowloon,O=HONG KONG IMMERSIVE GAMES CO. LIMITED,OU=Marketing Department,CN=HONG KONG IMMERSIVE GAMES CO. LIMITED`
+  - ذاتي التوقيع: نعم
+  - تعذّرت قراءة الشهادة: AttributeError("'cryptography.hazmat.bindings._rust.x509.Certificate' object has no attribute 'not_valid_before_utc'")
+  - هل بصمة الشهادة مكتوبة داخل الشيفرة؟ لا يوجد تطابق حرفي
+- `split_pad_sy.apk`:
+  - الموضوع: `C=HK,ST=Hong Kong,L=Kowloon,O=HONG KONG IMMERSIVE GAMES CO. LIMITED,OU=Marketing Department,CN=HONG KONG IMMERSIVE GAMES CO. LIMITED`
+  - المُصدِر: `C=HK,ST=Hong Kong,L=Kowloon,O=HONG KONG IMMERSIVE GAMES CO. LIMITED,OU=Marketing Department,CN=HONG KONG IMMERSIVE GAMES CO. LIMITED`
+  - ذاتي التوقيع: نعم
+  - تعذّرت قراءة الشهادة: AttributeError("'cryptography.hazmat.bindings._rust.x509.Certificate' object has no attribute 'not_valid_before_utc'")
+  - هل بصمة الشهادة مكتوبة داخل الشيفرة؟ لا يوجد تطابق حرفي
+
 ## ٢) آثار التحديث عن بُعد (YooAsset)
 
 - `base.apk`: 1,261 مُدخلًا · مؤشرات تحديث: 0
@@ -51,6 +71,26 @@
 ## ٥) آثار التحقق من التوقيع داخل الشيفرة (C#/il2cpp)
 
 - عدد السلاسل في global-metadata: 118,076
+- سلاسل تحتوي `[SignatureVerifier]`: 1
+  - `: [Signature Algorithm][SignatureVerifier] actual sha256: [SignatureVerifier] expected sha256 empty, skip verify[SignatureVerifier] getSignatureBytes, packageName: {0}, sdkInt: {1}, signers: {2}[Signa`
+- سلاسل تحتوي `actual sha256`: 1
+  - `: [Signature Algorithm][SignatureVerifier] actual sha256: [SignatureVerifier] expected sha256 empty, skip verify[SignatureVerifier] getSignatureBytes, packageName: {0}, sdkInt: {1}, signers: {2}[Signa`
+- سلاسل تحتوي `expected sha256`: 1
+  - `: [Signature Algorithm][SignatureVerifier] actual sha256: [SignatureVerifier] expected sha256 empty, skip verify[SignatureVerifier] getSignatureBytes, packageName: {0}, sdkInt: {1}, signers: {2}[Signa`
+- سلاسل تحتوي `FileVerifyLevel`: 6
+  - `set_FileVerifyLevel`
+  - `get_FileVerifyLevel`
+  - `<FileVerifyLevel>k__BackingField`
+  - `FileVerifyLevel`
+  - `_fileVerifyLevel`
+  - `EFileVerifyLevel`
+- سلاسل تحتوي `PackageHash`: 34
+  - ` Not Prepared!! OnLogInSuccess json: PUBLIC  PUBLIC " PackageHash :  Resources.UnloadUnusedAssets  Response Body:  SYSTEM  SYSTEM " Type '{0}' does not implement IComparable interface. Comparison cann`
+  - `: DisConnectDisableDisableAccessPointsDisableAllSpritesDisableCSharpExceptionDisableCoppaComplianceInDelayDisableHeroHighlightDisableInputDetectionDisableKeywordDisableLODDisableMultiRegionAccessPoint`
+  - `RequestIDRequestInTheFutureRequestLatestVersionRequestLimitExceededRequestPackageVersionImplOperation ESteps.FailedRequestProcessPssSampleRequestRemotePackageVersionOperationRequestThrottledRequestThr`
+  - `VersionPackageHashCalculator`
+  - `GetBuildinPackageHashFilePath`
+  - `_requestBuildinPackageHashOp`
 - `InitOfflinePlayMode`: 2 إشارة · أمثلة: `InitOfflinePlayMode` · `<InitOfflinePlayMode>d__25`
 - `InitEditorSimulateMode`: 2 إشارة · أمثلة: `InitEditorSimulateMode` · `<InitEditorSimulateMode>d__24`
 - `VerifyLevel`: 7 إشارة · أمثلة: `set_FileVerifyLevel` · `get_FileVerifyLevel` · `<FileVerifyLevel>k__BackingField` · `FileVerifyLevel`
@@ -70,7 +110,20 @@
   - `042957A0DB5FF2D38A343AC5AE5F8635B88F10C32EB87A238B1DFB4756468476`
   - `04D9D643E5A26924DC98C9906714082D395DCB17CEE9674D5EBFEC15D098C2B5`
 
-## ٦) الخلاصة
+## ٦) حزمة YooAsset: الملفات الإدارية وبصمات الحزم
 
-- هذا الفحص لم يعدّل أي ملف من اللعبة، ولم يفكّ تغليفًا، ولم يوقّع شيئًا.
-- النتائج أعلاه هي الحدّ الأقصى لما يمكن قوله من الملفات نفسها.
+- ملفات تحت `assets/yoo/`: 2,048 (منها 12 غير حزمة)
+  - `assets/yoo/DefaultPackage/DefaultPackage.version` (10 بايت)
+  - `assets/yoo/DefaultPackage/DefaultPackage_26.12.23.3.bytes` (5,104,826 بايت)
+  - `assets/yoo/DefaultPackage/DefaultPackage_26.12.23.3.hash` (8 بايت)
+  - `assets/yoo/DefaultPackage/firstpkg/characters/22302/video/22302_video.mp4` (1,365,269 بايت)
+  - `assets/yoo/DefaultPackage/firstpkg/gamedata/rawsetting/graphics_api_policy.json` (3,918 بايت)
+  - `assets/yoo/DefaultPackage/firstpkg/gamedata/rawsetting/render_scale_policy.json` (156 بايت)
+  - `assets/yoo/DefaultPackage/firstpkg/ui/noviceguide/video/rainbubble_video_keep.mp4` (1,029,170 بايت)
+  - `assets/yoo/DefaultPackage/firstpkg/ui/noviceguide/video/xinshou1_video_720_34.mp4` (2,482,828 بايت)
+  - `assets/yoo/DefaultPackage/firstpkg/ui/noviceguide/video/xinshou5_2_video_720_34.mp4` (2,689,646 بايت)
+  - `assets/yoo/DefaultPackage/firstpkg/ui/noviceguide/video/xinshou6_video_720_34.mp4` (2,315,206 بايت)
+  - `assets/yoo/DefaultPackage/firstpkg/ui/noviceguide/video/xinshou_balloon_720_34.mp4` (1,923,773 بايت)
+  - `assets/yoo/DefaultPackage/firstpkg/ui/personalspace/video/yacht/entry.mp4` (1,452,423 بايت)
+  - محتوى `DefaultPackage.version`: `26.12.23.3`
+- مرشّحات المانيفست: 3
