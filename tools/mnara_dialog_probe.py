@@ -191,6 +191,28 @@ def main() -> int:
                     say(f"      · ch=`{ch[:120]}` · en=`{en[:160]}`")
 
         say()
+        say("## ١ج) من يطلب الإصلاح؟ (بحث في Lua و C#)")
+        needles2 = ["Simple_Localize", "33652", "33653", "修复游戏", "资源初始化", "repair", "Repair"]
+        os.environ["NEEDLES"] = json.dumps(needles2, ensure_ascii=False)
+        lua_hits = 0
+        with zipfile.ZipFile(pad) as split:
+            entries = [e.filename for e in split.infolist()
+                       if e.filename.lower().endswith(".bundle")
+                       and os.path.basename(e.filename).startswith("firstpkg_lua_scripts")]
+        for name in entries:
+            proc = subprocess.run([sys.executable, os.path.abspath(__file__),
+                                   "--scan-entry", pad, name],
+                                  capture_output=True, text=True, timeout=180, env={**os.environ})
+            line = next((l for l in proc.stdout.splitlines() if l.startswith("{")), "")
+            if not line:
+                continue
+            for hit in json.loads(line).get("hits", []):
+                lua_hits += 1
+                say(f"  - `{hit['asset']}` · `{hit['needle']}`: {hit['line'][:170]}")
+        if not lua_hits:
+            say("  - لا إشارة في Lua.")
+
+        say()
         say("## ٢ب) هل النص موجود في طبقة C#؟")
         base_path = os.path.join(tmp, "base.apk")
         with zipfile.ZipFile(args.apks) as apks:
