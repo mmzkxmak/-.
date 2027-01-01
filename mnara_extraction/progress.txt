@@ -153,3 +153,4 @@
 12:49:57 il2cpp done peak_rss=200MiB free_disk=83.0GiB
 12:49:58 configs start peak_rss=200MiB free_disk=83.0GiB
 12:49:58 configs done peak_rss=200MiB free_disk=83.0GiB
+12:50:02 l10n done peak_rss=200MiB free_disk=83.0GiB
