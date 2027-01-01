@@ -26,6 +26,8 @@ import os
 import re
 import struct
 
+import mnara_il2cpp_types as runtime_types
+
 METADATA_MAGIC = 0xFAB11BAF
 
 SECTION_NAMES = [
@@ -249,6 +251,11 @@ def parse_types(
             resolved = 0
             method_sum = 0
             field_sum = 0
+            ints_before_counts = (size - 24) // 4
+            if ints_before_counts == 16:
+                off_byval, off_declaring, off_parent = size - 80, size - 76, size - 72
+            else:  # canonical 17-int layout (v27)
+                off_byval, off_declaring, off_parent = 8, 16, 20
             for index in range(count):
                 base = section["offset"] + index * size
                 name_index, namespace_index = struct.unpack_from("<ii", data, base)
@@ -270,6 +277,10 @@ def parse_types(
                         "name": name,
                         "methods": method_count,
                         "fields": field_count,
+                        "index": index,
+                        "byval": struct.unpack_from("<i", data, base + off_byval)[0],
+                        "declaring": struct.unpack_from("<i", data, base + off_declaring)[0],
+                        "parent": struct.unpack_from("<i", data, base + off_parent)[0],
                     }
                 )
             if len(types) != count:
@@ -518,11 +529,54 @@ def analyse(export_dir: str, outdir: str, sample: int = 3000) -> dict:
             types,
             os.path.join(il2cpp_dir, "rowdump.txt"),
         )
-    diagnostics_lines.append(
-        "parents: skipped on purpose — the parent index in this build does not resolve"
-        " into typeDefinitions (best candidate reached System.Object 0/2000), so the"
-        " hierarchy needs the Il2CppType table from libil2cpp.so, not a guess."
+    parent_names: dict[int, str] = {}
+    kind_of: dict[int, str] = {}
+    binary_path = next(
+        (os.path.join(export_dir, item["path"]) for item in native_libs if item["path"].endswith("libil2cpp.so")),
+        "",
     )
+    if types and binary_path and os.path.isfile(binary_path):
+        binary, segments, elf_note = runtime_types.read_elf_segments(binary_path)
+        diagnostics_lines.append(
+            f"libil2cpp.so: {len(binary):,} bytes, {elf_note}"
+        )
+        notes: list[str] = []
+        array = runtime_types.locate_types_array(binary, segments, types, notes)
+        parents, kinds = runtime_types.resolve_parents(binary, array, types, notes)
+        diagnostics_lines.extend(notes)
+        id_to_name = {item["index"]: item["full"] for item in types}
+        for index, parent in parents.items():
+            parent_names[index] = id_to_name.get(parent, "")
+        root_kinds = {runtime_types.TYPE_CLASS: "class", runtime_types.TYPE_VALUETYPE: "struct"}
+        for index, kind in kinds.items():
+            kind_of[index] = root_kinds.get(kind, "")
+        resolved = len([name for name in parent_names.values() if name])
+        diagnostics_lines.append(f"parents: usable names {resolved:,}/{len(types):,}")
+    else:
+        diagnostics_lines.append("parents: libil2cpp.so not found in the export — hierarchy skipped")
+
+    kind_counts = collections.Counter()
+    base_counts = collections.Counter()
+    for item in types:
+        parent_name = parent_names.get(item["index"], "")
+        item["parent_name"] = parent_name
+        base_short = parent_name.rsplit(".", 1)[-1]
+        if parent_name:
+            base_counts[parent_name] += 1
+        if base_short == "Enum":
+            kind = "enum"
+        elif base_short in ("MulticastDelegate", "Delegate"):
+            kind = "delegate"
+        elif base_short == "ValueType":
+            kind = "struct"
+        elif kind_of.get(item["index"]) == "struct":
+            kind = "struct"
+        elif parent_name:
+            kind = "class"
+        else:
+            kind = "root"
+        item["kind"] = kind
+        kind_counts[kind] += 1
 
     game_types = [item for item in types if item["name"] and not is_framework(item["namespace"])]
     namespace_counts = collections.Counter(item["namespace"] for item in types if item["namespace"])
@@ -540,8 +594,11 @@ def analyse(export_dir: str, outdir: str, sample: int = 3000) -> dict:
     )
     write_csv(
         os.path.join(il2cpp_dir, "types.csv"),
-        ["namespace", "type", "methods", "fields"],
-        [[item["namespace"], item["name"], item["methods"], item["fields"]] for item in types[:200000]],
+        ["namespace", "type", "kind", "parent", "methods", "fields"],
+        [
+            [item["namespace"], item["name"], item["kind"], item["parent_name"], item["methods"], item["fields"]]
+            for item in types[:200000]
+        ],
     )
     write_csv(
         os.path.join(il2cpp_dir, "game_types.csv"),
@@ -581,6 +638,8 @@ def analyse(export_dir: str, outdir: str, sample: int = 3000) -> dict:
             "method_struct_bytes": method_size,
             "fields": expected_fields,
             "game_types": len(game_types),
+            "kinds": dict(kind_counts),
+            "parents_named": len([name for name in parent_names.values() if name]),
             "type_struct_bytes": type_size,
         }
     )
@@ -623,6 +682,21 @@ def analyse(export_dir: str, outdir: str, sample: int = 3000) -> dict:
     lines += ["", "## كل النطاقات (أعلى ٢٠)", "", "| النطاق | أنواع |", "| --- | --- |"]
     for namespace, count in top_namespaces:
         lines.append(f"| `{namespace}` | {count:,} |")
+
+    if kind_counts:
+        lines += ["", "## توزيع الأنواع", "", "| النوع | العدد |", "| --- | --- |"]
+        for kind, count in kind_counts.most_common():
+            lines.append(f"| {kind} | {count:,} |")
+    if base_counts:
+        lines += ["", "## أكثر الأصناف أساسًا", "", "| الصف | أبناء |", "| --- | --- |"]
+        for name, count in base_counts.most_common(15):
+            lines.append(f"| `{name}` | {count:,} |")
+        game_by_parent = collections.Counter(
+            item["parent_name"].rsplit(".", 1)[-1] for item in game_types if item["parent_name"]
+        )
+        lines += ["", "## أسس اللعبة الأكثر توريثًا", "", "| الصف | أبناء |", "| --- | --- |"]
+        for name, count in game_by_parent.most_common(12):
+            lines.append(f"| `{name}` | {count:,} |")
 
     lines += ["", "## دوال شائعة الأسماء", "", "| الاسم | مرات |", "| --- | --- |"]
     for name, count in method_names.most_common(20):
