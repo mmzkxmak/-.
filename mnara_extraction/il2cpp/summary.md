@@ -146,6 +146,53 @@
 | `System.Linq.Expressions` | 103 |
 | `System.ComponentModel` | 101 |
 
+## توزيع الأنواع
+
+| النوع | العدد |
+| --- | --- |
+| class | 9,242 |
+| struct | 1,746 |
+| enum | 1,602 |
+| root | 1,081 |
+| delegate | 425 |
+
+## أكثر الأصناف أساسًا
+
+| الصف | أبناء |
+| --- | --- |
+| `System.Object` | 5,228 |
+| `System.ValueType` | 1,746 |
+| `System.Enum` | 1,602 |
+| `UnityEngine.MonoBehaviour` | 464 |
+| `System.MulticastDelegate` | 424 |
+| `System.Attribute` | 303 |
+| `Amazon.Runtime.AmazonWebServiceRequest` | 100 |
+| `UnityEngine.ScriptableObject` | 83 |
+| `UnityEngine.EventSystems.UIBehaviour` | 65 |
+| `System.Linq.Expressions.Interpreter.Instruction` | 60 |
+| `System.SystemException` | 54 |
+| `YooAsset.AsyncOperationBase` | 51 |
+| `UnityEngine.Playables.PlayableBehaviour` | 41 |
+| `System.Exception` | 41 |
+| `System.EventArgs` | 41 |
+
+## أسس اللعبة الأكثر توريثًا
+
+| الصف | أبناء |
+| --- | --- |
+| `Object` | 3,345 |
+| `ValueType` | 1,063 |
+| `Enum` | 681 |
+| `MonoBehaviour` | 402 |
+| `MulticastDelegate` | 285 |
+| `AmazonWebServiceRequest` | 100 |
+| `AsyncOperationBase` | 51 |
+| `UIBehaviour` | 44 |
+| `ScriptableObject` | 42 |
+| `AndroidJavaProxy` | 31 |
+| `SRMonoBehaviourEx` | 31 |
+| `LuaBase` | 26 |
+
 ## دوال شائعة الأسماء
 
 | الاسم | مرات |
