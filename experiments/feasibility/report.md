@@ -108,6 +108,19 @@
 - `isDebug`: 11 إشارة · أمثلة: `invalid datainvalid encryptionAlgorithminvalid hash lengthinvalid iterationCountinvalid lu` · `_g_get_isDebug` · `_s_set_isDebug` · `isDebug`
 - `signature`: 136 إشارة · أمثلة: ` Not Prepared!! OnLogInSuccess json: PUBLIC  PUBLIC " PackageHash :  Resources.UnloadUnuse` · `$-#$1 $Domain$Domain=$HOME/$HttpOnly$Path$Path=$Port$Version$Version=$arg$args$id$ref$site` · `, Height=, IosBundleId: , IosTeamId: , MODE: , Message:, MfaSerial=, Path: , PublicKeyToke` · `:\s*(\d{3})\s:line :{:{0:00}:{0}:{1};; ; charset=; filename="; logger=; name="; q=;/?:@&=+`
 - `getPackageVersion`: 2 إشارة · أمثلة: `GetPackageVersion` · `GetPackageVersionFileName`
+- `HostPlayMode`: 2 إشارة · أمثلة: `HostPlayMode` · `HostPlayModeParameters`
+- `OfflinePlayMode`: 6 إشارة · أمثلة: `Not found package bundle, importer file path : Not found sub asset object : Not same devic` · `{6}[PATCH] [PatchDownloader] Existing temp file found when down {0}. Resuming from {1} byt` · `InitOfflinePlayMode` · `<InitOfflinePlayMode>d__25`
+- `EditorSimulateMode`: 7 إشارة · أمثلة: `InitEditorSimulateMode` · `EditorSimulateModeVersionInit` · `<InitEditorSimulateMode>d__24` · `<EditorSimulateModeVersionInit>d__26`
+- `DefaultBuildinFileSystem`: 4 إشارة · أمثلة: ` DEBUG_ONLYDECRYPTION_SERVICESDEEP_ARCHIVEDEFAULTDEFAULT_DURATIONDEF_PKG_NAMEDELEDELETEDES` · `DefaultBuildinFileSystem` · `DefaultBuildinFileSystemDefine` · `CreateDefaultBuildinFileSystemParameters`
+- `CacheFileSystem`: 6 إشارة · أمثلة: ` DEBUG_ONLYDECRYPTION_SERVICESDEEP_ARCHIVEDEFAULTDEFAULT_DURATIONDEF_PKG_NAMEDELEDELETEDES` · ` null[BoundingBox][BufferOffsetSize: {0} {1}][BuglyAgent] <Debug> - {0} : {1}[BuglyAgent] ` · `DefaultCacheFileSystem` · `DefaultCacheFileSystemDefine`
+- `WebServerFileSystem`: 4 إشارة · أمثلة: ` DEBUG_ONLYDECRYPTION_SERVICESDEEP_ARCHIVEDEFAULTDEFAULT_DURATIONDEF_PKG_NAMEDELEDELETEDES` · `DefaultWebServerFileSystem` · `CreateDefaultWebServerFileSystemParameters` · `WebServerFileSystemParameters`
+- `RemoteServices`: 9 إشارة · أمثلة: `set_RemoteServices` · `get_RemoteServices` · `<RemoteServices>k__BackingField` · `RemoteServices`
+- `DecryptionServices`: 9 إشارة · أمثلة: `: Text/BitmapText/Mobile/Distance Field SSDTextInfoTextInfo - TextMeshPro/Mobile/BitmapTex` · `set_DecryptionServices` · `get_DecryptionServices` · `<DecryptionServices>k__BackingField`
+- `persistentDataPath`: 10 إشارة · أمثلة: `[SimpleLocalizeUtil] Copied Simple_Localize.txt to PersistentDataPath: [SimpleLocalizeUtil` · `[StorageUtility] Application.persistentDataPath` · `package_hashpackage_sizepackedpackingModepackingRotationpaddingpadding can not be negative` · `_g_get_persistentDataPath`
+- `StreamingAssets`: 11 إشارة · أمثلة: `no such file '{0}' in streamingAssetsPath!` · ` [SCALE-POLICY] apply failed: [SCALE-POLICY] conf loaded, disabled={0}, rules={1}[SCALE-PO` · `] and Style [] because its AtlasPopulationMode is set to Static.] because the provided Uni` · `ivcivoryjaja-JPjarjar:jar:file:jar:file://jar:file://{0}java.io.Filejava.lang.Booleanjava.`
+- `YooAssetSettings`: 4 إشارة · أمثلة: `: Xml type 'List of {0}' does not support Clr type '{1}'.Xml type 'List of {0}' does not s` · `YooAssetSettings` · `YooAssetSettingsData` · ` YooAssetSettings`
+- `InitializeParameters`: 2 إشارة · أمثلة: `InitializeParameters` · `CheckInitializeParameters`
+- `EFileSystem`: 16 إشارة · أمثلة: ` DEBUG_ONLYDECRYPTION_SERVICESDEEP_ARCHIVEDEFAULTDEFAULT_DURATIONDEF_PKG_NAMEDELEDELETEDES` · `: Elements with the same name and in the same scope must have the same type.EmailEmail Nam` · ` null[BoundingBox][BufferOffsetSize: {0} {1}][BuglyAgent] <Debug> - {0} : {1}[BuglyAgent] ` · `iPhone 14 ProiPhone 14 Pro MaxiPhone 15iPhone 15 PlusiPhone 15 ProiPhone 15 Pro MaxiPhone `
 - بصمات sha256 ثابتة داخل الشيفرة: 296
   - `001D686DB504E20C792EAA07FE09224A45FF328E24A80072D04D16ABC5C2B5D2`
   - `00C700F38385659BA060672F86D4A9A5376EADF9ED1CABB1C63290A0FDEFE36A`
@@ -188,7 +201,42 @@
 
 - `DefaultPackage_26.12.23.3.hash` = `d3829478` · crc32 للمانيفست = `789482d3` · متطابق: لا
 
-## ٩) الخلاصة
+## ٩) محتوى `data.unity3d` وإعدادات YooAsset
+
+- المُدخل: `assets/bin/Data/data.unity3d` · 1,488,517 بايت · مشفّر: لا
+- روابط http داخل الحزمة: 5
+  - `http://chilliant.blogspot.com.au/2012/08/srgb-aG`
+  - `http://github.com/c2`
+  - `http://ocsp.t`
+  - `http://www.fatorcaos.com.brPerfect`
+  - `https://receive.lbapi`
+- UnityFS 8 · ضغط LZ4HC
+- نصوص: 10
+  - `util.lua` (6211 بايت): `-- Tencent is pleased to support the open source community by making xLua available. -- Copyright (C) 2016 THL A29 Limited, a Tencent company. All rights reserved. -- Licensed un`
+  - `profiler.lua` (4487 بايت): `-- Tencent is pleased to support the open source community by making xLua available. -- Copyright (C) 2016 THL A29 Limited, a Tencent company. All rights reserved. -- Licensed un`
+  - `ta_public_config` (1747 بايت): `<?xml version="1.0" encoding="utf-8"?> <resources>     <!-- ThinkingAnalytics DisablePresetProperties start -->     <!-- <string-array name="TDDisPresetProperties"> -->        `
+  - `Simple_Localize` (9546 بايت): `{     "155":     [         {"Code":"ch", "Content":"取消"},         {"Code":"en", "Content":"Cancel"},         {"Code":"de", "Content":"Abbrechen"},         {"Code":"fr", "Cont`
+  - `memory.lua` (948 بايت): `-- Tencent is pleased to support the open source community by making xLua available. -- Copyright (C) 2016 THL A29 Limited, a Tencent company. All rights reserved. -- Licensed un`
+  - `protobuf.lua` (12733 بايت): `local c = require "protobuf.c"  local setmetatable = setmetatable local type = type local table = table local assert = assert local pairs = pairs local ipairs = ipairs loca`
+  - `tdr.lua` (3280 بايت): `-- Tencent is pleased to support the open source community by making xLua available. -- Copyright (C) 2016 THL A29 Limited, a Tencent company. All rights reserved. -- Licensed un`
+  - `LineBreaking Leading Characters` (95 بايت): `﻿([｛〔〈《「『【〘〖〝‘“｟«$—…‥〳〴〵\［（{£¥"々〇＄￥￦ #`
+  - `LuaPanda.lua` (154370 بايت): `-- Tencent is pleased to support the open source community by making LuaPanda available. -- Copyright (C) 2019 THL A29 Limited, a Tencent company. All rights reserved. -- License`
+  - `LineBreaking Following Characters` (269 بايت): `﻿)]｝〕〉》」』】〙〗〟’”｠»ヽヾーァィゥェォッャュョヮヵヶぁぃぅぇぉっゃゅょゎゕゖㇰㇱㇲㇳㇴㇵㇶㇷㇸㇹㇺㇻㇼㇽㇾㇿ々〻‐゠–〜?!‼⁇⁈⁉・、%,.:;。！？］）：；＝}¢°"†‡℃〆％，．`
+  - ذكر `OfflinePlayMode` في نصوص الحزمة: 0
+  - ذكر `HostPlayMode` في نصوص الحزمة: 0
+  - ذكر `StreamingAssets` في نصوص الحزمة: 0
+  - ذكر `persistentDataPath` في نصوص الحزمة: 0
+  - ذكر `yoo` في نصوص الحزمة: 0
+  - ذكر `DefaultPackage` في نصوص الحزمة: 0
+
+## ١٠) مسح نصوص Lua: أي مسار تحميل خارجي؟
+
+- في `base.apk`: 0 حزمة Lua
+- في `split_config.arm64_v8a.apk`: 0 حزمة Lua
+- في `split_pad_sy.apk`: 92 حزمة Lua
+- حزم Lua المقروءة: 0 · وحدات نصية: 0 · حزم متعذّرة: 92
+
+## ١١) الخلاصة
 
 - هذا الفحص لم يعدّل أي ملف من اللعبة، ولم يفكّ تغليفًا، ولم يوقّع شيئًا.
 - النتائج أعلاه هي الحدّ الأقصى لما يمكن قوله من الملفات نفسها.
