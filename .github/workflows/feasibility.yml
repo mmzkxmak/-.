@@ -46,6 +46,7 @@ jobs:
           ACTR_IV_MASTER_KEY: ${{ secrets.ACTR_IV_MASTER_KEY }}
           GH_TOKEN: ${{ github.token }}
         run: |
+          set -o pipefail
           if [ -z "$ACTR_MASTER_KEY" ] || [ -z "$ACTR_IV_MASTER_KEY" ]; then
             echo "::warning::ACTR secrets are not set - encrypted bundles stay sealed"
           fi

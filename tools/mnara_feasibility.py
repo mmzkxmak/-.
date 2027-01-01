@@ -560,9 +560,10 @@ def main() -> int:
                 f"{'نعم' if gm_raw.startswith(pipe.ACTR_MAGIC) else 'لا'})")
 
             for cand in candidates[:4]:
+                say(f"- بدء فحص المرشّح `{cand.filename}` ({cand.file_size:,} بايت)")
                 try:
                     blob, note = manifest_blob(pad_path, cand.filename, key, iv_key)
-                except Exception as exc:  # pragma: no cover
+                except BaseException as exc:  # pragma: no cover
                     say(f"- `{cand.filename}`: تعذّرت القراءة ({exc!r})")
                     continue
                 raw_cand = read_entry(pad_path, cand.filename)
@@ -601,4 +602,18 @@ def main() -> int:
 
 
 if __name__ == "__main__":
-    raise SystemExit(main())
+    import traceback
+
+    try:
+        code = main()
+    except BaseException:
+        traceback.print_exc()
+        say()
+        say("### توقف الفحص بسبب خطأ")
+        say("```")
+        say(traceback.format_exc()[-3000:])
+        say("```")
+        if _report_file is not None:
+            _report_file.close()
+        code = 0
+    raise SystemExit(code)
