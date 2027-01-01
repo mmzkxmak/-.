@@ -136,30 +136,57 @@ def main() -> int:
             say("- **لم يُعثر على `L10N_ar`**")
             return 0
         text = target.decode("utf-8", "replace")
-        say(f"- `{L10N_ASSET}`: {len(text):,} حرفًا")
-        say(f"- أول 200 حرف: `{text[:200]!r}`")
+        say(f"- `{L10N_ASSET}`: {len(text):,} حرفًا · صيغة JSON: {text.lstrip()[:1] == '{'}")
+        try:
+            data = json.loads(text)
+            entries = [(e.get("key"), str(e.get("value", ""))) for e in data.get("localizationCfgs", [])]
+            say(f"- عدد مفاتيح التعريب: {len(entries):,}")
+        except BaseException as exc:
+            say(f"- تعذّر تحليل JSON: {exc!r}")
+            entries = []
+        say(f"- أول ثلاثة: `{entries[:3]}`")
 
         say()
-        say("## ٢) النصوص المرشّحة")
+        say("## ٢) النصوص المرشّحة (بالعربية الصحيحة وبالمقلوبة كما في الصورة)")
+        both = ["السابقة", "ةقباسلا", "إعادة", "ةداعإ", "تشغيل", "ليغشت", "يرجى", "ىجري"]
         matches = []
-        for line in text.splitlines():
-            if any(tok in line for tok in TOKENS):
-                matches.append(line)
-        say(f"- أسطر تحتوي كلمات من النافذة: {len(matches)}")
-        for line in matches[:25]:
-            parts = line.split(",", 1)
-            key_name = parts[0]
-            value = parts[1] if len(parts) > 1 else ""
-            reversed_words = " ".join(w[::-1] for w in value.split())
-            say(f"  - `{key_name}` → `{value[:160]}`")
-            say(f"    - معكوسًا كما في الصورة: `{reversed_words[:160]}`")
+        for k, v in entries:
+            if any(tok in v for tok in both):
+                matches.append((k, v))
+        say(f"- قيم تحتوي كلمات النافذة: {len(matches)}")
+        for k, v in matches[:30]:
+            say(f"  - key `{k}`: `{v[:200]}`")
+            say(f"    - مقلوبًا: `{v[::-1][:200]}`")
         # needle set for the lua scan
-        needles = []
-        for line in matches[:25]:
-            parts = line.split(",", 1)
-            if parts:
-                needles.append(parts[0].strip().strip('"'))
-        needles = [n for n in needles if n][:15]
+        needles = [str(k) for k, _v in matches[:10]]
+
+        say()
+        say("## ٢ب) هل النص موجود في طبقة C#؟")
+        base_path = os.path.join(tmp, "base.apk")
+        with zipfile.ZipFile(args.apks) as apks:
+            for info in apks.infolist():
+                if os.path.basename(info.filename) == "base.apk":
+                    with apks.open(info) as src, open(base_path, "wb") as dst:
+                        while True:
+                            chunk = src.read(1 << 20)
+                            if not chunk:
+                                break
+                            dst.write(chunk)
+                    break
+        try:
+            with zipfile.ZipFile(base_path) as base_apk:
+                meta = base_apk.read("assets/bin/Data/Managed/Metadata/global-metadata.dat")
+            meta_text = meta.decode("utf-8", "replace")
+            found = 0
+            for k, v in matches[:12]:
+                probe = v[:24]
+                if probe and probe in meta_text:
+                    found += 1
+                    say(f"  - يوجد في C#: key `{k}` → `{v[:80]}`")
+            if not found:
+                say("  - لا يوجد أي من النصوص في global-metadata ⇒ النافذة من طبقة Lua/التعريب.")
+        except BaseException as exc:
+            say(f"  - تعذّر فحص الميتاداتا: `{exc!r}`")
 
         say()
         say("## ٣) من يعرض النافذة؟ (بحث في وحدات Lua)")
