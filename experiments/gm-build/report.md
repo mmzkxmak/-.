@@ -21,11 +21,11 @@ GMConfig.enableCommands = false    -- false = اللوحة للعرض فقط
 
 | # | الفحص | النتيجة | التفصيل |
 | --- | --- | --- | --- |
-| 1 | forceEntrance=off keeps the original path | ❌ | RuntimeError: features.gm.configs.GMConfig: the patched module does not compile |
-| 2 | forceEntrance=always shows the entrance | ❌ | RuntimeError: features.gm.configs.GMConfig: the patched module does not compile |
-| 3 | forceEntrance=dev follows the build flag | ❌ | RuntimeError: features.gm.configs.GMConfig: the patched module does not compile |
-| 4 | enableCommands=false blocks the sender | ❌ | RuntimeError: features.gm.configs.GMConfig: the patched module does not compile |
-| 5 | enableCommands=true reaches the sender | ❌ | RuntimeError: features.gm.configs.GMConfig: the patched module does not compile |
+| 1 | forceEntrance=off keeps the original path | ❌ | RuntimeError: features.gm.configs.GMConfig: does not compile — [string "module"]:3: <eof> expected near '=' |
+| 2 | forceEntrance=always shows the entrance | ❌ | RuntimeError: features.gm.configs.GMConfig: does not compile — [string "module"]:3: <eof> expected near '=' |
+| 3 | forceEntrance=dev follows the build flag | ❌ | RuntimeError: features.gm.configs.GMConfig: does not compile — [string "module"]:3: <eof> expected near '=' |
+| 4 | enableCommands=false blocks the sender | ❌ | RuntimeError: features.gm.configs.GMConfig: does not compile — [string "module"]:3: <eof> expected near '=' |
+| 5 | enableCommands=true reaches the sender | ❌ | RuntimeError: features.gm.configs.GMConfig: does not compile — [string "module"]:3: <eof> expected near '=' |
 
 **0/5**
 
