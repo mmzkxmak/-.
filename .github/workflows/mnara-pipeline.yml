@@ -32,6 +32,7 @@ on:
       - 'tools/mnara_il2cpp_types.py'
       - 'tools/mnara_il2cpp_binary.py'
       - 'tools/mnara_lua_sandbox.py'
+      - 'tools/mnara_gm_study.py'
       - 'tools/mnara_analysis.py'
 
 permissions:
@@ -148,6 +149,9 @@ jobs:
                   mnara_extraction/lua_report.md mnara_extraction/lua_modules.csv \
                   mnara_extraction/analysis/configs_catalog.csv \
                   mnara_extraction/analysis/configs_lua_report.md \
+                  mnara_extraction/analysis/gm_study.md \
+                  mnara_extraction/analysis/gm_assets.csv \
+                  mnara_extraction/analysis/gm_refs.csv \
                   mnara_extraction/analysis/configs_failures.csv \
                   mnara_extraction/analysis/l10n_catalog.csv \
                   mnara_extraction/analysis/lua_graph_summary.md \

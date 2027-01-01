@@ -41,6 +41,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import mnara_analysis as analysis  # noqa: E402  (local module next to this file)
 import mnara_study as code_study  # noqa: E402
 import mnara_il2cpp as il2cpp  # noqa: E402
+import mnara_gm_study as gm_study  # noqa: E402
 
 MASK64 = (1 << 64) - 1
 ACTR_MAGIC = b"ACTR\x01"
@@ -872,6 +873,12 @@ def main() -> int:
         _mark(outdir, "il2cpp done", checkpoint=True)
         _mark(outdir, "configs start")
         configs_stats = analysis.convert_configs(export_dir, analysis_dir)
+        try:
+            gm_stats = gm_study.analyse(export_dir, analysis_dir)
+            print(f"[analysis] gm: {gm_stats}", flush=True)
+        except Exception as exc:  # a single bad file must not kill the run
+            gm_stats = {"error": str(exc)[:200]}
+            print(f"[analysis] gm study failed: {exc}", flush=True)
         _mark(outdir, "configs done", checkpoint=True)
         l10n_stats = analysis.export_localization(export_dir, analysis_dir)
         _mark(outdir, "l10n done", checkpoint=True)
