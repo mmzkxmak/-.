@@ -84,7 +84,7 @@ features.gm.configs.GMShortCutsConfig,firstpkg_lua_scripts_features_gm.bundle,GM
 features.gm.configs.GMShortCutsConfig,firstpkg_lua_scripts_features_gm.bundle,GMController,111,"ModuleControllerCenter.GMController:sendGMCommand(""clearSoldier"")"
 features.gm.configs.GMShortCutsConfig,firstpkg_lua_scripts_features_gm.bundle,GMController,124,"ModuleControllerCenter.GMController:sendGMCommand(""additem 38888 100000"")"
 features.gm.configs.GMShortCutsConfig,firstpkg_lua_scripts_features_gm.bundle,GMController,131,"ModuleControllerCenter.GMController:sendGMCommand(""additem 38888 100000000"")"
-features.gm.configs.GMShortCutsConfig,firstpkg_lua_scripts_features_gm.bundle,GMController,138,"ModuleControllerCenter.GMController:sendGMCommand(""buildingmax slg;setsingleresearchlv 16107 1;setsingleresearchlv 16120 1;addallsoldiercnt 10000;superHero 22201;superHero 22102;ad"
+features.gm.configs.GMShortCutsConfig,firstpkg_lua_scripts_features_gm.bundle,GMController,138,"ModuleControllerCenter.GMController:sendGMCommand(""buildingmax slg;setsingleresearchlv 16107 1;setsingleresearchlv 16120 1;addallsoldiercnt 10000;superHero 22201;superHero 22102;additem 30000 999999;a"
 features.gm.configs.GMShortCutsConfig,firstpkg_lua_scripts_features_gm.bundle,GMController,145,"ModuleControllerCenter.GMController:sendGMCommand(""reviseBuff 2036 200000"")"
 features.gm.configs.GMShortCutsConfig,firstpkg_lua_scripts_features_gm.bundle,GMController,157,"ModuleControllerCenter.GMController:sendGMCommand(""overviewbuff"")"
 features.gm.configs.GMShortCutsConfig,firstpkg_lua_scripts_features_gm.bundle,GMController,164,"ModuleControllerCenter.GMController:sendGMCommand(""resumebuff"")"
@@ -117,7 +117,6 @@ features.gm.configs.GMTemplateConfig,firstpkg_lua_scripts_features_gm.bundle,GMC
 features.gm.configs.GMTemplateConfig,firstpkg_lua_scripts_features_gm.bundle,GMController,234,"ModuleControllerCenter.GMController:sendGMCommand(""additem %d %d"", config.id, num)"
 features.gm.configs.GMTemplateConfig,firstpkg_lua_scripts_features_gm.bundle,GMController,275,"ModuleControllerCenter.GMController:sendGMCommand(""additem %d %d"", config.id, num)"
 features.gm.configs.GMTemplateConfig,firstpkg_lua_scripts_features_gm.bundle,GMController,317,"ModuleControllerCenter.GMController:tryRefreshCustomConfig(""组件模板"", ""GMTemplateConfig"")"
-features.gm.configs.MapDataModifyConfig,firstpkg_lua_scripts_features_gm.bundle,GMController,14,--存储于gm文件（与GMController调试信息存储习惯一致），设备级缓存，切换账号仍保留
 features.gm.configs.MapDataModifyConfig,firstpkg_lua_scripts_features_gm.bundle,GMController,326,"ModuleControllerCenter.GMController:sendGMCommand(""st resetcastle %d"", num)"
 features.gm.configs.MapDataModifyConfig,firstpkg_lua_scripts_features_gm.bundle,GMController,339,"ModuleControllerCenter.GMController:sendGMCommand(""st setLeftNPCCount %d 1"", num)"
 features.gm.configs.MapDataModifyConfig,firstpkg_lua_scripts_features_gm.bundle,GMController,365,"ModuleControllerCenter.GMController:sendGMCommand(""st setDeclareCount  0"")"
