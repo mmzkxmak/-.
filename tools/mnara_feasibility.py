@@ -33,6 +33,7 @@ import struct
 import sys
 import tempfile
 import zipfile
+import zlib
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
@@ -89,7 +90,7 @@ def _read_lp(buf: bytes, off: int) -> tuple[bytes, int]:
 
 def apk_signing_info(path: str) -> dict:
     """Return which APK signature schemes exist and the signing certificate."""
-    info: dict = {"v1_entries": [], "schemes": [], "certs": []}
+    info: dict = {"v1_entries": [], "schemes": [], "certs": [], "ders": []}
     with zipfile.ZipFile(path) as apk:
         names = apk.namelist()
         info["v1_entries"] = [n for n in names if n.upper().startswith("META-INF/")
@@ -154,9 +155,37 @@ def apk_signing_info(path: str) -> dict:
                 digest = hashlib.sha256(der).hexdigest()
                 if digest not in info["certs"]:
                     info["certs"].append(digest)
+                    info["ders"].append(der)
         except Exception as exc:  # pragma: no cover
             info.setdefault("errors", []).append(f"scheme parse {exc!r}")
     return info
+
+
+
+# --------------------------------------------------------------------------- #
+# 5. YooAsset package layout + manifest hashes
+# --------------------------------------------------------------------------- #
+def read_entry(split_path: str, name: str) -> bytes:
+    with zipfile.ZipFile(split_path) as split:
+        return split.read(name)
+
+
+def manifest_blob(split_path: str, entry_name: str, key, iv_key) -> tuple[bytes, str]:
+    """Return the raw manifest bytes whatever container they live in."""
+    base = os.path.basename(entry_name)
+    payload, encrypted = decrypt_if_needed(base, read_entry(split_path, entry_name), key, iv_key)
+    note = "ACTR مشفّر" if encrypted else "غير مشفّر"
+    if payload.startswith(b"UnityFS"):
+        try:
+            for _name, blob in text_assets(payload):
+                if b"features_gm" in blob or b"PackageManifest" in blob or b"firstpkg" in blob:
+                    return blob, note + " · داخل UnityFS"
+            parts = [blob for _n, blob in text_assets(payload)]
+            if parts:
+                return max(parts, key=len), note + " · داخل UnityFS"
+        except Exception:
+            pass
+    return payload, note
 
 
 # --------------------------------------------------------------------------- #
@@ -330,6 +359,40 @@ def main() -> int:
         say(f"- عدد الشهادات المختلفة بين الملفات: **{len(all_certs)}**"
             + (" (أي أن الملفات موقّعة بنفس المفتاح)" if len(all_certs) == 1 else " (تحذير: مفاتيح مختلفة)"))
 
+        base_path = next((p for n, p in splits.items() if n == "base.apk"), None)
+        strings: list[str] = metadata_strings(base_path) if base_path else []
+        say()
+        say("### تفاصيل الشهادة")
+        for name, path in splits.items():
+            info = apk_signing_info(path)
+            for der in info.get("ders", [])[:1]:
+                say(f"- `{name}`:")
+                try:
+                    from cryptography import x509
+                    from cryptography.hazmat.primitives import hashes
+
+                    cert = x509.load_der_x509_certificate(der)
+                    subject = cert.subject.rfc4514_string()
+                    issuer = cert.issuer.rfc4514_string()
+                    say(f"  - الموضوع: `{subject[:160]}`")
+                    say(f"  - المُصدِر: `{issuer[:160]}`")
+                    say(f"  - ذاتي التوقيع: {'نعم' if subject == issuer else 'لا'}")
+                    say(f"  - صلاحية: {cert.not_valid_before_utc:%Y-%m-%d} → {cert.not_valid_after_utc:%Y-%m-%d}")
+                    say(f"  - md5: `{cert.fingerprint(hashes.MD5()).hex()}`")
+                    say(f"  - sha1: `{cert.fingerprint(hashes.SHA1()).hex()}`")
+                except Exception as exc:  # pragma: no cover
+                    say(f"  - تعذّرت قراءة الشهادة: {exc!r}")
+                digest = hashlib.sha256(der).hexdigest()
+                variants = {digest, digest.upper()}
+                b64 = base64.b64encode(der).decode()
+                del b64
+                hits = [s_ for s_ in strings if any(v in s_ for v in variants)]
+                say(f"  - هل بصمة الشهادة مكتوبة داخل الشيفرة؟ "
+                    f"{'نعم، ' + str(len(hits)) + ' إشارة' if hits else 'لا يوجد تطابق حرفي'}")
+                for hit in hits[:3]:
+                    say(f"    - `{hit[:120]}`")
+                break
+
         # ---------------- YooAsset artefacts ----------------
         head("٢) آثار التحديث عن بُعد (YooAsset)")
         for name, path in splits.items():
@@ -432,10 +495,13 @@ def main() -> int:
 
         # ---------------- metadata strings ----------------
         head("٥) آثار التحقق من التوقيع داخل الشيفرة (C#/il2cpp)")
-        base_path = next((p for n, p in splits.items() if n == "base.apk"), None)
         if base_path:
-            strings = metadata_strings(base_path)
             say(f"- عدد السلاسل في global-metadata: {len(strings):,}")
+            for term in ("[SignatureVerifier]", "actual sha256", "expected sha256", "FileVerifyLevel", "PackageHash"):
+                relevant = [s_ for s_ in strings if term.lower() in s_.lower()]
+                say(f"- سلاسل تحتوي `{term}`: {len(relevant)}")
+                for hit in relevant[:6]:
+                    say(f"  - `{hit[:200]}`")
             seen = set()
             for term in KEYWORDS:
                 hits = [s for s in strings if term.lower() in s.lower()]
@@ -457,8 +523,62 @@ def main() -> int:
         else:
             say("- لم يُعثر على `base.apk`.")
 
+        # ---------------- package layout + manifest ----------------
+        head("٦) حزمة YooAsset: الملفات الإدارية وبصمات الحزم")
+        pad_path = next((p for n, p in splits.items() if n == "split_pad_sy.apk"), None)
+        if pad_path:
+            with zipfile.ZipFile(pad_path) as split:
+                infos = [e for e in split.infolist() if not e.is_dir()]
+            yoo = [e for e in infos if e.filename.startswith("assets/yoo/")]
+            meta = [e for e in yoo if not e.filename.lower().endswith(".bundle")]
+            say(f"- ملفات تحت `assets/yoo/`: {len(yoo):,} (منها {len(meta)} غير حزمة)")
+            for info in meta[:20]:
+                say(f"  - `{info.filename}` ({info.file_size:,} بايت)")
+            versions = [e for e in infos if e.filename.lower().endswith(".version")]
+            for info in versions:
+                try:
+                    text = read_entry(pad_path, info.filename).decode("utf-8", "replace")[:200]
+                    say(f"  - محتوى `{os.path.basename(info.filename)}`: `{text}`")
+                except Exception as exc:  # pragma: no cover
+                    say(f"  - تعذّر قراءة `{info.filename}`: {exc!r}")
+
+            candidates = [e for e in infos
+                          if re.search(r"(manifest|\.bytes$)", e.filename, re.I)
+                          and not e.filename.lower().endswith((".bundle", ".assets"))]
+            say(f"- مرشّحات المانيفست: {len(candidates)}")
+            gm_entry = next((e for e in infos if os.path.basename(e.filename) == GM_BUNDLE), None)
+            gm_raw = read_entry(pad_path, GM_BUNDLE) if gm_entry else b""
+            say(f"- حزمة GM داخل الأرشيف: {len(gm_raw):,} بايت (مشفّرة: "
+                f"{'نعم' if gm_raw.startswith(pipe.ACTR_MAGIC) else 'لا'})")
+
+            for cand in candidates[:4]:
+                try:
+                    blob, note = manifest_blob(pad_path, cand.filename, key, iv_key)
+                except Exception as exc:  # pragma: no cover
+                    say(f"- `{cand.filename}`: تعذّرت القراءة ({exc!r})")
+                    continue
+                say(f"- `{cand.filename}` ({note}) · {len(blob):,} بايت")
+                say(f"  - يحتوي اسم حزمة GM؟ {'نعم' if b'features_gm' in blob else 'لا'}")
+                if not gm_raw or b"features_gm" not in blob:
+                    continue
+                md5_enc = hashlib.md5(gm_raw).hexdigest()
+                gm_dec, _ = decrypt_if_needed(GM_BUNDLE, gm_raw, key, iv_key)
+                md5_dec = hashlib.md5(gm_dec).hexdigest()
+                crc_enc = format(zlib.crc32(gm_raw) & 0xFFFFFFFF, "08x")
+                crc_dec = format(zlib.crc32(gm_dec) & 0xFFFFFFFF, "08x")
+                at = blob.find(b"features_gm")
+                window = blob[max(0, at - 96) : at + 160]
+                say(f"  - md5 (المشفّر): `{md5_enc}` · md5 (المفكوك): `{md5_dec}`")
+                say(f"  - crc32 (المشفّر): `{crc_enc}` · crc32 (المفكوك): `{crc_dec}`")
+                for label, value in (("md5 المشفّر", md5_enc), ("md5 المفكوك", md5_dec),
+                                     ("crc32 المشفّر", crc_enc), ("crc32 المفكوك", crc_dec)):
+                    seen_upper = value.upper().encode() in blob
+                    seen_lower = value.lower().encode() in blob
+                    say(f"  - هل يظهر {label} في المانيفست؟ {'نعم' if (seen_upper or seen_lower) else 'لا'}")
+                say(f"  - نافذة حول اسم الحزمة داخل المانيفست: `{window[:220]!r}`")
+
     # ---------------- verdict ----------------
-    head("٦) الخلاصة")
+    head("٧) الخلاصة")
     say("- هذا الفحص لم يعدّل أي ملف من اللعبة، ولم يفكّ تغليفًا، ولم يوقّع شيئًا.")
     say("- النتائج أعلاه هي الحدّ الأقصى لما يمكن قوله من الملفات نفسها.")
 
