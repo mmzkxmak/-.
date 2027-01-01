@@ -61,6 +61,35 @@ jobs:
           if [ "$SIGN" = "true" ] && [ -n "$KEYSTORE_B64" ]; then ARGS="$ARGS --sign"; fi
           python3 tools/mnara_build_trial.py dl/Mnara.apks $ARGS 2>&1 | tee trial-build.log
 
+      - name: Sign the three splits
+        if: always()
+        run: |
+          set -o pipefail
+          cd trial
+          if [ -n "${KEYSTORE_B64:-}" ] && [ -n "${KEYSTORE_PASS:-}" ]; then
+            echo "mode=permanent keystore from secrets" > sign-mode.txt
+            printf '%s' "$KEYSTORE_B64" | base64 -d > trial.jks
+            KS_PASS="$KEYSTORE_PASS"; ALIAS="${KEY_ALIAS:-trial}"; K_PASS="${KEY_PASS:-$KEYSTORE_PASS}"
+          else
+            echo "mode=throwaway key generated inside the runner (deleted afterwards)" > sign-mode.txt
+            KS_PASS="$(openssl rand -base64 27)"
+            ALIAS="trial"; K_PASS="$KS_PASS"
+            keytool -genkeypair -keystore trial.jks -alias "$ALIAS" -keyalg RSA -keysize 2048 \
+              -validity 3650 -storetype PKCS12 -storepass "$KS_PASS" -keypass "$KS_PASS" \
+              -dname "CN=MNARA Trial, O=Trial Build, C=IQ" >/dev/null 2>&1
+          fi
+          for f in *.apk; do
+            apksigner sign --ks trial.jks --ks-key-alias "$ALIAS" \
+              --ks-pass "pass:$KS_PASS" --key-pass "pass:$K_PASS" --out "$f.tmp" "$f"
+            mv "$f.tmp" "$f"
+            echo "signed: $f"
+          done
+          for f in *.apk; do
+            echo "--- $f"
+            apksigner verify --print-certs "$f" | head -4 || echo "VERIFY FAILED $f"
+          done
+          rm -f trial.jks
+
       - name: Show the summary
         if: always()
         run: |
@@ -88,5 +117,6 @@ jobs:
           name: trial-splits
           path: |
             trial/*.apk
+            trial/sign-mode.txt
             trial-build.log
           if-no-files-found: warn
