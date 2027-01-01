@@ -158,6 +158,7 @@ def write_module(path: str, text: str) -> None:
 
 
 GLOBAL_ASSIGN_RE = re.compile(r"^\s*GMConfig\s*=\s*", re.M)
+RETURN_LITERAL_RE = re.compile(r"^\s*return\s*\{", re.M)
 
 
 def patch_config(text: str, module_name: str) -> tuple[str, bool]:
@@ -172,6 +173,17 @@ def patch_config(text: str, module_name: str) -> tuple[str, bool]:
             raise PatchError(f"{module_name}: returns _G — refusing to patch a shared table")
         block = CONFIG_ADDITION.replace("{target}", target)
         return text[: last.start()] + block.lstrip("\n") + "\n" + text[last.start():], True
+    literal = RETURN_LITERAL_RE.search(text)
+    if literal:
+        # `return { ... }` — add the two keys as the first fields of the table
+        line_end = text.find("\n", literal.start())
+        line_end = len(text) if line_end < 0 else line_end
+        fields = (
+            "\n    -- [gm-toggle] independent switch, added by tools/gm_patch.py\n"
+            '    forceEntrance = "off",   -- "off" | "dev" | "always"\n'
+            "    enableCommands = false,  -- false keeps the panel read-only"
+        )
+        return text[:line_end] + fields + text[line_end:], True
     if GLOBAL_ASSIGN_RE.search(text):
         return text.rstrip("\n") + "\n" + CONFIG_ADDITION_GLOBAL, True
     raise PatchError(
