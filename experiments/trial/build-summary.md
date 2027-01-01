@@ -12,6 +12,9 @@
 - أُعيد بناء `split_pad_sy.apk`: 441,180,737 بايت
 - تحقق نهائي: md5 مطابق نعم · الحجم مطابق نعم
 
+## فحص تطابق المانيفست مع كل الحزم
+- حزم مفحوصة: 2,686 · مطابقة: **2,036** · غير مطابقة: 0 · بلا بصمة: 650
+
 ## ما الناقص للتثبيت
 - التوقيع بمفتاحك (Secret أو جهازك) — كل الملفات الثلاثة بنفس المفتاح.
 - التثبيت على جهاز/محاكي ثانٍ، أو بعد إزالة الأصل (لا يمكن وجود الاثنين بنفس اسم الحزمة).
@@ -30,14 +33,14 @@ Verified using v4 scheme (APK Signature Scheme v4): false
 Verified for SourceStamp: false
 Number of signers: 1
 Signer #1 certificate DN: CN=MNARA Trial, O=Trial Build, C=IQ
-Signer #1 certificate SHA-256 digest: 64c77fd18c79d72e3002a669940b0baa129ebd2427abc77c9f994eaa95d42e33
-Signer #1 certificate SHA-1 digest: cde8d06073e6283a69dd6f6408fd2cd3a6ec5571
-Signer #1 certificate MD5 digest: aaa2e9c68eaa71b66cae8894b69eaa4e
+Signer #1 certificate SHA-256 digest: ab7867416ac0a82ec068e7897b1e1bf5237fc737bf56bb7fb30b94663bca441a
+Signer #1 certificate SHA-1 digest: f2b3cc75ac80571145028da65a8192b521afaee5
+Signer #1 certificate MD5 digest: c39bdca492b47f240d370d9c11fc8990
 Signer #1 key algorithm: RSA
 Signer #1 key size (bits): 2048
-Signer #1 public key SHA-256 digest: 2619e129cb1e37816c83c43b4b61f6fc0b9b05ce61b45dd395f93a5005685fa9
-Signer #1 public key SHA-1 digest: f265a813b58aa352cef5bf72d29d4fd4efb6de19
-Signer #1 public key MD5 digest: c518543bd1dfd15f5c3e61d8b43ecb25
+Signer #1 public key SHA-256 digest: c801d30fc6e469f6371d065449c5851bd37dec9433beed14a0b90b9471fd78f3
+Signer #1 public key SHA-1 digest: 6b4d39ce81989e6174db2ad1ff172b22dfa8747c
+Signer #1 public key MD5 digest: 916ccef4376efb76934f2c0fce564a31
 RESULT: verified OK
 === split_config.arm64_v8a.apk
 Verifies
@@ -48,14 +51,14 @@ Verified using v4 scheme (APK Signature Scheme v4): false
 Verified for SourceStamp: false
 Number of signers: 1
 Signer #1 certificate DN: CN=MNARA Trial, O=Trial Build, C=IQ
-Signer #1 certificate SHA-256 digest: 64c77fd18c79d72e3002a669940b0baa129ebd2427abc77c9f994eaa95d42e33
-Signer #1 certificate SHA-1 digest: cde8d06073e6283a69dd6f6408fd2cd3a6ec5571
-Signer #1 certificate MD5 digest: aaa2e9c68eaa71b66cae8894b69eaa4e
+Signer #1 certificate SHA-256 digest: ab7867416ac0a82ec068e7897b1e1bf5237fc737bf56bb7fb30b94663bca441a
+Signer #1 certificate SHA-1 digest: f2b3cc75ac80571145028da65a8192b521afaee5
+Signer #1 certificate MD5 digest: c39bdca492b47f240d370d9c11fc8990
 Signer #1 key algorithm: RSA
 Signer #1 key size (bits): 2048
-Signer #1 public key SHA-256 digest: 2619e129cb1e37816c83c43b4b61f6fc0b9b05ce61b45dd395f93a5005685fa9
-Signer #1 public key SHA-1 digest: f265a813b58aa352cef5bf72d29d4fd4efb6de19
-Signer #1 public key MD5 digest: c518543bd1dfd15f5c3e61d8b43ecb25
+Signer #1 public key SHA-256 digest: c801d30fc6e469f6371d065449c5851bd37dec9433beed14a0b90b9471fd78f3
+Signer #1 public key SHA-1 digest: 6b4d39ce81989e6174db2ad1ff172b22dfa8747c
+Signer #1 public key MD5 digest: 916ccef4376efb76934f2c0fce564a31
 RESULT: verified OK
 === split_pad_sy.apk
 Verifies
@@ -66,20 +69,20 @@ Verified using v4 scheme (APK Signature Scheme v4): false
 Verified for SourceStamp: false
 Number of signers: 1
 Signer #1 certificate DN: CN=MNARA Trial, O=Trial Build, C=IQ
-Signer #1 certificate SHA-256 digest: 64c77fd18c79d72e3002a669940b0baa129ebd2427abc77c9f994eaa95d42e33
-Signer #1 certificate SHA-1 digest: cde8d06073e6283a69dd6f6408fd2cd3a6ec5571
-Signer #1 certificate MD5 digest: aaa2e9c68eaa71b66cae8894b69eaa4e
+Signer #1 certificate SHA-256 digest: ab7867416ac0a82ec068e7897b1e1bf5237fc737bf56bb7fb30b94663bca441a
+Signer #1 certificate SHA-1 digest: f2b3cc75ac80571145028da65a8192b521afaee5
+Signer #1 certificate MD5 digest: c39bdca492b47f240d370d9c11fc8990
 Signer #1 key algorithm: RSA
 Signer #1 key size (bits): 2048
-Signer #1 public key SHA-256 digest: 2619e129cb1e37816c83c43b4b61f6fc0b9b05ce61b45dd395f93a5005685fa9
-Signer #1 public key SHA-1 digest: f265a813b58aa352cef5bf72d29d4fd4efb6de19
-Signer #1 public key MD5 digest: c518543bd1dfd15f5c3e61d8b43ecb25
+Signer #1 public key SHA-256 digest: c801d30fc6e469f6371d065449c5851bd37dec9433beed14a0b90b9471fd78f3
+Signer #1 public key SHA-1 digest: 6b4d39ce81989e6174db2ad1ff172b22dfa8747c
+Signer #1 public key MD5 digest: 916ccef4376efb76934f2c0fce564a31
 RESULT: verified OK
 ```
 
 ## بصمات الملفات
 ```
-4b15b30adb216f48886181290f2701691669ea932fe67761a183de9d497c46d2  trial/base.apk
-4d128cb662bae11af1a0f2647a9228848adeed0ece4cba80ab4ca734b9c27b7f  trial/split_config.arm64_v8a.apk
-bb8aa5d89c46b73fcd0dafc279012ce02cb41841df3772fb2c310f60a9430e8f  trial/split_pad_sy.apk
+aebbe54fffde89707c37e0eaf90b3ba434280f59046f55b16ae3c8238d2d2635  trial/base.apk
+a69394dfe30684c857ebed7413b0cce8e751e234431c7b1cd0dc89015c92c558  trial/split_config.arm64_v8a.apk
+ce86edac4590ccda8913013d7dabc431ba5e5d3fbe444460ba7f4e4d45fef7d0  trial/split_pad_sy.apk
 ```
