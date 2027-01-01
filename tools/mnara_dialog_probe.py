@@ -172,6 +172,25 @@ def main() -> int:
         needles = [str(k) for k, _v in matches[:10]]
 
         say()
+        say("## ١ب) Simple_Localize — نصوص الواجهات المبكرة")
+        for nm, blob in text_assets(payload):
+            if "Simple_Localize" not in nm:
+                continue
+            try:
+                jd = json.loads(blob.decode("utf-8", "replace"))
+            except BaseException as exc:
+                say(f"  - `{nm}`: تعذّر التحليل ({exc!r})")
+                continue
+            say(f"  - `{nm}`: {len(jd)} مفتاحًا")
+            for key, rows in list(jd.items())[:200]:
+                ar = next((r.get("Content", "") for r in rows if str(r.get("Code")) == "ar"), "")
+                ch = next((r.get("Content", "") for r in rows if str(r.get("Code")) in ("ch", "cn")), "")
+                en = next((r.get("Content", "") for r in rows if str(r.get("Code")) in ("en", "us")), "")
+                if ar:
+                    say(f"    - key `{key}`: ar=`{ar[:200]}`")
+                    say(f"      · ch=`{ch[:120]}` · en=`{en[:160]}`")
+
+        say()
         say("## ٢ب) هل النص موجود في طبقة C#؟")
         base_path = os.path.join(tmp, "base.apk")
         with zipfile.ZipFile(args.apks) as apks:
