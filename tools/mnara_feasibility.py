@@ -589,8 +589,72 @@ def main() -> int:
                     say(f"  - هل يظهر {label} في المانيفست؟ {'نعم' if (seen_upper or seen_lower) else 'لا'}")
                 say(f"  - نافذة حول اسم الحزمة داخل المانيفست: `{window[:220]!r}`")
 
+        # ---------------- where does the expected signature come from? ----------------
+        head("٧) من أين يأتي التوقيع المتوقَّع؟ وهل يُفرَض فحص الحزمة؟")
+        if base_path and all_certs:
+            digests = {c.lower() for c in all_certs}
+            b64s = set()
+            for name, path in splits.items():
+                info = apk_signing_info(path)
+                for der in info.get("ders", [])[:1]:
+                    b64s.add(base64.b64encode(der).decode())
+            hits = []
+            for name, path in splits.items():
+                with zipfile.ZipFile(path) as split:
+                    infos = [e for e in split.infolist() if not e.is_dir()]
+                for entry in infos:
+                    if entry.file_size > (3 << 20) or entry.filename.lower().endswith((".bundle", ".assets", ".unity3d")):
+                        continue
+                    try:
+                        with zipfile.ZipFile(path) as split:
+                            blob = split.read(entry)
+                    except Exception:
+                        continue
+                    low = blob.lower()
+                    if any(d.encode() in low for d in digests):
+                        hits.append((name, entry.filename, "sha256 hex"))
+                    elif any(b.encode() in blob for b in b64s):
+                        hits.append((name, entry.filename, "base64 DER"))
+            say(f"- ملفات تحتوي بصمة الشهادة (بحث في كل الملفات الصغيرة غير الحزم): "
+                f"{'لا شيء' if not hits else str(len(hits)) + ' ملف'}")
+            for hit in hits[:10]:
+                say(f"  - `{hit[0]}` / `{hit[1]}` ({hit[2]})")
+
+            interesting = [s_ for s_ in strings if "ignature" in s_ and len(s_) > 40]
+            uniq = []
+            for item in interesting:
+                if item not in uniq:
+                    uniq.append(item)
+            say(f"- سلاسل مطوّلة تخصّ التوقيع: {len(uniq)}")
+            for item in uniq[:6]:
+                say(f"  - `{item[:400]}`")
+            for term in ("PackageHash", "EVerifyResult", "GetBuildinPackageHashFilePath", "debuggable"):
+                picked = [s_ for s_ in strings if term in s_]
+                say(f"- `{term}`: {len(picked)} سلسلة")
+                for item in picked[:5]:
+                    say(f"  - `{item[:300]}`")
+
+        # ---------------- manifest hash file semantics ----------------
+        head("٨) هل ملف `.hash` قابل لإعادة الحساب؟")
+        pad_path2 = next((p for n, p in splits.items() if n == "split_pad_sy.apk"), None)
+        if pad_path2:
+            names = []
+            with zipfile.ZipFile(pad_path2) as split:
+                names = [e.filename for e in split.infolist() if e.filename.endswith(".hash")]
+            for name in names:
+                stored = read_entry(pad_path2, name).strip()
+                manifest_name = name.replace(".hash", ".bytes")
+                try:
+                    blob = read_entry(pad_path2, manifest_name)
+                except Exception:
+                    say(f"- `{name}`: لا يوجد `{manifest_name}`")
+                    continue
+                crc = format(zlib.crc32(blob) & 0xFFFFFFFF, "08x")
+                say(f"- `{os.path.basename(name)}` = `{stored.decode('ascii', 'replace')}` · "
+                    f"crc32 للمانيفست = `{crc}` · متطابق: {'نعم' if stored.decode('ascii', 'replace').strip().lower() == crc else 'لا'}")
+
     # ---------------- verdict ----------------
-    head("٧) الخلاصة")
+    head("٩) الخلاصة")
     say("- هذا الفحص لم يعدّل أي ملف من اللعبة، ولم يفكّ تغليفًا، ولم يوقّع شيئًا.")
     say("- النتائج أعلاه هي الحدّ الأقصى لما يمكن قوله من الملفات نفسها.")
 
