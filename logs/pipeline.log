@@ -22,3 +22,6 @@
 [analysis] configs / localization / graph / fts / archives
 [stage] 15:10:51 il2cpp start peak_rss=58MiB free_disk=86.2GiB
 [analysis] il2cpp metadata / strings
+[stage] 15:10:56 il2cpp done peak_rss=200MiB free_disk=86.2GiB
+[stage] 15:10:57 configs start peak_rss=200MiB free_disk=86.2GiB
+[analysis] gm: {'gm_assets': 31, 'refs': 344, 'external_refs': 27, 'gm_gates': 14, 'caller_gates': 16, 'report': '/home/runner/work/-./-./mnara_extraction/analysis/gm_study.md'}
