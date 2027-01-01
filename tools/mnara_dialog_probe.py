@@ -148,15 +148,26 @@ def main() -> int:
 
         say()
         say("## ٢) النصوص المرشّحة (بالعربية الصحيحة وبالمقلوبة كما في الصورة)")
-        both = ["السابقة", "ةقباسلا", "إعادة", "ةداعإ", "تشغيل", "ليغشت", "يرجى", "ىجري"]
+        both = ["الحالة السابقة", "ةقباسلا ةلاحلا", "تشغيل اللعبة", "ةبعلا ليغشت",
+                "إعادة الحالة", "ةلاحلا ةداعإ", "التوقيع", "عيقوتلا", "المتجر", "رجتملا"]
         matches = []
         for k, v in entries:
             if any(tok in v for tok in both):
                 matches.append((k, v))
-        say(f"- قيم تحتوي كلمات النافذة: {len(matches)}")
-        for k, v in matches[:30]:
-            say(f"  - key `{k}`: `{v[:200]}`")
-            say(f"    - مقلوبًا: `{v[::-1][:200]}`")
+        english = {}
+        for nm, blob in text_assets(payload):
+            if nm == "L10N_en":
+                try:
+                    jd = json.loads(blob.decode("utf-8", "replace"))
+                    english = {e.get("key"): str(e.get("value", "")) for e in jd.get("localizationCfgs", [])}
+                except BaseException:
+                    pass
+        say(f"- قيم تحتوي عبارات النافذة: {len(matches)}")
+        for k, v in matches[:40]:
+            say(f"  - key `{k}`: `{v[:220]}`")
+            say(f"    - مقلوبًا: `{v[::-1][:220]}`")
+            if k in english:
+                say(f"    - الإنجليزية: `{english[k][:200]}`")
         # needle set for the lua scan
         needles = [str(k) for k, _v in matches[:10]]
 
