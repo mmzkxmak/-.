@@ -137,3 +137,4 @@
 01:29:01 graph done peak_rss=200MiB free_disk=83.0GiB
 01:29:06 fts done peak_rss=200MiB free_disk=82.8GiB
 01:29:30 archives done peak_rss=200MiB free_disk=82.1GiB
+01:31:55 study done peak_rss=354MiB free_disk=82.1GiB
