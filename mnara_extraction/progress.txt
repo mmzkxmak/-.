@@ -179,3 +179,4 @@
 13:05:53 archives done peak_rss=200MiB free_disk=82.0GiB
 13:08:47 study done peak_rss=355MiB free_disk=82.0GiB
 13:12:17 extraction done peak_rss=58MiB free_disk=83.0GiB
+13:12:19 il2cpp start peak_rss=58MiB free_disk=83.0GiB
