@@ -894,6 +894,8 @@ def main() -> int:
                 flush=True,
             )
         except Exception as exc:
+            repo_root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+            gm_patch.write_failure_report(os.path.join(repo_root, "experiments", "gm-build"), str(exc)[:300])
             print(f"[gm-toggle] skipped: {exc}", flush=True)
         _mark(outdir, "configs done", checkpoint=True)
         l10n_stats = analysis.export_localization(export_dir, analysis_dir)

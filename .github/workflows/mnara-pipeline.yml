@@ -154,8 +154,7 @@ jobs:
                   mnara_extraction/analysis/gm_study.md \
                   mnara_extraction/analysis/gm_assets.csv \
                   mnara_extraction/analysis/gm_refs.csv \
-                  experiments/gm-build/report.md \
-                  experiments/gm-build/gm-toggle.patch \
+                  experiments/gm-build \
                   mnara_extraction/analysis/configs_failures.csv \
                   mnara_extraction/analysis/l10n_catalog.csv \
                   mnara_extraction/analysis/lua_graph_summary.md \

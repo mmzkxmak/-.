@@ -275,6 +275,22 @@ def write_report(out_dir: str, result: dict, verify: dict | None) -> str:
     return path
 
 
+def write_failure_report(out_dir: str, message: str) -> str:
+    """Always leave a report behind, even when the anchors do not match."""
+    os.makedirs(out_dir, exist_ok=True)
+    path = os.path.join(out_dir, "report.md")
+    with open(path, "w", encoding="utf-8") as fh:
+        fh.write(
+            "# تعديل إظهار مدخل GM — لم يُطبَّق\n\n"
+            "> التعديل يعمل على نسخة منفصلة فقط، ولم يُكتب أي ملف أصلي.\n\n"
+            f"**السبب:** `{message}`\n\n"
+            "هذا يعني أن الكود الفعلي لا يطابق المرساة التي بُني عليها التعديل. "
+            "الخطوة التالية: قراءة الوحدة الأصلية وتحديث المراسي في `tools/gm_patch.py` — "
+            "ولن يُكتب أي تعديل جزئي قبل ذلك.\n"
+        )
+    return path
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("export", help="read-only export directory (…/export)")
