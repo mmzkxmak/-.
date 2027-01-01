@@ -21,9 +21,13 @@ import collections
 import csv
 import json
 import os
+import sys
 import re
 import sqlite3
 import zipfile
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import mnara_lua_sandbox  # noqa: E402  (executes config Lua in a sandbox)
 
 REQUIRE_RE = re.compile(r"""require\s*\(?\s*["']([^"']+)["']""")
 FUNCTION_RE = re.compile(r"\bfunction\b")
@@ -281,8 +285,49 @@ def write_csv(path: str, header: list[str], rows) -> None:
 # --------------------------------------------------------------------------- #
 # Stages
 # --------------------------------------------------------------------------- #
+def write_lua_report(analysis_dir: str, catalog: list, failures: list, use_lua: bool) -> None:
+    """Small committed report: how many tables came from Lua execution vs literal parsing."""
+    by_method = collections.Counter(row[6] for row in catalog)
+    rows_total = sum(row[2] for row in catalog)
+    reasons = collections.Counter(row[1].split("|")[0].strip()[:60] for row in failures)
+    lines = [
+        "# تحويل جداول الإعدادات: تنفيذ Lua مقابل التحليل النصّي",
+        "",
+        f"> المحرّك: {'lupa — تنفيذ Lua حقيقي في صندوق رملي' if use_lua else 'التحليل النصّي فقط (lupa غير متاح)'}.",
+        "",
+        "| البند | العدد |",
+        "| --- | --- |",
+        f"| جداول محوّلة | **{len(catalog)}** |",
+        f"| منها بتنفيذ Lua | {by_method.get('lua', 0)} |",
+        f"| منها بتحليل نصّي | {by_method.get('literal', 0)} |",
+        f"| إجمالي الصفوف | {rows_total:,} |",
+        f"| ملفات فشلت | {len(failures)} |",
+        "",
+        "## أهم أسباب الفشل",
+        "",
+        "| السبب | الملفات |",
+        "| --- | --- |",
+    ]
+    for reason, count in reasons.most_common(10):
+        lines.append(f"| `{reason}` | {count} |")
+    if not reasons:
+        lines.append("| — | 0 |")
+    lines += [
+        "",
+        "## لماذا",
+        "",
+        "ملفات `configs` في اللعبة ليست جداول بيانات، بل كود Lua (`require`، تعليقات، دوال، "
+        "`Enums.*`). لذلك يُنفَّذ الملف في صندوق رملي ويُؤخذ الجدول المُرجَع: بلا `io`/`os`/`package`، "
+        "و`require` تعيد جدولًا خاملًا، وميزانية تعليمات وزمن محدودة.",
+        "",
+    ]
+    with open(os.path.join(analysis_dir, "configs_lua_report.md"), "w", encoding="utf-8") as fh:
+        fh.write("\n".join(lines) + "\n")
+
+
 def convert_configs(export_dir: str, analysis_dir: str) -> dict:
     configs_dir = os.path.join(analysis_dir, "configs")
+    use_lua = mnara_lua_sandbox.available()
     os.makedirs(configs_dir, exist_ok=True)
     catalog = []
     failures = []
@@ -296,14 +341,27 @@ def convert_configs(export_dir: str, analysis_dir: str) -> dict:
         try:
             text = payload.decode("utf-8")
         except UnicodeDecodeError:
-            failures.append((asset, "not utf-8"))
+            failures.append((asset, "not utf-8", ""))
             continue
-        try:
-            data = parse_lua_table(text)
-        except Exception as exc:
-            failures.append((asset, str(exc)[:80]))
+        data, method, errors = None, "", []
+        if use_lua:
+            try:
+                candidate = mnara_lua_sandbox.run_config(text)
+                if mnara_lua_sandbox.rows_of(candidate) > 0:
+                    data, method = candidate, "lua"
+                else:
+                    errors.append("lua: empty table")
+            except Exception as exc:
+                errors.append(f"lua: {str(exc)[:60]}")
+        if data is None:
+            try:
+                data, method = parse_lua_table(text), "literal"
+            except Exception as exc:
+                errors.append(f"literal: {str(exc)[:60]}")
+        if data is None:
+            failures.append((asset, " | ".join(errors)[:160], "no table"))
             if len(diagnostics) < 12:
-                diagnostics.append(f"{asset} :: {exc} :: {text[:160]!r}")
+                diagnostics.append(f"{asset} :: {' | '.join(errors)} :: {text[:160]!r}")
             continue
         target = os.path.join(configs_dir, f"{asset}.json")
         with open(target, "w", encoding="utf-8") as fh:
@@ -314,15 +372,20 @@ def convert_configs(export_dir: str, analysis_dir: str) -> dict:
             for value in data.values():
                 if isinstance(value, dict):
                     columns = max(columns, len(value))
-        catalog.append([asset, bundle, rows, columns, len(payload), os.path.basename(target)])
+        elif isinstance(data, list):
+            for value in data:
+                if isinstance(value, dict):
+                    columns = max(columns, len(value))
+        catalog.append([asset, bundle, rows, columns, len(payload), os.path.basename(target), method])
     catalog.sort(key=lambda row: -row[4])
     write_csv(
         os.path.join(analysis_dir, "configs_catalog.csv"),
-        ["asset", "bundle", "rows", "max_columns", "source_bytes", "json_file"],
+        ["asset", "bundle", "rows", "max_columns", "source_bytes", "json_file", "method"],
         catalog,
     )
     if failures:
-        write_csv(os.path.join(analysis_dir, "configs_failures.csv"), ["asset", "error"], failures)
+        write_csv(os.path.join(analysis_dir, "configs_failures.csv"), ["asset", "error", "kind"], failures)
+    write_lua_report(analysis_dir, catalog, failures, use_lua)
     with open(os.path.join(analysis_dir, "diagnostics.txt"), "w", encoding="utf-8") as fh:
         fh.write("\n\n".join(diagnostics) if diagnostics else "no parse failures")
     return {

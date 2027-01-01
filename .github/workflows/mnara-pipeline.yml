@@ -31,6 +31,8 @@ on:
       - 'tools/mnara_il2cpp.py'
       - 'tools/mnara_il2cpp_types.py'
       - 'tools/mnara_il2cpp_binary.py'
+      - 'tools/mnara_lua_sandbox.py'
+      - 'tools/mnara_analysis.py'
 
 permissions:
   contents: write
@@ -60,6 +62,7 @@ jobs:
         run: |
           python3 -m pip install --quiet --upgrade pip
           python3 -m pip install --quiet UnityPy cryptography
+          python3 -m pip install --quiet lupa || echo "::warning::lupa is unavailable - configs fall back to the literal parser"
 
       - name: Run pipeline
         env:
@@ -144,6 +147,8 @@ jobs:
                   mnara_extraction/manifest.csv mnara_extraction/index.csv \
                   mnara_extraction/lua_report.md mnara_extraction/lua_modules.csv \
                   mnara_extraction/analysis/configs_catalog.csv \
+                  mnara_extraction/analysis/configs_lua_report.md \
+                  mnara_extraction/analysis/configs_failures.csv \
                   mnara_extraction/analysis/l10n_catalog.csv \
                   mnara_extraction/analysis/lua_graph_summary.md \
                   mnara_extraction/analysis/diagnostics.txt \
