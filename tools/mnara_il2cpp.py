@@ -573,10 +573,13 @@ def analyse(export_dir: str, outdir: str, sample: int = 3000) -> dict:
             kind = "struct"
         elif parent_name:
             kind = "class"
-        else:
+        elif parent_names:
             kind = "root"
+        else:
+            kind = ""  # hierarchy not resolved: say nothing rather than guess
         item["kind"] = kind
-        kind_counts[kind] += 1
+        if kind:
+            kind_counts[kind] += 1
 
     game_types = [item for item in types if item["name"] and not is_framework(item["namespace"])]
     namespace_counts = collections.Counter(item["namespace"] for item in types if item["namespace"])

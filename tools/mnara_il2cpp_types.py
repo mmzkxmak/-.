@@ -106,102 +106,64 @@ def _score(binary: bytes, segments: list[dict], model: str, base: int, stride: i
 
 
 def locate_types_array(binary: bytes, segments: list[dict], type_rows: list[dict], note_out: list[str]) -> dict:
-    """Find (model, base, stride) of the Il2CppType array, or return {}."""
-    probes_all = [
-        row
-        for row in type_rows
-        if 0 < row.get("byval", -1) < 400_000 and row["index"] >= 0
-    ]
-    if not probes_all:
+    """Find (model, base, stride) of the Il2CppType array by intersecting candidates.
+
+    For a probe definition `t` the record must sit exactly at `base + byval(t)*S`,
+    so each occurrence of the value `t.index` in the binary proposes one base.
+    A true base is proposed by *every* probe, so we take the intersection instead
+    of trusting a single probe.
+    """
+    probes = [row for row in type_rows if 0 < row.get("byval", -1) < 400_000]
+    if not probes:
         note_out.append("types array: no usable byval indices in the metadata")
         return {}
-
-    # probe with high type indices first: their int32 value is rare in the binary
-    probes_all.sort(key=lambda row: -row["index"])
-    results = []
-
-    for model, strides in (("flat", (16, 24, 8)), ("pointer", (8,))):
-        for stride in strides:
-            for probe in probes_all[:6]:
-                needle = struct.pack("<i", probe["index"])
-                hits = 0
-                start = 0
-                while hits < 400:
-                    position = binary.find(needle, start)
-                    if position < 0:
-                        break
-                    start = position + 1
-                    hits += 1
-                    base = position - probe["byval"] * stride
-                    if base < 0 or base + stride > len(binary):
-                        continue
-                    sample = probes_all[:: max(1, len(probes_all) // 80)][:80]
-                    good = _score(binary, segments, model, base, stride, sample)
-                    if good >= 3:
-                        results.append(
-                            {
-                                "model": model,
-                                "stride": stride,
-                                "base": base,
-                                "score": good,
-                                "sample": len(sample),
-                                "vaddr": next(
-                                    (
-                                        segment["vaddr"] + (base - segment["offset"])
-                                        for segment in segments
-                                        if segment["offset"] <= base < segment["offset"] + segment["filesz"]
-                                    ),
-                                    -1,
-                                ),
-                            }
-                        )
-            if results:
-                break
-        if results:
-            break
-
-    results.sort(key=lambda item: -item["score"])
-    if results and results[0]["score"] < 0.7 * results[0]["sample"]:
-        note_out.append(
-            f"types array: best candidate only matched {results[0]['score']}/{results[0]['sample']}"
-            " — rejected as a coincidence"
-        )
-        results = []
-    if not results:
-        note_out.append(
-            "types array: no candidate passed the klassIndex self-test"
-            f" ({len(probes_all):,} probes tried, models flat/pointer)"
-        )
-        return {}
-
-    best = results[0]
+    probes.sort(key=lambda row: -row["index"])
+    chosen = probes[:: max(1, len(probes) // 6)][:6]
     note_out.append(
-        f"types array: model={best['model']} stride={best['stride']} base=0x{best['base']:x}"
-        f" vaddr=0x{best['vaddr']:x} score={best['score']}/{best['sample']}"
+        "types array: probing with indices " + ", ".join(str(row["index"]) for row in chosen)
     )
-    for item in results[1:6]:
-        note_out.append(
-            f"  runner-up: model={item['model']} stride={item['stride']}"
-            f" base=0x{item['base']:x} score={item['score']}/{item['sample']}"
-        )
 
-    # the pointer model needs one indirection before reading klassIndex
-    if best["model"] == "pointer":
-        readable = []
-        for row in probes_all:
-            slot = best["base"] + row["byval"] * best["stride"]
-            if slot + 8 > len(binary):
+    for model, stride in (
+        ("flat", 16),
+        ("flat", 24),
+        ("flat", 32),
+        ("pointer", 8),
+    ):
+        votes: dict[int, int] = {}
+        details = []
+        for probe in chosen:
+            needle = struct.pack("<i", probe["index"])
+            hits = 0
+            start = 0
+            seen = set()
+            while hits < 3000:
+                position = binary.find(needle, start)
+                if position < 0:
+                    break
+                start = position + 1
+                hits += 1
+                base = position - probe["byval"] * stride
+                if base < 0 or base + stride > len(binary) or base in seen:
+                    continue
+                seen.add(base)
+                votes[base] = votes.get(base, 0) + 1
+            details.append(f"index {probe['index']}: {hits} occurrences, {len(seen)} bases")
+        note_out.extend(f"  {model}/{stride} → {line}" for line in details)
+        if not votes:
+            continue
+        ranked = sorted(votes.items(), key=lambda item: -item[1])[:3]
+        for base, count in ranked:
+            if count < 3:
                 continue
-            vaddr, = struct.unpack_from("<Q", binary, slot)
-            offset = vaddr_to_offset(segments, vaddr)
-            if offset < 0 or offset + 12 > len(binary):
-                continue
-            klass, = struct.unpack_from("<i", binary, offset)
-            if klass == row["index"]:
-                readable.append((row["index"], offset))
-        best["records"] = dict(readable)
-        note_out.append(f"pointer model: resolved {len(readable):,} records by pointer")
-    return best
+            sample = probes[:: max(1, len(probes) // 80)][:80]
+            good = _score(binary, segments, model, base, stride, sample)
+            note_out.append(
+                f"  {model}/{stride} candidate base=0x{base:x} votes={count} score={good}/{len(sample)}"
+            )
+            if good >= 0.7 * len(sample):
+                return {"model": model, "stride": stride, "base": base, "score": good, "sample": len(sample)}
+    note_out.append("types array: no candidate passed the klassIndex self-test")
+    return {}
 
 
 def resolve_parents(
