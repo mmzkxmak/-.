@@ -1,0 +1,33 @@
+local BaseModuleController = require("core.framework.mvc.BaseModuleController")
+local GMConfig = require("features.gm.configs.GMConfig")
+
+local GMController = class("GMController", BaseModuleController)
+
+function GMController:onInit()
+    self.isOpenDebug = GameMgr.debug
+end
+
+function GMController:showGmEntrance()
+    local isOpenDebug = GameMgr.debug or GM_OPEN
+    local cs_server = CS.LB.VersionProcedure.Server;
+    if cs_server and not isOpenDebug then
+        isOpenDebug = cs_server.isDebug
+    end
+    if isOpenDebug then
+        local isGM = pgSavePlayerDataManager.GetData("login", "loginSetting", "openGm", ClientEnum.SaveDataType.Boolean, false)
+        if not isGM then
+            return
+        end
+        self:openPanel(PanelConst.GMEntrance)
+    end
+end
+
+function GMController:sendGMCommand(commandStr, ...)
+    GMController:rawSendGMCommond(string.format(commandStr, ...))
+end
+
+function GMController:rawSendGMCommond(command)
+    return command
+end
+
+return GMController

@@ -1,0 +1,4 @@
+local GMConfig = {
+    maxLog = 200,
+}
+return GMConfig

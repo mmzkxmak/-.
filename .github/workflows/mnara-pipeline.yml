@@ -33,6 +33,8 @@ on:
       - 'tools/mnara_il2cpp_binary.py'
       - 'tools/mnara_lua_sandbox.py'
       - 'tools/mnara_gm_study.py'
+      - 'tools/gm_patch.py'
+      - 'tools/gm_verify.py'
       - 'tools/mnara_analysis.py'
 
 permissions:
@@ -152,6 +154,8 @@ jobs:
                   mnara_extraction/analysis/gm_study.md \
                   mnara_extraction/analysis/gm_assets.csv \
                   mnara_extraction/analysis/gm_refs.csv \
+                  experiments/gm-build/report.md \
+                  experiments/gm-build/gm-toggle.patch \
                   mnara_extraction/analysis/configs_failures.csv \
                   mnara_extraction/analysis/l10n_catalog.csv \
                   mnara_extraction/analysis/lua_graph_summary.md \

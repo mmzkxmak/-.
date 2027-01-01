@@ -42,6 +42,8 @@ import mnara_analysis as analysis  # noqa: E402  (local module next to this file
 import mnara_study as code_study  # noqa: E402
 import mnara_il2cpp as il2cpp  # noqa: E402
 import mnara_gm_study as gm_study  # noqa: E402
+import gm_patch  # noqa: E402
+import gm_verify  # noqa: E402
 
 MASK64 = (1 << 64) - 1
 ACTR_MAGIC = b"ACTR\x01"
@@ -879,6 +881,20 @@ def main() -> int:
         except Exception as exc:  # a single bad file must not kill the run
             gm_stats = {"error": str(exc)[:200]}
             print(f"[analysis] gm study failed: {exc}", flush=True)
+        # the GM toggle is applied to a COPY; the export is only ever read
+        try:
+            repo_root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+            gm_out = os.path.join(repo_root, "experiments", "gm-build")
+            patch_stats = gm_patch.apply(export_dir, gm_out)
+            verified = gm_verify.run(os.path.join(gm_out, "patched"))
+            report = gm_patch.write_report(gm_out, patch_stats, verified)
+            print(
+                f"[gm-toggle] patched +{patch_stats['added']}/-{patch_stats['removed']}, "
+                f"verify {verified['passed']}/{verified['total']} -> {report}",
+                flush=True,
+            )
+        except Exception as exc:
+            print(f"[gm-toggle] skipped: {exc}", flush=True)
         _mark(outdir, "configs done", checkpoint=True)
         l10n_stats = analysis.export_localization(export_dir, analysis_dir)
         _mark(outdir, "l10n done", checkpoint=True)
