@@ -1,0 +1,80 @@
+name: Mnara trial build
+
+# Builds a *separate* trial copy of the game with the GM toggle inside.
+# The original release asset is never modified. GM commands stay disabled.
+# Signing happens only when the keystore secrets exist; their values are never printed.
+on:
+  workflow_dispatch:
+    inputs:
+      force:
+        description: 'off | dev | always'
+        required: false
+        default: 'always'
+      sign:
+        description: 'sign the splits (needs keystore secrets)'
+        required: false
+        default: 'false'
+  push:
+    paths:
+      - '.github/workflows/trial-build.yml'
+      - 'tools/mnara_build_trial.py'
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install tools
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq apksigner zipalign >/dev/null
+          python3 -m pip install --quiet --upgrade pip
+          python3 -m pip install --quiet UnityPy cryptography lz4
+
+      - name: Download Mnara.apks
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p dl
+          gh release download Mnara -R "$GITHUB_REPOSITORY" -p 'Mnara.apks' -D dl
+          ls -l dl
+
+      - name: Build the trial splits
+        env:
+          PYTHONUNBUFFERED: '1'
+          ACTR_MASTER_KEY: ${{ secrets.ACTR_MASTER_KEY }}
+          ACTR_IV_MASTER_KEY: ${{ secrets.ACTR_IV_MASTER_KEY }}
+          KEYSTORE_B64: ${{ secrets.KEYSTORE_B64 }}
+          KEYSTORE_PASS: ${{ secrets.KEYSTORE_PASS }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASS: ${{ secrets.KEY_PASS }}
+          FORCE: ${{ github.event.inputs.force || 'always' }}
+          SIGN: ${{ github.event.inputs.sign || 'false' }}
+        run: |
+          set -o pipefail
+          ARGS="--out trial --force $FORCE"
+          if [ "$SIGN" = "true" ] && [ -n "$KEYSTORE_B64" ]; then ARGS="$ARGS --sign"; fi
+          python3 tools/mnara_build_trial.py dl/Mnara.apks $ARGS 2>&1 | tee trial-build.log
+
+      - name: Show the summary
+        if: always()
+        run: |
+          echo '----- summary -----'
+          head -40 trial-build.log || true
+          ls -l trial 2>/dev/null || true
+          sha256sum trial/* 2>/dev/null || true
+
+      - name: Upload the trial splits
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: trial-splits
+          path: |
+            trial/*.apk
+            trial-build.log
+          if-no-files-found: warn
