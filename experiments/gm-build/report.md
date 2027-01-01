@@ -1,7 +1,38 @@
-# تعديل إظهار مدخل GM — لم يُطبَّق
+# تعديل إظهار مدخل GM — نسخة تجريبية منفصلة
 
-> التعديل يعمل على نسخة منفصلة فقط، ولم يُكتب أي ملف أصلي.
+> هذا التقرير يصف تعديلًا جرى على **نسخة** من الوحدات، لا على الأصل.
+> التعديل إضافي فقط (`+61` / `-0`)، والافتراضي في الإعداد هو `off`.
+> لا مساس بأي حماية أو توقيع أو صلاحية خادم، ولا إعادة حزم تلقائية.
 
-**السبب:** `features.gm.configs.GMConfig: neither `return <table>` nor a top-level `GMConfig =` found`
+| الوحدة | الحالة | أسطر مضافة | أسطر محذوفة |
+| --- | --- | --- | --- |
 
-هذا يعني أن الكود الفعلي لا يطابق المرساة التي بُني عليها التعديل. الخطوة التالية: قراءة الوحدة الأصلية وتحديث المراسي في `tools/gm_patch.py` — ولن يُكتب أي تعديل جزئي قبل ذلك.
+| `features.gm.configs.GMConfig` | مُعدَّلة | 3 | 0 |
+| `features.gm.controllers.moduleControllers.GMController` | مُعدَّلة | 58 | 0 |
+
+## الإعداد المضاف
+
+```lua
+GMConfig.forceEntrance  = "off"     -- "off" | "dev" | "always"
+GMConfig.enableCommands = false    -- false = اللوحة للعرض فقط
+```
+
+## نتيجة التحقّق (صدفة اختبار، لا اللعبة)
+
+| # | الفحص | النتيجة | التفصيل |
+| --- | --- | --- | --- |
+| 1 | forceEntrance=off keeps the original path | ❌ | RuntimeError: features.gm.configs.GMConfig: the patched module does not compile |
+| 2 | forceEntrance=always shows the entrance | ❌ | RuntimeError: features.gm.configs.GMConfig: the patched module does not compile |
+| 3 | forceEntrance=dev follows the build flag | ❌ | RuntimeError: features.gm.configs.GMConfig: the patched module does not compile |
+| 4 | enableCommands=false blocks the sender | ❌ | RuntimeError: features.gm.configs.GMConfig: the patched module does not compile |
+| 5 | enableCommands=true reaches the sender | ❌ | RuntimeError: features.gm.configs.GMConfig: the patched module does not compile |
+
+**0/5**
+
+## ما بقي قبل التجربة على الجهاز
+
+1. حزم الوحدتين داخل `firstpkg_lua_scripts_features_gm.bundle` بأدوات YooAsset.
+2. بناء/تشغيل يقرأ الحزمة المحلية (لا نلمس التوقيع أو النسخة أو مكافحة الغش).
+3. ضبط `forceEntrance = "always"` ثم الدخول إلى المدينة ومراقبة سطر `[GM] entrance forced…`.
+
+الوحدة الكاملة بعد التعديل متاحة في مخرجات التشغيل (artifact) وليست مُثبَّتة في git.

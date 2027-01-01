@@ -1,0 +1,76 @@
+--- a/features.gm.configs.GMConfig.lua
++++ b/features.gm.configs.GMConfig.lua
+@@ -1,4 +1,7 @@
+ return
++    -- [gm-toggle] independent switch, added by tools/gm_patch.py
++    forceEntrance = "off",   -- "off" | "dev" | "always"
++    enableCommands = false,  -- false keeps the panel read-only
+ {
+     {
+         menu = "GM命令",
+--- a/features.gm.controllers.moduleControllers.GMController.lua
++++ b/features.gm.controllers.moduleControllers.GMController.lua
+@@ -189,5 +189,63 @@
+ function GMController:GetPreLogStrTable()
+     return self.preLogStrTable
+ end
++-- [gm-toggle] appended by tools/gm_patch.py — additive only, nothing removed
++local __gm_cfg_module = GMConfig
++if __gm_cfg_module == nil and require ~= nil then
++    local ok, module = pcall(require, "features.gm.configs.GMConfig")
++    if ok then __gm_cfg_module = module end
++end
++
++local __gm_original_showEntrance = GMController.showGmEntrance
++local function __gm_isDebugBuild()
++    if GameMgr and GameMgr.debug == true then return true end
++    if GM_OPEN == true then return true end
++    local server = CS and CS.LB and CS.LB.VersionProcedure and CS.LB.VersionProcedure.Server
++    return server ~= nil and server.isDebug == true
++end
++
++function GMController:showGmEntrance(...)
++    local force = (__gm_cfg_module and __gm_cfg_module.forceEntrance) or "off"
++    local forced = (force == "always") or (force == "dev" and __gm_isDebugBuild())
++    if forced then
++        logInfo("[GM] entrance forced by GMConfig.forceEntrance=" .. tostring(force))
++        -- the original gate reads this global; set it for this call only
++        local previousOpen = GM_OPEN
++        GM_OPEN = true
++        -- the second gate is the local save flag `openGm`; satisfy it in memory
++        -- for the duration of the call (no save-file write, no server call)
++        local dataManager = pgSavePlayerDataManager
++        local originalGet = dataManager and dataManager.GetData
++        if dataManager and originalGet then
++            dataManager.GetData = function(self, a, b, c, ...)
++                if a == "login" and b == "loginSetting" and c == "openGm" then
++                    return true
++                end
++                return originalGet(self, a, b, c, ...)
++            end
++        end
++        local ok, err = pcall(__gm_original_showEntrance, self, ...)
++        if dataManager and originalGet then
++            dataManager.GetData = originalGet
++        end
++        GM_OPEN = previousOpen
++        if not ok then
++            logWarn("[GM] showGmEntrance failed: " .. tostring(err))
++        end
++        return
++    end
++    return __gm_original_showEntrance(self, ...)
++end
++
++local __gm_original_sendCommand = GMController.sendGMCommand
++function GMController:sendGMCommand(commandStr, ...)
++    local allow = (__gm_cfg_module and __gm_cfg_module.enableCommands) == true
++    if not allow then
++        logWarn("[GM] commands disabled (read-only panel): " .. tostring(commandStr))
++        return
++    end
++    return __gm_original_sendCommand(self, commandStr, ...)
++end
++
+ 
+ return GMController
