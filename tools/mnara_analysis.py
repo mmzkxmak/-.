@@ -309,6 +309,7 @@ def write_lua_report(analysis_dir: str, catalog: list, failures: list, use_lua: 
         f"| إجمالي الصفوف | {rows_total:,} |",
         f"| ملفات فشلت (configs) | {len(failures)} |",
         f"| ملفات كود متجاهلة | {stats.get('skipped_modules', 0):,} |",
+        f"| ملفات configs ببداية غير معتادة (حاولناها رغم ذلك) | {stats.get('odd_head', 0)} |",
         "",
         "## أهم أسباب الفشل",
         "",
@@ -332,11 +333,14 @@ def write_lua_report(analysis_dir: str, catalog: list, failures: list, use_lua: 
         fh.write("\n".join(lines) + "\n")
 
 
+BLOCK_COMMENT = re.compile(r"\A\s*--\[(=*)\[.*?\]\1\]", re.S)
+
+
 def looks_like_data(head: bytes) -> bool:
     """True when the file body starts with data, ignoring BOM and leading comments."""
     if head.startswith(b"\xef\xbb\xbf"):
         head = head[3:]
-    text = head.decode("utf-8", "replace")
+    text = BLOCK_COMMENT.sub("", head.decode("utf-8", "replace"), count=3)
     lines = []
     for line in text.splitlines():
         if line.lstrip().startswith("--"):
@@ -366,16 +370,17 @@ def convert_configs(export_dir: str, analysis_dir: str) -> dict:
     scanned = 0
     named = 0
     skipped_modules = 0
+    ever_attempted = 0
     DATA_HEAD = re.compile(rb"\A\s*(return\s*[\{\(]|return\s+[A-Za-z_]|\{|local\s+[A-Za-z_])")
     for bundle, asset, _path, payload in iter_text_assets(export_dir):
         scanned += 1
         is_config_asset = "configs" in asset.lower() or "configs" in bundle.lower()
         if is_config_asset:
             named += 1
-        elif not looks_like_data(payload[:600]):
+        if not is_config_asset and not looks_like_data(payload[:2000]):
             continue  # a Lua module or a plain text asset, not a data file
-        if not looks_like_data(payload[:600]):
-            continue
+        if is_config_asset and not looks_like_data(payload[:2000]):
+            ever_attempted += 1  # config-named files are always attempted, never dropped
         try:
             text, encoding = decode_text(payload)
         except UnicodeDecodeError:
@@ -435,7 +440,12 @@ def convert_configs(export_dir: str, analysis_dir: str) -> dict:
         catalog,
         failures,
         use_lua,
-        stats={"scanned": scanned, "named": named, "skipped_modules": skipped_modules},
+        stats={
+            "scanned": scanned,
+            "named": named,
+            "skipped_modules": skipped_modules,
+            "odd_head": ever_attempted,
+        },
     )
     with open(os.path.join(analysis_dir, "diagnostics.txt"), "w", encoding="utf-8") as fh:
         fh.write("\n\n".join(diagnostics) if diagnostics else "no parse failures")

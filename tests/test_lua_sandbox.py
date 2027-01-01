@@ -109,6 +109,19 @@ class DiscoveryTests(unittest.TestCase):
         # a module that starts with `local` passes the cheap filter and is skipped later
         self.assertTrue(mnara_analysis.looks_like_data(b"local M = class('M')\nfunction M:a() end"))
 
+    def test_block_comment_header_is_data(self):
+        body = "--[[\n مولّد آليًا\n]]\nreturn { { id = 1 } }"
+        self.assertTrue(mnara_analysis.looks_like_data(body.encode("utf-8")))
+
+    def test_config_named_files_are_never_dropped(self):
+        with tempfile.TemporaryDirectory() as root:
+            bundle = os.path.join(root, "firstpkg_lua_configs_data", "text")
+            os.makedirs(bundle)
+            with open(os.path.join(bundle, "configs.data.T__1.txt"), "w", encoding="utf-8") as fh:
+                fh.write("--[[ header ]]\nreturn { { id = 1 }, { id = 2 } }\n")
+            out = os.path.join(root, "out")
+            self.assertEqual(mnara_analysis.convert_configs(root, out)["tables"], 1)
+
     def test_gb18030_is_decoded(self):
         text, encoding = mnara_analysis.decode_text('return { { id = 1 } } -- 中文'.encode("gb18030"))
         self.assertEqual(encoding, "gb18030")
