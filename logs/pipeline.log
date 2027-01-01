@@ -29,3 +29,4 @@
 [stage] 14:07:23 l10n done peak_rss=200MiB free_disk=83.0GiB
 [stage] 14:07:25 graph done peak_rss=200MiB free_disk=83.0GiB
 [stage] 14:07:32 fts done peak_rss=200MiB free_disk=82.8GiB
+[stage] 14:07:55 archives done peak_rss=200MiB free_disk=82.0GiB
